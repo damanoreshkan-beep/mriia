@@ -134,6 +134,9 @@ void main() {
   col *= 1.0 - 0.55 * dot(vq, vq) * 1.6;
   col = clamp(col, 0.0, 1.0);
 
-  vec3 light = PAPER - col * vec3(0.93, 0.9, 0.88);
+  float lum = max(col.r, max(col.g, col.b));
+  vec3 hue = col / max(lum, 1e-4);
+  vec3 inkc = vec3(0.06) + (hue - vec3(min(hue.r, min(hue.g, hue.b)))) * 0.6;
+  vec3 light = mix(PAPER, inkc, clamp(lum * 1.1, 0.0, 1.0));
   o = vec4(mix(col, light, clamp(env.x, 0.0, 1.0)), 1.0);
 }
