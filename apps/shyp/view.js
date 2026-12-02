@@ -247,7 +247,7 @@ export function shyp({ t, toast }) {
       <${Island} className="relative z-10 shrink-0">
         <div class="flex items-center justify-between gap-[var(--ms-gap)]">
           <button type="button" class="btn btn-ghost rounded-full gap-2" data-new disabled=${busy || !canPlay} onClick=${reroll} aria-label=${T(t, "aNew")}>
-            ${Icon("lucide:dices", "text-xl")}<span class="sh-key">${key || "—"}</span></button>
+            ${Icon("lucide:dices", "text-xl")}<span class="sh-key">${key ? `${key}m` : "—"}</span></button>
           <button type="button" class=${`sh-rec ${recording ? "is-on" : ""}`} data-recbtn aria-pressed=${recording ? "true" : "false"}
             aria-label=${recording ? T(t, "aStop") : T(t, "aRec")} disabled=${!canPlay}
             onClick=${() => (recording ? stopRec() : startRec({ toast, t }))}>

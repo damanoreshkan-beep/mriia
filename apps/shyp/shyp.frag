@@ -58,8 +58,9 @@ void main() {
     if (k < 0.0 || k >= N) continue;
     float ac = (k + 0.5) / N * PI;
     float band = b8(int(6.0 + k * 6.6), 0);
-    float len = 1.1 + band * band * 5.6 + kick * 0.9 + hash(k) * 0.7 * (0.3 + band);
-    float base = 0.085 + 0.05 * hash(k + 9.0);
+    float hk = hash(k);
+    float len = 0.75 + pow(band, 2.2) * (1.6 + 2.6 * hk) + kick * (0.35 + 0.5 * hash(k + 3.0)) + hk * 0.45;
+    float base = 0.07 + 0.07 * hash(k + 9.0);
     float t = clamp((r - 0.35) / len, 0.0, 1.0);
     float w = base * pow(1.0 - t, 1.35) * (r - 0.35 > len ? 0.0 : 1.0);
     float d = abs(a - ac) * r;
@@ -68,7 +69,7 @@ void main() {
     float k2 = k + 0.5;
     float ac2 = (k2 + 0.5) / N * PI;
     float band2 = b8(int(130.0 + k * 3.5), 0);
-    float len2 = 0.8 + band2 * 4.2 + hash(k2 * 3.1) * 0.8;
+    float len2 = 0.55 + pow(band2, 1.8) * (1.2 + 2.2 * hash(k2 * 7.3)) + hash(k2 * 3.1) * 0.5;
     float w2 = 0.03 * pow(1.0 - clamp((r - 0.4) / len2, 0.0, 1.0), 2.0) * (r - 0.4 > len2 ? 0.0 : 1.0);
     spikes = max(spikes, 0.7 * smoothstep(w2, w2 - 1.2 / s, abs(a - ac2) * r) * step(0.4, r));
   }
@@ -91,7 +92,7 @@ void main() {
     float scan = 0.5 + 0.5 * sin((px.y - c.y) * 0.9 - time * 3.0);
     float load = ready > 0.5 ? 1.0 : 0.35 + 0.25 * sin(time * 4.0 + float(i));
     vec3 offc = vec3(0.012) + tint * 0.035 * scan * load;
-    vec3 onc = tint * (0.78 + 0.22 * hit) - vec3(0.12) * smoothstep(0.2, 0.9, hd);
+    vec3 onc = tint * (0.9 + 0.1 * hit) - vec3(0.07) * smoothstep(0.35, 0.9, hd);
     col = mix(col, mix(offc, onc, on), inside * (0.9 + 0.1 * on));
     col += tint * edge * (0.22 * load + 0.7 * on);
     col += tint * halo * on * (0.25 + 0.5 * hit);
@@ -118,8 +119,12 @@ void main() {
   }
 
   float sy = 0.338 * H;
-  float sv = (b8(int(uv.x * 255.0), 1) - 0.5) * 2.0;
-  float sdy = abs(px.y - (sy + sv * 0.028 * H));
+  float fx = uv.x * 255.0;
+  float i0 = floor(fx);
+  float v0 = (b8(int(i0), 1) - 0.5) * 2.0, v1 = (b8(int(i0) + 1, 1) - 0.5) * 2.0;
+  float sv = mix(v0, v1, fx - i0);
+  float slope = (v1 - v0) * 0.028 * H / (res.x / 255.0);
+  float sdy = abs(px.y - (sy + sv * 0.028 * H)) / sqrt(1.0 + slope * slope);
   col += WHITE * (smoothstep(1.6, 0.4, sdy) * 0.85 + exp(-sdy / 5.0) * 0.12 * (0.4 + mid));
 
   float grain = hash2(floor(px) + fract(time * 7.0) * 100.0) - 0.5;
