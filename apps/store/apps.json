@@ -2819,7 +2819,7 @@
     "bg": "#000000",
     "fg": "#8CFFDB",
     "href": "./shyp/",
-    "version": "1.4",
+    "version": "1.6",
     "category": "creative",
     "needs": [
       "wakeLock"
