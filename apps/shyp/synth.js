@@ -58,15 +58,23 @@ async function renderLoop(s, events, sample) {
   return { ch, loop, sig: signature(ch, 256) };
 }
 
-export async function renderAll(seed, samples, onPart) {
+export function makeBank(seed, samples) {
   const plan = compose(seed);
-  const parts = {}, shots = {};
-  for (const s of SOUNDS) {
-    if (LOOPS.has(s.kind)) parts[s.id] = await renderLoop(s, plan.parts[s.id], samples[s.id]);
-    else shots[s.id] = { buf: samples[s.id], sig: signature(samples[s.id].getChannelData(0), 256) };
-    onPart?.(s.id, parts[s.id] || shots[s.id]);
-  }
-  return { plan, parts, shots };
+  const parts = {}, shots = {}, pending = {};
+  for (const s of SOUNDS) if (!LOOPS.has(s.kind)) shots[s.id] = { buf: samples[s.id], sig: signature(samples[s.id].getChannelData(0), 256) };
+  const ensure = (id) => {
+    if (parts[id]) return Promise.resolve(parts[id]);
+    const s = SOUNDS.find((x) => x.id === id);
+    pending[id] ||= renderLoop(s, plan.parts[id], samples[id]).then((p) => (parts[id] = p));
+    return pending[id];
+  };
+  return { plan, parts, shots, ensure };
+}
+
+export async function renderAll(seed, samples) {
+  const bank = makeBank(seed, samples);
+  for (const s of SOUNDS) if (LOOPS.has(s.kind)) await bank.ensure(s.id);
+  return bank;
 }
 
 export function createEngine() {

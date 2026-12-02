@@ -9,8 +9,8 @@ import { gate } from "/_rt/gate.js";
 import { GlStage } from "/_rt/glstage.js";
 import { Island, Stage } from "/_rt/ui.js";
 import { haptic, wakeLock } from "/_rt/sensors.js";
-import { BAR, CLIP_MAX, LOOPS, SOUNDS, clipMime, clipName, combLayout, cropNineSixteen, hitLevel, logBands } from "/_rt/shyp.js";
-import { canPlay, createEngine, latency, loadSounds, renderAll } from "./synth.js";
+import { BAR, CLIP_MAX, LOOPS, SOUNDS, clipMime, clipName, combLayout, cropNineSixteen, hitLevel, logBands, signature } from "/_rt/shyp.js";
+import { canPlay, createEngine, latency, loadSounds, makeBank } from "./synth.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""} aria-hidden="true"></iconify-icon>`;
 const newSeed = () => (Math.random() * 4294967296) >>> 0;
@@ -101,21 +101,33 @@ const varyFn = () => { frame(); return vary; };
 const pointsFn = () => { frame(); return pts; };
 const bufFn = () => { frame(); return { data: pix, w: W, h: ROWS, ch: 1, gen }; };
 
+async function warm(b) {
+  for (const [i, s] of SOUNDS.entries()) {
+    if (!LOOPS.has(s.kind)) continue;
+    await b.ensure(s.id);
+    if (bank === b) setSig(i, sigOf(s.id));
+  }
+}
+
 async function build(seed) {
   if (!canPlay) return;
   $busy.set(true);
-  const first = !bank;
   try {
-    if (!samples) samples = await loadSounds();
-    const out = await renderAll(seed, samples, (id, part) => {
-      if (!first) return;
-      setSig(SOUNDS.findIndex((s) => s.id === id), part.sig);
-      $ready.set($ready.get() + 1);
-    });
-    bank = out;
-    SOUNDS.forEach((s, i) => setSig(i, sigOf(s.id)));
-    $key.set(out.plan.key);
-    engine?.setBank(out);
+    if (!samples) {
+      samples = await loadSounds((id, buf) => {
+        setSig(SOUNDS.findIndex((s) => s.id === id), signature(buf.getChannelData(0), 256));
+        $ready.set($ready.get() + 1);
+      });
+    }
+    const next = makeBank(seed, samples);
+    const playing = engine ? engine.active().filter((id) => LOOPS.has(SOUNDS.find((s) => s.id === id).kind)) : [];
+    await Promise.all(playing.map((id) => next.ensure(id)));
+    bank = next;
+    SOUNDS.forEach((s, i) => { const sig = sigOf(s.id); if (sig) setSig(i, sig); });
+    $key.set(next.plan.key);
+    engine?.setBank(next);
+    $busy.set(false);
+    await warm(next);
   } finally { $busy.set(false); }
 }
 
@@ -130,16 +142,20 @@ function ensureEngine() {
 
 const sync = () => $on.set(engine ? engine.active() : []);
 
-function toggle(id) {
+async function toggle(id) {
   if (!bank) return;
   const e = ensureEngine();
   if (!e) return;
   e.resume();
+  haptic.tick();
   const s = SOUNDS.find((x) => x.id === id);
   if (!LOOPS.has(s.kind)) e.fire(id, sync);
   else if (e.isOn(id)) e.off(id);
-  else e.on(id);
-  haptic.tick();
+  else {
+    const b = bank;
+    await b.ensure(id);
+    if (b === bank) e.on(id);
+  }
   sync();
 }
 
