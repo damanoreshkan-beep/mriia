@@ -226,7 +226,7 @@ export function shyp({ t, toast }) {
   };
   const recording = recS.state === "rec";
   const clock = `0:${String(recS.left).padStart(2, "0")}`;
-  const allReady = ready >= PARTS.length || !!bank;
+  const allReady = !!bank && ready >= 0;
 
   return html`<${Fragment}>
     <${GlStage} shader=${new URL("shyp.frag", import.meta.url)} seed=${(seed % 997) / 997} zClass="z-0" preserve=${true}

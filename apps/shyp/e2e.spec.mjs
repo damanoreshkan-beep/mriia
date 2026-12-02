@@ -26,7 +26,7 @@ export default [
       h.expect(await h.until(pressed("screech")), "скріч не ввімкнувся");
       h.expect(/kick/.test(await h.attr(root, "data-on")) && /screech/.test(await h.attr(root, "data-on")), "стан не містить обидві частини");
       await h.click('[data-cell="kick"]');
-      h.expect(await h.until(`!${pressed("kick")}`), "бочка не вимкнулась");
+      h.expect(await h.until(`!(${pressed("kick")})`), "бочка не вимкнулась");
       await h.click("[data-stopall]");
       h.expect(await h.until(`document.querySelector("${root}")?.dataset.on === ""`), "тиша не погасила соти");
     },
