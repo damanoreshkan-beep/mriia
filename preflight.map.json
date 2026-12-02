@@ -89,6 +89,7 @@
     "/_rt/rtlsdr.js": "./rt/rtlsdr.js",
     "/_rt/scan433.js": "./rt/scan433.js",
     "/_rt/scifi.js": "./rt/scifi.js",
+    "/_rt/shyp.js": "./rt/shyp.js",
     "/_rt/sigil.js": "./rt/sigil.js",
     "/_rt/signif.js": "./rt/signif.js",
     "/_rt/skydial.js": "./rt/skydial.js",

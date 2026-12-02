@@ -49,6 +49,7 @@ import "./tests/ook_test.js";
 import "./tests/oui_test.js";
 import "./tests/pendulum_test.js";
 import "./tests/pinterest_test.js";
+import "./tests/shyp_test.js";
 import "./tests/places_test.js";
 import "./tests/portid_test.js";
 import "./tests/posol_test.js";

@@ -1,0 +1,31 @@
+{
+  "id": "shyp",
+  "theme": "signal",
+  "category": "creative",
+  "accent": "#8CFFDB",
+  "tabs": [
+    {
+      "id": "field",
+      "type": "tool",
+      "icon": "lucide:hexagon",
+      "label": "tabField",
+      "view": "shyp",
+      "fit": true,
+      "needs": ["wakeLock"]
+    },
+    {
+      "id": "me",
+      "type": "profile",
+      "icon": "lucide:user",
+      "label": "tabMe",
+      "titleKey": "tabMe"
+    }
+  ],
+  "profile": {
+    "icon": "lucide:hexagon",
+    "theme": true,
+    "lang": true,
+    "install": true
+  },
+  "added": "2026-12-02"
+}

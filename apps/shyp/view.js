@@ -1,0 +1,263 @@
+import { html } from "htm/preact";
+import { Fragment } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { atom } from "nanostores";
+import { persistentAtom } from "@nanostores/persistent";
+import { useStore } from "@nanostores/preact";
+import { T } from "/_rt/i18n.js";
+import { gate } from "/_rt/gate.js";
+import { GlStage } from "/_rt/glstage.js";
+import { Island, Stage } from "/_rt/ui.js";
+import { haptic, wakeLock } from "/_rt/sensors.js";
+import { BAR, CLIP_MAX, PARTS, clipMime, clipName, combLayout, cropNineSixteen, hitLevel, logBands } from "/_rt/shyp.js";
+import { canPlay, createEngine, latency, renderAll } from "./synth.js";
+
+const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""} aria-hidden="true"></iconify-icon>`;
+const newSeed = () => (Math.random() * 4294967296) >>> 0;
+
+const $seed = gate ? atom(7) : persistentAtom("shyp:seed", newSeed(), { encode: String, decode: (v) => (Number(v) >>> 0) || 7 });
+const $ready = atom(0);
+const $on = atom([]);
+const $busy = atom(false);
+const $rec = atom({ state: "", left: CLIP_MAX });
+const $key = atom("");
+
+const W = 256, ROWS = 16;
+const pix = new Uint8Array(W * ROWS);
+const bins = new Uint8Array(1024), wave = new Uint8Array(2048), bands = new Uint8Array(W);
+const level = new Float32Array(PARTS.length), lane = new Map();
+let gen = 0, bank = null, engine = null, lastFrame = -1, layout = null, pulse = 0, mids = [0, 0, 0];
+const vary = [0, 0, 0, 0], inkv = [0.5, 0.62, 0.05, 0], pts = [];
+
+PARTS.forEach((p, i) => { pix[2 * W + i * 4 + 3] = Math.round(p.group * 85); });
+for (let i = 0; i < W; i++) pix[W + i] = 128;
+
+const setSig = (i, sig) => { pix.set(sig, (3 + i) * W); pix[2 * W + i * 4 + 2] = 255; };
+
+function frame() {
+  const now = performance.now();
+  if (now - lastFrame < 4) return;
+  const dt = lastFrame < 0 ? 0.016 : Math.min(0.1, (now - lastFrame) / 1000);
+  lastFrame = now;
+  const live = engine && engine.t0 != null && engine.active().length > 0;
+  if (live) {
+    engine.analyser.getByteFrequencyData(bins);
+    logBands(bins, engine.ctx.sampleRate, bands);
+    pix.set(bands, 0);
+    engine.analyser.getByteTimeDomainData(wave);
+    for (let i = 0; i < W; i++) pix[W + i] = wave[i * 8];
+  } else {
+    const t = now / 1000;
+    for (let i = 0; i < W; i++) {
+      const v = pix[i] * 0.9 + 0.1 * (26 + 22 * Math.sin(t * 1.3 + i * 0.21) * Math.sin(t * 0.7 + i * 0.05));
+      pix[i] = Math.max(0, Math.min(255, v));
+      pix[W + i] = 128 + Math.round(3 * Math.sin(t * 5 + i * 0.3));
+    }
+  }
+  const tg = live ? engine.ctx.currentTime - latency(engine.ctx) - engine.t0 : 0;
+  pulse = 0;
+  PARTS.forEach((p, i) => {
+    const on = engine?.isOn(p.id) ? 1 : 0;
+    level[i] += (on - level[i]) * Math.min(1, dt * (on ? 14 : 7));
+    const hit = on && bank ? hitLevel(bank.plan.parts[p.id], p.bars, tg) : 0;
+    pix[2 * W + i * 4] = Math.round(level[i] * 255);
+    pix[2 * W + i * 4 + 1] = Math.round(hit * 255);
+    if (on && (p.id === "kick" || p.id === "roll")) pulse = Math.max(pulse, hit);
+  });
+  let lo = 0, mi = 0, hi = 0;
+  for (let i = 0; i < 64; i++) lo += pix[i];
+  for (let i = 64; i < 170; i++) mi += pix[i];
+  for (let i = 170; i < 256; i++) hi += pix[i];
+  mids = [lo / 64 / 255, mi / 106 / 255, hi / 86 / 255];
+  vary[0] = mids[0]; vary[1] = mids[1]; vary[2] = mids[2]; vary[3] = pulse;
+  const act = engine ? engine.active() : [];
+  for (const id of act) if (!lane.has(id)) lane.set(id, { a: 0, slot: 0 });
+  for (const [id, l] of lane) {
+    const on = act.includes(id);
+    l.a += ((on ? 1 : 0) - l.a) * Math.min(1, dt * (on ? 10 : 5));
+    if (!on && l.a < 0.02) lane.delete(id);
+  }
+  pts.length = 0;
+  let slot = 0;
+  for (const [id, l] of lane) {
+    if (slot >= 8) break;
+    const i = PARTS.findIndex((p) => p.id === id);
+    const loop = PARTS[i].bars * BAR;
+    const ph = live ? (((tg % loop) + loop) % loop) / loop : 0;
+    pts.push(i, slot, ph, l.a);
+    slot++;
+  }
+  gen++;
+}
+
+const inkFn = () => { frame(); return inkv; };
+const varyFn = () => { frame(); return vary; };
+const pointsFn = () => { frame(); return pts; };
+const bufFn = () => { frame(); return { data: pix, w: W, h: ROWS, ch: 1, gen }; };
+
+async function build(seed) {
+  if (!canPlay) return;
+  $busy.set(true);
+  const first = !bank;
+  if (first) $ready.set(0);
+  try {
+    const out = await renderAll(seed, (id, part) => {
+      if (!first) return;
+      setSig(PARTS.findIndex((p) => p.id === id), part.sig);
+      $ready.set($ready.get() + 1);
+    });
+    PARTS.forEach((p, i) => setSig(i, out.parts[p.id].sig));
+    bank = out;
+    $key.set(out.plan.key);
+    engine?.setBank(out);
+  } finally { $busy.set(false); }
+}
+
+let lock = null;
+function ensureEngine() {
+  if (engine || !canPlay) return engine;
+  engine = createEngine();
+  if (bank) engine.setBank(bank);
+  lock = wakeLock.acquire();
+  return engine;
+}
+
+function toggle(id) {
+  if (!bank) return;
+  const e = ensureEngine();
+  if (!e) return;
+  e.resume();
+  if (e.isOn(id)) e.off(id); else e.on(id);
+  haptic.tick();
+  $on.set(e.active());
+}
+
+let rec = null;
+function startRec(ui) {
+  const e = ensureEngine();
+  const stage = document.querySelector("canvas[data-stage]");
+  const MR = globalThis.MediaRecorder, MS = globalThis.MediaStream;
+  if (!e || !stage || !MR || !MS || !stage.captureStream) { $rec.set({ state: "fail", left: CLIP_MAX }); return; }
+  e.resume();
+  const mime = clipMime((m) => MR.isTypeSupported(m));
+  const comp = document.createElement("canvas");
+  comp.width = 720; comp.height = 1280;
+  const g = comp.getContext("2d", { alpha: false });
+  const video = comp.captureStream(30);
+  const tracks = [...video.getVideoTracks(), ...(e.stream ? e.stream.getAudioTracks() : [])];
+  const r = new MR(new MS(tracks), { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 });
+  const chunks = [];
+  r.ondataavailable = (ev) => { if (ev.data?.size) chunks.push(ev.data); };
+  const t0 = performance.now();
+  let raf = 0;
+  const draw = () => {
+    const c = cropNineSixteen(stage.width, stage.height);
+    g.drawImage(stage, c.sx, c.sy, c.sw, c.sh, 0, 0, 720, 1280);
+    const left = Math.max(0, CLIP_MAX - (performance.now() - t0) / 1000);
+    if (Math.ceil(left) !== $rec.get().left) $rec.set({ state: "rec", left: Math.ceil(left) });
+    if (left <= 0) { stopRec(); return; }
+    raf = requestAnimationFrame(draw);
+  };
+  r.onstop = () => {
+    cancelAnimationFrame(raf);
+    video.getTracks().forEach((k) => k.stop());
+    const type = r.mimeType || mime || "video/webm";
+    const blob = new Blob(chunks, { type });
+    rec = null;
+    if (!blob.size) { $rec.set({ state: "fail", left: CLIP_MAX }); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = clipName(new Date(), type);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $rec.set({ state: "saved", left: CLIP_MAX });
+    ui.toast?.(T(ui.t, "saved"));
+    haptic.ok();
+  };
+  rec = { r, stop: () => { if (r.state !== "inactive") r.stop(); } };
+  draw();
+  r.start(1000);
+  $rec.set({ state: "rec", left: CLIP_MAX });
+  haptic.bump();
+}
+function stopRec() { rec?.stop(); }
+
+function relayout(box) {
+  if (!box) return null;
+  const b = box.getBoundingClientRect();
+  const vw = globalThis.innerWidth || b.width || 1, vh = globalThis.innerHeight || b.height || 1;
+  const top = Math.min(0.5, Math.max(0.02, (0.37 * vh - b.top) / Math.max(1, b.height)));
+  const L = combLayout(b.width, b.height, { top, bottom: 0.98 });
+  inkv[0] = (b.left + L.cx) / vw;
+  inkv[1] = (b.top + L.cy) / vh;
+  inkv[2] = L.s / vh;
+  layout = L;
+  return L;
+}
+
+export function shyp({ t, toast }) {
+  const ready = useStore($ready);
+  const on = useStore($on);
+  const busy = useStore($busy);
+  const recS = useStore($rec);
+  const key = useStore($key);
+  const seed = useStore($seed);
+  const box = useRef();
+  const [L, setL] = useState(null);
+
+  useEffect(() => {
+    const go = () => setL(relayout(box.current));
+    go();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(go) : null;
+    ro?.observe(box.current);
+    globalThis.addEventListener?.("resize", go);
+    return () => { ro?.disconnect(); globalThis.removeEventListener?.("resize", go); };
+  }, []);
+
+  useEffect(() => { if (!bank) build($seed.get()); }, []);
+
+  useEffect(() => () => stopRec(), []);
+
+  const reroll = () => {
+    if (busy) return;
+    const s = newSeed();
+    $seed.set(s);
+    haptic.tick();
+    build(s);
+  };
+  const recording = recS.state === "rec";
+  const clock = `0:${String(recS.left).padStart(2, "0")}`;
+  const allReady = ready >= PARTS.length || !!bank;
+
+  return html`<${Fragment}>
+    <${GlStage} shader=${new URL("shyp.frag", import.meta.url)} seed=${(seed % 997) / 997} zClass="z-0" preserve=${true}
+      ink=${inkFn} vary=${varyFn} points=${pointsFn} buf=${bufFn} />
+    <div data-shyp data-ready=${allReady ? "yes" : String(ready)} data-on=${on.join(",")} data-rec=${recS.state} data-key=${key}
+      class="relative h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
+      <${Stage} className="sh-field">
+        <div ref=${box} class="absolute inset-0">
+          ${L && PARTS.map((p, i) => {
+            const c = L.cells[i], w = L.s * Math.sqrt(3) * 0.9, h = L.s * 2 * 0.9, isOn = on.includes(p.id);
+            return html`<button type="button" class="sh-cell" data-cell=${p.id} data-g=${p.group} aria-pressed=${isOn ? "true" : "false"}
+              disabled=${!bank} onClick=${() => toggle(p.id)}
+              style=${`left:${c.x - w / 2}px;top:${c.y - h / 2}px;width:${w}px;height:${h}px;font-size:${Math.max(9, Math.min(13, L.s * 0.2))}px`}>
+              <span>${T(t, "p_" + p.id)}</span></button>`;
+          })}
+        </div>
+      </${Stage}>
+      <${Island} className="relative z-10 shrink-0">
+        <div class="flex items-center justify-between gap-[var(--ms-gap)]">
+          <button type="button" class="btn btn-ghost rounded-full gap-2" data-new disabled=${busy || !canPlay} onClick=${reroll} aria-label=${T(t, "aNew")}>
+            ${Icon("lucide:dices", "text-xl")}<span class="sh-key">${key || "—"}</span></button>
+          <button type="button" class=${`sh-rec ${recording ? "is-on" : ""}`} data-recbtn aria-pressed=${recording ? "true" : "false"}
+            aria-label=${recording ? T(t, "aStop") : T(t, "aRec")} disabled=${!canPlay}
+            onClick=${() => (recording ? stopRec() : startRec({ toast, t }))}>
+            <span class="sh-dot"></span><span class="sh-clock">${recording ? clock : T(t, "rec")}</span></button>
+          <button type="button" class="btn btn-ghost rounded-full gap-2" data-stopall disabled=${!on.length}
+            onClick=${() => { engine?.allOff(); $on.set([]); haptic.tick(); }} aria-label=${T(t, "aSilence")}>
+            ${Icon("lucide:square", "text-xl")}</button>
+        </div>
+      </${Island}>
+      ${recS.state === "fail" ? html`<p class="sr-only" role="status" data-recfail>${T(t, "recFail")}</p>` : null}
+    </div>
+  </${Fragment}>`;
+}

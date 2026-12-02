@@ -1,0 +1,26 @@
+  <style>
+    .sh-field { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    .sh-cell { position: absolute; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer;
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); color: rgba(240, 248, 246, .86);
+      font-family: var(--font-mono); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; line-height: 1;
+      transition: color .12s ease, transform .12s ease; -webkit-tap-highlight-color: transparent; }
+    .sh-cell span { pointer-events: none; text-shadow: 0 0 10px rgba(0, 0, 0, .9); }
+    .sh-cell:active { transform: scale(.94); }
+    .sh-cell[aria-pressed="true"] { color: #050607; }
+    .sh-cell[aria-pressed="true"] span { text-shadow: none; }
+    .sh-cell:disabled { color: rgba(240, 248, 246, .4); cursor: default; }
+    .sh-cell:focus-visible { outline: 2px solid #8CFFDB; outline-offset: -6px; }
+    [data-theme="signal-light"] .sh-cell { color: rgba(14, 18, 18, .86); }
+    [data-theme="signal-light"] .sh-cell span { text-shadow: 0 0 10px rgba(246, 244, 238, .9); }
+    [data-theme="signal-light"] .sh-cell[aria-pressed="true"] { color: #F6F4EE; }
+    [data-theme="signal-light"] .sh-cell:disabled { color: rgba(14, 18, 18, .45); }
+    .sh-key { font-family: var(--font-mono); font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: left; }
+    .sh-rec { display: inline-flex; align-items: center; gap: .6em; height: var(--ms-ctl, 3rem); padding: 0 1.25em 0 1em; border-radius: 999px;
+      border: 1px solid color-mix(in oklab, var(--color-base-content) 22%, transparent); background: transparent; color: var(--color-base-content);
+      font-family: var(--font-mono); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+    .sh-rec:disabled { opacity: .45; }
+    .sh-dot { width: .9em; height: .9em; border-radius: 999px; background: #FF3B4E; box-shadow: 0 0 0 0 rgba(255, 59, 78, .6); }
+    .sh-rec.is-on { border-color: #FF3B4E; }
+    .sh-rec.is-on .sh-dot { border-radius: .2em; animation: sh-beat .74s ease-out infinite; }
+    @keyframes sh-beat { 0% { box-shadow: 0 0 0 0 rgba(255, 59, 78, .65); } 100% { box-shadow: 0 0 0 .7em rgba(255, 59, 78, 0); } }
+    @media (prefers-reduced-motion: reduce) { .sh-rec.is-on .sh-dot { animation: none; } .sh-cell { transition: none; } }</style>
