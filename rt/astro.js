@@ -1,6 +1,6 @@
 import { html } from "htm/preact";
 import _SunCalc from "https://esm.sh/suncalc@1.9.0";
-import * as Astro from "https://esm.sh/astronomy-engine@2";
+import * as Astro from "./astronomy.vendor.js";
 import { houses as Houses, exactHits, moonPath, SCAN_STEP, HIT_WINDOW } from "./natal.js";
 const SunCalc = _SunCalc.default || _SunCalc;
 

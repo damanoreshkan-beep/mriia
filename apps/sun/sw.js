@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "sun",
-  version: "73ab96f14f",
+  version: "53ffe7b0ef",
   precache: [
     "./",
     "./i18n/en.json",
@@ -21,6 +21,7 @@ self.MS = {
     "/_rt/apk.js",
     "/_rt/aspects.js",
     "/_rt/astro.js",
+    "/_rt/astronomy.vendor.js",
     "/_rt/auth.config.js",
     "/_rt/auth.js",
     "/_rt/authwall.js",

@@ -27,6 +27,7 @@
     "/_rt/ambient.js": "./rt/ambient.js",
     "/_rt/aspects.js": "./rt/aspects.js",
     "/_rt/astro.js": "./rt/astro.js",
+    "/_rt/astronomy.vendor.js": "./rt/astronomy.vendor.js",
     "/_rt/audience.js": "./rt/audience.js",
     "/_rt/backend.js": "./rt/backend.js",
     "/_rt/bandplan.js": "./rt/bandplan.js",
