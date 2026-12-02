@@ -10,8 +10,7 @@ const float PI = 3.14159265;
 const vec3 WHITE = vec3(0.96, 0.97, 0.98);
 const vec3 MINT = vec3(0.55, 1.0, 0.86);
 const vec3 PAPER = vec3(0.965, 0.957, 0.933);
-const vec2 AX[13] = vec2[13](vec2(0,0), vec2(1,-1), vec2(1,0), vec2(0,1), vec2(-1,1), vec2(-1,0), vec2(0,-1),
-                            vec2(1,-2), vec2(2,-1), vec2(1,1), vec2(-1,2), vec2(-2,1), vec2(-1,-1));
+const int CELLS = 28;
 const vec3 TINT[4] = vec3[4](vec3(0.97, 0.98, 1.0), vec3(0.6, 1.0, 0.88), vec3(0.82, 0.9, 1.0), vec3(0.84, 0.8, 1.0));
 
 float b8(int x, int y) {
@@ -59,7 +58,7 @@ void main() {
     float ac = (k + 0.5) / N * PI;
     float band = b8(int(6.0 + k * 6.6), 0);
     float hk = hash(k);
-    float len = 0.75 + pow(band, 2.2) * (1.6 + 2.6 * hk) + kick * (0.35 + 0.5 * hash(k + 3.0)) + hk * 0.45;
+    float len = 2.6 + pow(band, 2.2) * (2.4 + 3.6 * hk) + kick * (0.6 + 0.8 * hash(k + 3.0)) + hk * 0.9;
     float base = 0.07 + 0.07 * hash(k + 9.0);
     float t = clamp((r - 0.35) / len, 0.0, 1.0);
     float w = base * pow(1.0 - t, 1.35) * (r - 0.35 > len ? 0.0 : 1.0);
@@ -69,7 +68,7 @@ void main() {
     float k2 = k + 0.5;
     float ac2 = (k2 + 0.5) / N * PI;
     float band2 = b8(int(130.0 + k * 3.5), 0);
-    float len2 = 0.55 + pow(band2, 1.8) * (1.2 + 2.2 * hash(k2 * 7.3)) + hash(k2 * 3.1) * 0.5;
+    float len2 = 2.2 + pow(band2, 1.8) * (2.0 + 3.0 * hash(k2 * 7.3)) + hash(k2 * 3.1) * 0.8;
     float w2 = 0.03 * pow(1.0 - clamp((r - 0.4) / len2, 0.0, 1.0), 2.0) * (r - 0.4 > len2 ? 0.0 : 1.0);
     spikes = max(spikes, 0.7 * smoothstep(w2, w2 - 1.2 / s, abs(a - ac2) * r) * step(0.4, r));
   }
@@ -78,8 +77,9 @@ void main() {
   float ring = abs(r - (1.3 + (1.0 - kick) * 6.5));
   col += MINT * exp(-ring * s / 3.0) * kick * kick * 0.55;
 
-  for (int i = 0; i < 13; i++) {
-    vec2 c = C + s * vec2(1.7320508 * (AX[i].x + AX[i].y * 0.5), 1.5 * AX[i].y);
+  for (int i = 0; i < CELLS; i++) {
+    vec2 ax = vec2(b8(128 + i * 2, 2), b8(129 + i * 2, 2)) * 255.0 - 8.0;
+    vec2 c = C + s * vec2(1.7320508 * (ax.x + ax.y * 0.5), 1.5 * ax.y);
     float hd = hexd(px - c) / (s * 0.8660254);
     if (hd > 1.25) continue;
     float on = b8(i * 4, 2), hit = b8(i * 4 + 1, 2), ready = b8(i * 4 + 2, 2);

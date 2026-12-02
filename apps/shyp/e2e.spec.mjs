@@ -4,10 +4,10 @@ const pressed = (id) => `document.querySelector('[data-cell="${id}"]')?.getAttri
 
 export default [
   {
-    name: "соти: тринадцять клітин, заготовки відрендерені, тональність названа, полотно малює",
+    name: "соти: двадцять вісім клітин, звуки завантажені й розкладені, тональність названа, полотно малює",
     run: async (h) => {
       h.expect(await ready(h), `заготовки не готові: ${await h.attr(root, "data-ready")}`);
-      h.expect((await h.count("[data-cell]")) === 13, "не 13 сот");
+      h.expect((await h.count("[data-cell]")) === 28, "не 28 сот");
       h.expect(/^[A-G]#?$/.test(await h.attr(root, "data-key")), `тональність: ${await h.attr(root, "data-key")}`);
       h.expect((await h.count("[data-stage]")) === 1, "немає полотна");
       if ((await h.attr("[data-stage]", "data-haswebgl")) === "yes") {
@@ -17,16 +17,18 @@ export default [
     },
   },
   {
-    name: "дотик: бочка і скріч вмикаються, повторний дотик вимикає, тиша гасить усе",
+    name: "дотик: бочка і скріч вмикаються, повторний дотик вимикає, удар звучить раз, тиша гасить усе",
     run: async (h) => {
       h.expect(await ready(h), "заготовки не готові");
-      await h.click('[data-cell="kick"]');
-      h.expect(await h.until(pressed("kick")), "бочка не ввімкнулась");
+      await h.click('[data-cell="gabber"]');
+      h.expect(await h.until(pressed("gabber")), "бочка не ввімкнулась");
       await h.click('[data-cell="screech"]');
       h.expect(await h.until(pressed("screech")), "скріч не ввімкнувся");
-      h.expect(/kick/.test(await h.attr(root, "data-on")) && /screech/.test(await h.attr(root, "data-on")), "стан не містить обидві частини");
-      await h.click('[data-cell="kick"]');
-      h.expect(await h.until(`!(${pressed("kick")})`), "бочка не вимкнулась");
+      h.expect(/gabber/.test(await h.attr(root, "data-on")) && /screech/.test(await h.attr(root, "data-on")), "стан не містить обидві частини");
+      await h.click('[data-cell="gabber"]');
+      h.expect(await h.until(`!(${pressed("gabber")})`), "бочка не вимкнулась");
+      await h.click('[data-cell="impact"]');
+      h.expect(await h.until(pressed("impact")), "удар не прозвучав");
       await h.click("[data-stopall]");
       h.expect(await h.until(`document.querySelector("${root}")?.dataset.on === ""`), "тиша не погасила соти");
     },
@@ -44,7 +46,7 @@ export default [
     name: "запис: кнопка починає і зупиняє кліп або чесно каже, що браузер не вміє",
     run: async (h) => {
       h.expect(await ready(h), "заготовки не готові");
-      await h.click('[data-cell="kick"]');
+      await h.click('[data-cell="gabber"]');
       await h.click("[data-recbtn]");
       h.expect(await h.until(`["rec","fail"].includes(document.querySelector("${root}")?.dataset.rec)`), `запис не стартував: ${await h.attr(root, "data-rec")}`);
       if ((await h.attr(root, "data-rec")) === "rec") {

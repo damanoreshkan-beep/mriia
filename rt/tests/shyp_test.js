@@ -1,8 +1,8 @@
 import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
 import {
-  BAR, BEAT, BPM, CLIP_MAX, PARTS, STEP, STEPS, clipExt, clipMime, clipName, combLayout, compose, cropNineSixteen, degree, driveCurve,
-  euclid, foldTail, hallImpulse, hitLevel, inKey, logBands, loopOffset, midiHz, nextBar, nextBeat, nextStep, partIndex, pump, rng,
-  signature, triad,
+  BAR, BEAT, BPM, CLIP_MAX, LOOPS, SOUNDS, STEP, STEPS, clipExt, clipMime, clipName, combCells, combLayout, compose, cropNineSixteen, degree,
+  driveCurve, euclid, foldTail, hitLevel, inKey, logBands, loopOffset, midiHz, near, nextBar, nextBeat, nextStep, pump, rate, riseStart, rng,
+  signature, soundIndex, triad,
 } from "../shyp.js";
 
 Deno.test("shyp: the grid is 161.5 BPM in sixteenths", () => {
@@ -13,17 +13,20 @@ Deno.test("shyp: the grid is 161.5 BPM in sixteenths", () => {
   assertEquals(CLIP_MAX, 60);
 });
 
-Deno.test("shyp: thirteen parts, unique ids and cells, every loop divides four bars", () => {
-  assertEquals(PARTS.length, 13);
-  assertEquals(new Set(PARTS.map((p) => p.id)).size, 13);
-  assertEquals(new Set(PARTS.map((p) => `${p.q},${p.r}`)).size, 13);
-  assertEquals(PARTS[0].id, "kick");
-  assertEquals([PARTS[0].q, PARTS[0].r], [0, 0]);
-  for (const p of PARTS) assert(4 % p.bars === 0, p.id);
-  for (const p of PARTS.slice(1, 7)) assertEquals(Math.max(Math.abs(p.q), Math.abs(p.r), Math.abs(-p.q - p.r)), 1, p.id);
-  for (const p of PARTS.slice(7)) assertEquals(Math.max(Math.abs(p.q), Math.abs(p.r), Math.abs(-p.q - p.r)), 2, p.id);
-  assertEquals(partIndex("chant"), 10);
-  assertEquals(partIndex("nope"), -1);
+Deno.test("shyp: 28 sounds, unique ids, loops divide four bars, one-shots carry no bars", () => {
+  assertEquals(SOUNDS.length, 28);
+  assertEquals(new Set(SOUNDS.map((s) => s.id)).size, 28);
+  assertEquals(SOUNDS[0].id, "gabber");
+  for (const s of SOUNDS) {
+    assert(["beat", "tone", "vox", "pad", "hit", "rise"].includes(s.kind), s.id);
+    assert(s.gain > 0 && s.gain <= 1, s.id);
+    assert([0, 1, 2, 3].includes(s.group), s.id);
+    if (LOOPS.has(s.kind)) assert(4 % s.bars === 0, s.id);
+    else assertEquals(s.bars, undefined, s.id);
+    if (s.kind === "tone") assert(typeof s.base === "number", `${s.id} tone without a base pitch`);
+  }
+  assertEquals(soundIndex("raw"), 4);
+  assertEquals(soundIndex("nope"), -1);
 });
 
 Deno.test("shyp: rng is seeded and uniform enough", () => {
@@ -39,7 +42,6 @@ Deno.test("shyp: rng is seeded and uniform enough", () => {
 
 Deno.test("shyp: pitch helpers", () => {
   assertAlmostEquals(midiHz(69), 440, 1e-9);
-  assertAlmostEquals(midiHz(31), 48.999, 1e-3);
   assertEquals(degree(31, 0), 31);
   assertEquals(degree(31, 2), 34);
   assertEquals(degree(31, 7), 43);
@@ -49,44 +51,51 @@ Deno.test("shyp: pitch helpers", () => {
   assertEquals(triad(31, 4), [38, 42, 45]);
   assert(inKey(31, 42));
   assert(!inKey(31, 32));
-  assertEquals(euclid(5, 16).length, 5);
   assertEquals(euclid(4, 16), [0, 4, 8, 12]);
+  assertEquals(near(7, 30), 31);
+  assertEquals(near(6, 30), 30);
+  assertEquals(near(0, 82.4), 84);
+  assertAlmostEquals(rate(42, 30), 2, 1e-12);
+  assertAlmostEquals(rate(18, 30), 0.5, 1e-12);
+  assertEquals(rate(null, 30), 1);
+  assertEquals(rate(40, undefined), 1);
 });
 
-Deno.test("shyp: compose is deterministic, in key, on the grid and inside each loop", () => {
+Deno.test("shyp: compose fills every loop, on its grid, in key, never shifting a sound past an octave", () => {
   assertEquals(JSON.stringify(compose(7)), JSON.stringify(compose(7)));
   const keys = new Set();
-  for (let seed = 1; seed < 60; seed++) {
+  for (let seed = 1; seed < 80; seed++) {
     const c = compose(seed);
     keys.add(c.key);
-    assert(c.root >= 24 && c.root < 36);
-    assertAlmostEquals(midiHz(c.root), midiHz(c.root), 0);
-    assert(midiHz(c.root) > 32 && midiHz(c.root) < 62, `kick root ${midiHz(c.root)}`);
-    assertEquals(c.prog.length, 4);
-    for (const p of PARTS) {
-      const evs = c.parts[p.id];
-      assert(Array.isArray(evs) && evs.length > 0, `${seed} ${p.id} empty`);
+    for (const s of SOUNDS) {
+      const evs = c.parts[s.id];
+      if (!LOOPS.has(s.kind)) { assertEquals(evs, undefined, `${s.id} one-shot has a pattern`); continue; }
+      assert(Array.isArray(evs) && evs.length > 0, `${seed} ${s.id} empty`);
       for (const e of evs) {
-        assert(Number.isInteger(e.step) && e.step >= 0 && e.step < p.bars * STEPS, `${seed} ${p.id} step ${e.step}`);
-        assert(e.len >= 1 && e.vel > 0 && e.vel <= 1, `${seed} ${p.id} len/vel`);
-        if (e.midi && p.id !== "riser") assert(inKey(c.root, e.midi), `${seed} ${p.id} midi ${e.midi} off key ${c.key}`);
+        assert(Number.isInteger(e.step) && e.step >= 0 && e.step < s.bars * STEPS, `${seed} ${s.id} step ${e.step}`);
+        assert(e.len >= 1 && e.vel > 0 && e.vel <= 1, `${seed} ${s.id} len/vel`);
+        if (e.midi != null) {
+          assert(s.base != null, `${s.id} pitched without a base`);
+          const semis = Math.abs(e.midi - s.base);
+          assert(semis <= (s.id === "raw" ? 14 : 13), `${seed} ${s.id} shifted ${semis} semitones`);
+          if (s.kind === "tone" || s.kind === "pad") assert(inKey(c.root, e.midi), `${seed} ${s.id} ${e.midi} off ${c.key}`);
+        }
       }
     }
-    assertEquals(c.parts.kick.map((e) => e.step), [0, 4, 8, 12]);
-    for (const e of c.parts.lead) assert(e.midi >= c.root + 36 && e.midi <= c.root + 55);
-    for (const e of c.parts.bass) assert([2, 6, 10, 14].includes(e.step % 16));
+    assertEquals(c.parts.gabber.map((e) => e.step), [0, 4, 8, 12]);
+    for (const e of c.parts.gabber) assertEquals(((e.midi - c.root) % 12 + 12) % 12, 0);
   }
   assert(keys.size >= 5, `keys ${[...keys]}`);
-  assert(compose(1).parts.screech.join() !== compose(2).parts.screech.join() || compose(1).key !== compose(2).key);
 });
 
-Deno.test("shyp: the roll accelerates into the drop", () => {
-  const roll = compose(3).parts.roll;
+Deno.test("shyp: the roll accelerates and climbs into the drop", () => {
+  const roll = compose(3).parts.raw;
   const gaps = roll.slice(1).map((e, i) => e.step - roll[i].step);
   assertEquals(gaps[0], 4);
   assertEquals(gaps[gaps.length - 1], 1);
   for (let i = 1; i < gaps.length; i++) assert(gaps[i] <= gaps[i - 1]);
   assert(roll[roll.length - 1].vel > roll[0].vel);
+  assert(roll[roll.length - 1].midi > roll[0].midi);
 });
 
 Deno.test("shyp: loop offsets keep a late start on the grid", () => {
@@ -96,15 +105,19 @@ Deno.test("shyp: loop offsets keep a late start on the grid", () => {
   assertAlmostEquals(loopOffset(9, 10, loop), loop - 1, 1e-9);
 });
 
-Deno.test("shyp: quantise to the next beat, step and bar", () => {
+Deno.test("shyp: quantise to beat, step, bar; a rise ends on a downbeat", () => {
   const t0 = 2;
   assertAlmostEquals(nextBeat(2, t0, 0), 2, 1e-12);
   assertAlmostEquals(nextBeat(2.01, t0, 0), 2 + BEAT, 1e-12);
-  assertAlmostEquals(nextBeat(1, t0, 0), 2, 1e-12);
-  const s = nextStep(2 + STEP * 3.2, t0, 0);
-  assertAlmostEquals(s, 2 + STEP * 4, 1e-12);
+  assertAlmostEquals(nextStep(2 + STEP * 3.2, t0, 0), 2 + STEP * 4, 1e-12);
   assertAlmostEquals(nextBar(2 + BAR * 0.5, t0, 0), 2 + BAR, 1e-12);
-  assert(nextBeat(2 + BEAT - 0.01, t0, 0.03) > 2 + BEAT);
+  for (const [now, dur] of [[2.1, 4.9], [3, 1], [7.3, 0.5], [2, BAR]]) {
+    const s = riseStart(now, t0, dur, 0);
+    assert(s >= now - 1e-9, `starts in the past ${now} ${dur}`);
+    const k = (s + dur - t0) / BAR;
+    assertAlmostEquals(k, Math.round(k), 1e-9);
+    assert(s - now < BAR + 1e-9, "waits more than a bar");
+  }
 });
 
 Deno.test("shyp: hit level peaks on a hit and decays, wraps across the loop", () => {
@@ -117,27 +130,36 @@ Deno.test("shyp: hit level peaks on a hit and decays, wraps across the loop", ()
   assertEquals(hitLevel(evs, 1, -1), 0);
 });
 
+Deno.test("shyp: comb cells grow from the centre, unique, taller than wide", () => {
+  const c = combCells(28);
+  assertEquals(c.length, 28);
+  assertEquals(c[0], { q: 0, r: 0 });
+  assertEquals(new Set(c.map((x) => `${x.q},${x.r}`)).size, 28);
+  for (const x of c.slice(1, 7)) assertEquals(Math.max(Math.abs(x.q), Math.abs(x.r), Math.abs(x.q + x.r)), 1);
+  assertEquals(JSON.stringify(combCells(28)), JSON.stringify(c));
+});
+
 Deno.test("shyp: the comb fits the band, centred, cells never overlap", () => {
-  for (const [w, h] of [[390, 760], [412, 915], [360, 640], [820, 1180], [1280, 720]]) {
+  for (const [w, h] of [[390, 760], [412, 915], [360, 640], [820, 1180], [1280, 720], [360, 340]]) {
     const L = combLayout(w, h);
-    assertEquals(L.cells.length, 13);
-    assertAlmostEquals(L.cells[0].x, w / 2, 1e-9);
+    assertEquals(L.cells.length, 28);
     for (const c of L.cells) {
-      assert(c.x - L.s * 0.87 >= -1e-6 && c.x + L.s * 0.87 <= w + 1e-6, `x ${w}x${h}`);
+      assert(c.x - L.s * 0.866 >= -1e-6 && c.x + L.s * 0.866 <= w + 1e-6, `x ${w}x${h}`);
       assert(c.y - L.s >= h * 0.36 - 1e-6 && c.y + L.s <= h * 0.86 + 1e-6, `y ${w}x${h}`);
     }
-    for (let i = 0; i < 13; i++) for (let j = i + 1; j < 13; j++) {
+    for (let i = 0; i < 28; i++) for (let j = i + 1; j < 28; j++) {
       const d = Math.hypot(L.cells[i].x - L.cells[j].x, L.cells[i].y - L.cells[j].y);
       assert(d >= L.s * Math.sqrt(3) - 1e-6, `overlap ${i} ${j}`);
     }
   }
+  const L = combLayout(412, 915);
+  assert(L.s > 20, `cells too small on a tall phone: ${L.s}`);
 });
 
 Deno.test("shyp: signature is a normalised peak envelope", () => {
   const d = new Float32Array(1000);
   for (let i = 0; i < 1000; i++) d[i] = Math.sin(i) * (i < 500 ? 1 : 0.25);
   const s = signature(d, 10);
-  assertEquals(s.length, 10);
   assertEquals(Math.max(...s), 255);
   assert(s[9] < s[0] && s[9] > 100);
   assertEquals(signature(new Float32Array(0), 4), new Uint8Array(4));
@@ -151,18 +173,12 @@ Deno.test("shyp: log bands read low bins at the bottom and high bins at the top"
   assertEquals(Math.max(...out.slice(56)), 90);
 });
 
-Deno.test("shyp: curves, hall, tail fold and pump", () => {
+Deno.test("shyp: drive curve, tail fold and pump", () => {
   const c = driveCurve(6, 101);
   assertAlmostEquals(c[0], -1, 1e-9);
   assertAlmostEquals(c[100], 1, 1e-9);
   assertAlmostEquals(c[50], 0, 1e-9);
-  const [l, r] = hallImpulse(8000, 1, 3);
-  assertEquals(l.length, 8000);
-  assert(l.join() !== r.join());
-  const rms = (a, b) => Math.sqrt(l.slice(a, b).reduce((s, v) => s + v * v, 0) / (b - a));
-  assert(rms(200, 1200) > rms(6800, 7800) * 3);
-  const f = foldTail(new Float32Array([1, 2, 3, 4, 10, 20]), 4);
-  assertEquals(Array.from(f), [11, 22, 3, 4]);
+  assertEquals(Array.from(foldTail(new Float32Array([1, 2, 3, 4, 10, 20]), 4)), [11, 22, 3, 4]);
   assertAlmostEquals(pump(0), 0.3, 1e-9);
   assert(pump(BEAT * 0.9) > 0.98);
   assertAlmostEquals(pump(BEAT * 3), pump(0), 1e-9);

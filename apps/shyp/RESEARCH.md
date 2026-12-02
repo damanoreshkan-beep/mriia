@@ -1,10 +1,10 @@
 # Shyp — research note
 
 ## What it is
-A hard-dance machine for two fingers: thirteen ready-made loops laid as a comb, a tap drops a loop in on the next
-beat, a second tap takes it out on the next sixteenth. The screen is the clip: spikes of the live spectrum behind
-the comb, a lane with the waveform of every playing loop, an oscilloscope line. One button records a vertical clip
-of up to a minute.
+A hard-dance machine for two fingers: twenty-eight AI-made sounds laid as a comb. A loop cell joins the shared grid
+on the next beat and leaves on the next sixteenth; a hit cell fires once on the next beat; a rise cell starts so that
+it ends on a downbeat. The screen is the clip: spikes of the live spectrum around the comb, a lane with the waveform
+of every sounding cell, an oscilloscope line. One button records a vertical clip of up to a minute.
 
 ## Reference measurements
 Three reference tracks of the genre were decoded to mono PCM and measured (onset flux autocorrelation, log
@@ -16,48 +16,65 @@ spectrum, Krumhansl key profile):
 | B | 161.5 BPM | C | 43 Hz | 11 % | 44 % | 14 % |
 | C | 161.5 BPM | D minor | 43 Hz | 6 % | 34 % | 23 % |
 
-All three sit on 161.5 BPM, so the grid is fixed there. Track A's form: 16-bar intro without the kick, 32-bar drop,
-16-bar break, a long drop with a one-bar kick cut, outro — the reason loops are 1, 2 or 4 bars and a part can leave
-on any sixteenth.
+All three sit on 161.5 BPM, so the grid is fixed there.
 
-A text-to-sound model on the farm was asked for a kick loop at 160 BPM: six seconds at −46 dB RMS with no tempo.
-The loops are therefore synthesised on the device.
+## The sounds
+The first build synthesised every part in Web Audio; by ear it read as disco, not hard dance. The sounds are now made
+by the farm's text-to-sound route (`/feed/sfx`, AudioGen) one at a time and measured before they are kept: peak,
+spectral share in seven bands, the length above −40 dB, and for pitched sounds the fundamental (harmonic sum over a
+quarter-tone search). A kick *loop* asked of the same model came back as six seconds at −46 dB with no tempo, so the
+model makes single sounds and the app places them on the grid.
 
-## State map
-- **Rendering** — the thirteen loops render once into buffers (OfflineAudioContext); cells shimmer until their
-  loop is ready. `data-ready` counts them, `yes` when all are in.
-- **Idle** — all cells outlined; spikes breathe on a seeded idle spectrum; no lanes.
-- **Playing** — lit cells; every playing loop has a lane; spikes and the kick ring follow the master bus.
-- **New track** — a new seed composes and renders a new set; playing parts swap on the next bar.
-- **Recording** — the record button shows the seconds left; at zero the clip stops by itself and saves.
-- **No video recording** — `data-rec="fail"`, a status line says so.
+| id | prompt (short) | sounds | energy | pitch |
+|---|---|---|---|---|
+| gabber | gabber kick, distorted 909, industrial | 0.80 s | 52 % < 60 Hz | 46.3 Hz (F#1) |
+| raw | rawstyle kick, reverse-bass tail | 0.25 s | 29 % < 60, 45 % 60–150 | 31.8 Hz |
+| tok | hardtekk kick, tok attack | 0.10 s | 61 % 60–150 Hz | — |
+| boom | distorted 808 sub hit | 0.55 s | 34 % < 60 Hz | 29.3 Hz |
+| screech | hardstyle screech one shot | 0.30 s | 50 % 3–6 kHz | 952 Hz |
+| screech2 | rawstyle lead scream | 0.90 s | 78 % 1–3 kHz | 1200 Hz |
+| hoover | hoover synth stab | 4.2 s | 71 % 1–3 kHz | 669 Hz |
+| acid | 303 squelch | 2.2 s | 49 % 400–1000 Hz | 94 Hz |
+| saw | supersaw chord stab | 5 s | 36 % 1–3 kHz | 165 Hz |
+| choir / vox / drone | horror choir, ethereal vox, drone | 1.5–5 s | mid | 196 / 351 Hz / — |
+| shout / growl / robot | crowd shout, demonic growl, vocoder | 1.5–3 s | 46 % 1–3 kHz (shout) | — |
+| clap / hat / metal / laser | one shots | 0.2–0.95 s | 56 % 1–3 kHz … 58 % 3–6 kHz | — |
+| impact / crash / horn / siren / ufo / scratch / glitch | hits | 0.6–5 s | — | — |
+| riser / reverse | rises | 5 s | 41–44 % 3–6 kHz | — |
+
+No two files are byte-identical. Each was trimmed of leading silence, cut at its sounding length, faded out over
+40 ms and stored as mono MP3 (28 files, 616 KB) in `sounds/`.
 
 ## The engine
 - Grid: `BEAT = 60 / 161.5`, `STEP = BEAT / 4`, `BAR = 4 · BEAT`. Every loop length divides four bars.
-- A part starts at `nextBeat(now, t0)` with buffer offset `loopOffset(when, t0, loop)`, so every loop sits on one
-  grid whatever moment it joined. `loopEnd` is set in seconds, so the loop does not drift by rounding to samples.
-- Rendering: each loop renders `loop + tail` seconds and the tail is folded back onto the head, so reverb rings
-  across the seam. Melodic loops carry a baked sidechain pump under the four-on-the-floor kick.
-- Kick: a sine swept 3200 → 260 → 2.4·f₀ → f₀ Hz in 95 ms, tanh drive 9 → low-pass 7.2 kHz → drive 2.6, plus a
-  driven triangle tail band-passed at 420 Hz and a 6 ms noise click; f₀ is the key's root between 32 and 62 Hz.
-- Screech: three saws ±14 cents bent up from −140 cents + a square an octave down → sine fold → resonant band-pass
-  swept from 6–9× to 2.5–3.2× the pitch → drive.
-- Shout: a saw at the singing pitch through three formant band-passes (eh / oh / ah) → drive → hall.
-- Master: soft saturation → compressor (−14 dB, 10:1) → +1.2 dB → limiter (−1.5 dB, 20:1). The analyser and the
-  recorder tap after the limiter.
-- Composer (`rt/shyp.js` `compose(seed)`): key from seven minor roots, one of seven progressions, seeded rhythm
-  libraries; every pitched note is in natural or harmonic minor.
+- A loop is rendered once per seed (OfflineAudioContext): each event plays its sample at
+  `rate = 2^((midi − base)/12)`, gated at the event length with a 12 ms release; the tail is folded back onto the
+  head. Tone, pad and voice loops carry a baked sidechain pump under the four-on-the-floor.
+- No pitched note moves more than an octave from its sample's own pitch (14 semitones for the roll's climb), so a
+  sound is never sped into a chipmunk or slowed into mud.
+- A loop starts at `nextBeat(now, t0)` with buffer offset `loopOffset(when, t0, loop)`; `loopEnd` is set in seconds.
+- Master: saturation (tanh 1.8) → compressor (−16 dB, 12:1) → +1.9 dB → limiter (−1.2 dB, 20:1).
+- Composer (`rt/shyp.js` `compose(seed)`): key from seven minor roots, one of seven progressions; the gabber is tuned
+  to the root, the boom, hoover, choir and voice follow the chord roots, riffs come from seeded gate libraries.
+
+## State map
+- **Loading** — the sounds download and decode, then the loops render; cells shimmer until their sound is ready.
+- **Idle** — all cells outlined; spikes breathe on a seeded idle spectrum; no lanes.
+- **Playing** — lit cells; every sounding cell has a lane; spikes and the kick ring follow the master bus.
+- **New track** — a new seed composes and renders a new set; playing loops swap on the next bar.
+- **Recording** — the record button shows the seconds left; at zero the clip stops by itself and saves.
+- **No video recording** — `data-rec="fail"`, a status line says so.
 
 ## The clip
 - The GL stage keeps its drawing buffer; a 720×1280 canvas copies its centred 9:16 window each frame and streams
   at 30 fps, joined with the master bus's MediaStream.
-- Format: `MediaRecorder.isTypeSupported` over MP4 (H.264 + AAC) first, then WebM. Chrome rewrites a bare `avc1`
-  to a full profile, so the saved type is read from `recorder.mimeType`. The frame size never changes during a take.
+- Format: `MediaRecorder.isTypeSupported` over MP4 (H.264 + AAC) first, then WebM; the saved type is read from
+  `recorder.mimeType`. The frame size never changes during a take.
 - Cell labels are DOM and stay out of the clip; everything in the clip is drawn by the shader.
 
 ## Shader channels
 - `ink` = comb centre (viewport fractions) and hex radius (fraction of height).
 - `vary` = low / mid / high level and the kick's hit envelope.
-- `points` = up to eight lanes: part index, slot, loop phase, alpha.
-- `buf` 256 × 16 bytes: row 0 the log spectrum, row 1 the waveform, row 2 four bytes per cell (on, hit, ready,
-  group), rows 3–15 the peak envelope of each loop.
+- `points` = up to eight lanes: sound index, slot, phase, alpha.
+- `buf` 256 × 31 bytes: row 0 the log spectrum, row 1 the waveform, row 2 four bytes per cell (on, hit, ready, group)
+  and from byte 128 each cell's axial coordinates (+8), rows 3–30 the peak envelope of each sound.

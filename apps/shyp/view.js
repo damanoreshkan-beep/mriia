@@ -9,11 +9,12 @@ import { gate } from "/_rt/gate.js";
 import { GlStage } from "/_rt/glstage.js";
 import { Island, Stage } from "/_rt/ui.js";
 import { haptic, wakeLock } from "/_rt/sensors.js";
-import { BAR, CLIP_MAX, PARTS, clipMime, clipName, combLayout, cropNineSixteen, hitLevel, logBands } from "/_rt/shyp.js";
-import { canPlay, createEngine, latency, renderAll } from "./synth.js";
+import { BAR, CLIP_MAX, LOOPS, SOUNDS, clipMime, clipName, combLayout, cropNineSixteen, hitLevel, logBands } from "/_rt/shyp.js";
+import { canPlay, createEngine, latency, loadSounds, renderAll } from "./synth.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""} aria-hidden="true"></iconify-icon>`;
 const newSeed = () => (Math.random() * 4294967296) >>> 0;
+const N = SOUNDS.length;
 
 const $seed = gate ? atom(7) : persistentAtom("shyp:seed", newSeed(), { encode: String, decode: (v) => (Number(v) >>> 0) || 7 });
 const $ready = atom(0);
@@ -22,24 +23,26 @@ const $busy = atom(false);
 const $rec = atom({ state: "", left: CLIP_MAX });
 const $key = atom("");
 
-const W = 256, ROWS = 16;
+const W = 256, ROWS = 3 + N;
 const pix = new Uint8Array(W * ROWS);
 const bins = new Uint8Array(1024), wave = new Uint8Array(2048), bands = new Uint8Array(W);
-const level = new Float32Array(PARTS.length), lane = new Map();
-let gen = 0, bank = null, engine = null, lastFrame = -1, layout = null, pulse = 0, mids = [0, 0, 0];
+const level = new Float32Array(N), lane = new Map();
+let gen = 0, bank = null, samples = null, engine = null, lastFrame = -1, pulse = 0;
 const vary = [0, 0, 0, 0], inkv = [0.5, 0.62, 0.05, 0], pts = [];
 
-PARTS.forEach((p, i) => { pix[2 * W + i * 4 + 3] = Math.round(p.group * 85); });
+SOUNDS.forEach((s, i) => { pix[2 * W + i * 4 + 3] = Math.round(s.group * 85); });
 for (let i = 0; i < W; i++) pix[W + i] = 128;
 
-const setSig = (i, sig) => { pix.set(sig, (3 + i) * W); pix[2 * W + i * 4 + 2] = 255; };
+const setSig = (i, sig) => { pix.set(sig, (3 + i) * W); pix[2 * W + i * 4 + 2] = 255; gen++; };
+const sigOf = (id) => bank?.parts[id]?.sig || bank?.shots[id]?.sig;
 
 function frame() {
   const now = performance.now();
   if (now - lastFrame < 4) return;
   const dt = lastFrame < 0 ? 0.016 : Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
-  const live = engine && engine.t0 != null && engine.active().length > 0;
+  const act = engine ? engine.active() : [];
+  const live = engine && engine.t0 != null && act.length > 0;
   if (live) {
     engine.analyser.getByteFrequencyData(bins);
     logBands(bins, engine.ctx.sampleRate, bands);
@@ -56,22 +59,24 @@ function frame() {
   }
   const tg = live ? engine.ctx.currentTime - latency(engine.ctx) - engine.t0 : 0;
   pulse = 0;
-  PARTS.forEach((p, i) => {
-    const on = engine?.isOn(p.id) ? 1 : 0;
+  SOUNDS.forEach((s, i) => {
+    const on = engine?.isOn(s.id) ? 1 : 0;
     level[i] += (on - level[i]) * Math.min(1, dt * (on ? 14 : 7));
-    const hit = on && bank ? hitLevel(bank.plan.parts[p.id], p.bars, tg) : 0;
+    let hit = 0;
+    if (on && bank) {
+      if (LOOPS.has(s.kind)) hit = hitLevel(bank.plan.parts[s.id], s.bars, tg);
+      else { const ph = engine.shotPhase(s.id); hit = ph == null ? 0 : Math.max(0, 1 - ph * 1.4); }
+    }
     pix[2 * W + i * 4] = Math.round(level[i] * 255);
     pix[2 * W + i * 4 + 1] = Math.round(hit * 255);
-    if (on && (p.id === "kick" || p.id === "roll")) pulse = Math.max(pulse, hit);
+    if (on && s.group === 0 && s.kind === "beat") pulse = Math.max(pulse, hit);
   });
   let lo = 0, mi = 0, hi = 0;
   for (let i = 0; i < 64; i++) lo += pix[i];
   for (let i = 64; i < 170; i++) mi += pix[i];
   for (let i = 170; i < 256; i++) hi += pix[i];
-  mids = [lo / 64 / 255, mi / 106 / 255, hi / 86 / 255];
-  vary[0] = mids[0]; vary[1] = mids[1]; vary[2] = mids[2]; vary[3] = pulse;
-  const act = engine ? engine.active() : [];
-  for (const id of act) if (!lane.has(id)) lane.set(id, { a: 0, slot: 0 });
+  vary[0] = lo / 64 / 255; vary[1] = mi / 106 / 255; vary[2] = hi / 86 / 255; vary[3] = pulse;
+  for (const id of act) if (!lane.has(id)) lane.set(id, { a: 0 });
   for (const [id, l] of lane) {
     const on = act.includes(id);
     l.a += ((on ? 1 : 0) - l.a) * Math.min(1, dt * (on ? 10 : 5));
@@ -81,9 +86,10 @@ function frame() {
   let slot = 0;
   for (const [id, l] of lane) {
     if (slot >= 8) break;
-    const i = PARTS.findIndex((p) => p.id === id);
-    const loop = PARTS[i].bars * BAR;
-    const ph = live ? (((tg % loop) + loop) % loop) / loop : 0;
+    const i = SOUNDS.findIndex((s) => s.id === id), s = SOUNDS[i];
+    let ph = 0;
+    if (LOOPS.has(s.kind)) { const loop = s.bars * BAR; ph = live ? (((tg % loop) + loop) % loop) / loop : 0; }
+    else ph = engine?.shotPhase(id) ?? 1;
     pts.push(i, slot, ph, l.a);
     slot++;
   }
@@ -99,15 +105,15 @@ async function build(seed) {
   if (!canPlay) return;
   $busy.set(true);
   const first = !bank;
-  if (first) $ready.set(0);
   try {
-    const out = await renderAll(seed, (id, part) => {
+    if (!samples) samples = await loadSounds();
+    const out = await renderAll(seed, samples, (id, part) => {
       if (!first) return;
-      setSig(PARTS.findIndex((p) => p.id === id), part.sig);
+      setSig(SOUNDS.findIndex((s) => s.id === id), part.sig);
       $ready.set($ready.get() + 1);
     });
-    PARTS.forEach((p, i) => setSig(i, out.parts[p.id].sig));
     bank = out;
+    SOUNDS.forEach((s, i) => setSig(i, sigOf(s.id)));
     $key.set(out.plan.key);
     engine?.setBank(out);
   } finally { $busy.set(false); }
@@ -122,14 +128,19 @@ function ensureEngine() {
   return engine;
 }
 
+const sync = () => $on.set(engine ? engine.active() : []);
+
 function toggle(id) {
   if (!bank) return;
   const e = ensureEngine();
   if (!e) return;
   e.resume();
-  if (e.isOn(id)) e.off(id); else e.on(id);
+  const s = SOUNDS.find((x) => x.id === id);
+  if (!LOOPS.has(s.kind)) e.fire(id, sync);
+  else if (e.isOn(id)) e.off(id);
+  else e.on(id);
   haptic.tick();
-  $on.set(e.active());
+  sync();
 }
 
 let rec = null;
@@ -186,11 +197,12 @@ function relayout(box) {
   const b = box.getBoundingClientRect();
   const vw = globalThis.innerWidth || b.width || 1, vh = globalThis.innerHeight || b.height || 1;
   const top = Math.min(0.5, Math.max(0.02, (0.37 * vh - b.top) / Math.max(1, b.height)));
-  const L = combLayout(b.width, b.height, { top, bottom: 0.98 });
+  const L = combLayout(b.width, b.height, N, { top, bottom: 0.98 });
   inkv[0] = (b.left + L.cx) / vw;
   inkv[1] = (b.top + L.cy) / vh;
   inkv[2] = L.s / vh;
-  layout = L;
+  L.cells.forEach((c, i) => { pix[2 * W + 128 + i * 2] = c.q + 8; pix[2 * W + 129 + i * 2] = c.r + 8; });
+  gen++;
   return L;
 }
 
@@ -214,7 +226,6 @@ export function shyp({ t, toast }) {
   }, []);
 
   useEffect(() => { if (!bank) build($seed.get()); }, []);
-
   useEffect(() => () => stopRec(), []);
 
   const reroll = () => {
@@ -226,21 +237,21 @@ export function shyp({ t, toast }) {
   };
   const recording = recS.state === "rec";
   const clock = `0:${String(recS.left).padStart(2, "0")}`;
-  const allReady = !!bank && ready >= 0;
+  const fs = L ? Math.max(8, Math.min(12, L.s * 0.24)) : 10;
 
   return html`<${Fragment}>
     <${GlStage} shader=${new URL("shyp.frag", import.meta.url)} seed=${(seed % 997) / 997} zClass="z-0" preserve=${true}
       ink=${inkFn} vary=${varyFn} points=${pointsFn} buf=${bufFn} />
-    <div data-shyp data-ready=${allReady ? "yes" : String(ready)} data-on=${on.join(",")} data-rec=${recS.state} data-key=${key}
+    <div data-shyp data-ready=${bank ? "yes" : String(ready)} data-on=${on.join(",")} data-rec=${recS.state} data-key=${key}
       class="relative h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
       <${Stage} className="sh-field">
         <div ref=${box} class="absolute inset-0">
-          ${L && PARTS.map((p, i) => {
-            const c = L.cells[i], w = L.s * Math.sqrt(3) * 0.9, h = L.s * 2 * 0.9, isOn = on.includes(p.id);
-            return html`<button type="button" class="sh-cell" data-cell=${p.id} data-g=${p.group} aria-pressed=${isOn ? "true" : "false"}
-              disabled=${!bank} onClick=${() => toggle(p.id)}
-              style=${`left:${c.x - w / 2}px;top:${c.y - h / 2}px;width:${w}px;height:${h}px;font-size:${Math.max(9, Math.min(13, L.s * 0.2))}px`}>
-              <span>${T(t, "p_" + p.id)}</span></button>`;
+          ${L && SOUNDS.map((s, i) => {
+            const c = L.cells[i], w = L.s * Math.sqrt(3) * 0.9, h = L.s * 2 * 0.9, isOn = on.includes(s.id);
+            return html`<button type="button" class="sh-cell" data-cell=${s.id} data-kind=${s.kind} aria-pressed=${isOn ? "true" : "false"}
+              disabled=${!bank} onClick=${() => toggle(s.id)}
+              style=${`left:${c.x - w / 2}px;top:${c.y - h / 2}px;width:${w}px;height:${h}px;font-size:${fs}px`}>
+              <span>${T(t, "p_" + s.id)}</span></button>`;
           })}
         </div>
       </${Stage}>
@@ -253,7 +264,7 @@ export function shyp({ t, toast }) {
             onClick=${() => (recording ? stopRec() : startRec({ toast, t }))}>
             <span class="sh-dot"></span><span class="sh-clock">${recording ? clock : T(t, "rec")}</span></button>
           <button type="button" class="btn btn-ghost rounded-full gap-2" data-stopall disabled=${!on.length}
-            onClick=${() => { engine?.allOff(); $on.set([]); haptic.tick(); }} aria-label=${T(t, "aSilence")}>
+            onClick=${() => { engine?.allOff(); sync(); haptic.tick(); }} aria-label=${T(t, "aSilence")}>
             ${Icon("lucide:square", "text-xl")}</button>
         </div>
       </${Island}>

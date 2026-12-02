@@ -11,23 +11,40 @@ const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const ROOTS = [7, 9, 6, 2, 4, 0, 5];
 const PROGS = [[0, 5, 2, 6], [0, 5, 6, 4], [0, 3, 5, 4], [0, 6, 5, 6], [5, 6, 0, 0], [0, 3, 6, 4], [0, 5, 3, 4]];
 
-export const PARTS = [
-  { id: "kick", q: 0, r: 0, bars: 1, group: 0, gain: 0.95 },
-  { id: "bass", q: 1, r: -1, bars: 4, group: 0, gain: 0.62 },
-  { id: "screech", q: 1, r: 0, bars: 1, group: 1, gain: 0.42 },
-  { id: "clap", q: 0, r: 1, bars: 2, group: 2, gain: 0.5 },
-  { id: "roll", q: -1, r: 1, bars: 2, group: 0, gain: 0.8 },
-  { id: "hats", q: -1, r: 0, bars: 1, group: 2, gain: 0.34 },
-  { id: "perc", q: 0, r: -1, bars: 2, group: 2, gain: 0.36 },
-  { id: "lead", q: 1, r: -2, bars: 4, group: 1, gain: 0.4 },
-  { id: "stab", q: 2, r: -1, bars: 2, group: 1, gain: 0.36 },
-  { id: "arp", q: 1, r: 1, bars: 4, group: 1, gain: 0.3 },
-  { id: "chant", q: -1, r: 2, bars: 2, group: 3, gain: 0.42 },
-  { id: "riser", q: -2, r: 1, bars: 4, group: 3, gain: 0.3 },
-  { id: "pad", q: -1, r: -1, bars: 4, group: 3, gain: 0.3 },
+export const LOOPS = new Set(["beat", "tone", "vox", "pad"]);
+
+export const SOUNDS = [
+  { id: "gabber", kind: "beat", group: 0, bars: 1, base: 30, gain: 1 },
+  { id: "tok", kind: "beat", group: 0, bars: 1, gain: 0.62 },
+  { id: "screech", kind: "tone", group: 1, bars: 1, base: 82.4, gain: 0.5 },
+  { id: "clap", kind: "beat", group: 2, bars: 2, gain: 0.55 },
+  { id: "raw", kind: "beat", group: 0, bars: 2, base: 23.5, gain: 0.85 },
+  { id: "hat", kind: "beat", group: 2, bars: 1, gain: 0.32 },
+  { id: "boom", kind: "beat", group: 0, bars: 4, base: 22.1, gain: 0.7 },
+  { id: "hoover", kind: "tone", group: 1, bars: 4, base: 76.3, gain: 0.42 },
+  { id: "shout", kind: "vox", group: 3, bars: 2, gain: 0.55 },
+  { id: "riser", kind: "rise", group: 3, gain: 0.45 },
+  { id: "impact", kind: "hit", group: 3, gain: 0.8 },
+  { id: "acid", kind: "tone", group: 1, bars: 1, base: 42.4, gain: 0.45 },
+  { id: "screech2", kind: "tone", group: 1, bars: 2, base: 86.4, gain: 0.4 },
+  { id: "growl", kind: "vox", group: 3, bars: 4, gain: 0.5 },
+  { id: "metal", kind: "beat", group: 2, bars: 2, gain: 0.35 },
+  { id: "saw", kind: "tone", group: 1, bars: 2, base: 52, gain: 0.3 },
+  { id: "laser", kind: "beat", group: 2, bars: 2, gain: 0.4 },
+  { id: "choir", kind: "pad", group: 3, bars: 4, base: 55, gain: 0.4 },
+  { id: "siren", kind: "hit", group: 3, gain: 0.4 },
+  { id: "drone", kind: "pad", group: 3, bars: 4, gain: 0.45 },
+  { id: "robot", kind: "vox", group: 3, bars: 2, gain: 0.5 },
+  { id: "vox", kind: "pad", group: 3, bars: 4, base: 65.1, gain: 0.42 },
+  { id: "crash", kind: "hit", group: 2, gain: 0.45 },
+  { id: "horn", kind: "hit", group: 3, gain: 0.45 },
+  { id: "ufo", kind: "hit", group: 3, gain: 0.4 },
+  { id: "scratch", kind: "hit", group: 2, gain: 0.5 },
+  { id: "glitch", kind: "hit", group: 3, gain: 0.45 },
+  { id: "reverse", kind: "rise", group: 2, gain: 0.45 },
 ];
 
-export const partIndex = (id) => PARTS.findIndex((p) => p.id === id);
+export const soundIndex = (id) => SOUNDS.findIndex((s) => s.id === id);
 
 export function rng(seed) {
   let a = (seed >>> 0) || 0x9e3779b9;
@@ -67,106 +84,115 @@ export function euclid(k, n, rot = 0) {
   return out;
 }
 
-const ev = (step, midi = 0, len = 1, vel = 1, x = 0) => ({ step, midi, len, vel, x });
+export function near(pc, base) {
+  const k = Math.round((base - pc) / 12);
+  return pc + 12 * k;
+}
 
-const SCREECH_GATES = [
+export function rate(midi, base) {
+  return base == null || midi == null ? 1 : 2 ** ((midi - base) / 12);
+}
+
+const ev = (step, midi = null, len = 1, vel = 1) => ({ step, midi, len, vel });
+
+const RIFFS = [
   [0, 2, 3, 6, 8, 10, 11, 14],
   [0, 1, 3, 4, 6, 8, 9, 11, 12, 14],
   [2, 3, 6, 7, 10, 11, 14, 15],
   [0, 3, 6, 8, 11, 14],
   [0, 2, 4, 5, 8, 10, 12, 13],
 ];
-const LEAD_RHYTHMS = [
-  [[0, 3], [3, 3], [6, 2], [8, 4], [12, 4]],
-  [[0, 2], [2, 2], [4, 4], [8, 2], [10, 2], [12, 4]],
-  [[0, 4], [4, 2], [6, 2], [8, 3], [11, 3], [14, 2]],
-  [[0, 3], [3, 3], [6, 4], [10, 2], [12, 2], [14, 2]],
-];
-const CHANTS = [[[0, 0], [24, 1]], [[0, 0], [6, 1], [16, 0], [22, 2]], [[8, 2], [24, 0], [28, 1]], [[0, 1], [12, 1], [16, 0], [28, 2]]];
+const SHOUTS = [[0, 24], [0, 6, 16, 22], [8, 24, 28], [0, 12, 16, 28]];
 const STABS = [[0, 3, 6, 10, 16, 19, 22], [0, 6, 12, 16, 22, 28], [2, 6, 10, 14, 18, 22, 26, 30], [0, 3, 8, 11, 16, 19, 24, 27]];
+
+function riff(r, root, base, steps, bars) {
+  const gate = pick(r, RIFFS), out = [];
+  const home = near(root % 12, base);
+  const ivs = [0, 0, 12, 7, 3, 8, 0, -2, 12, 5, -12, -5].filter((iv) => Math.abs(home + iv - base) <= 12);
+  for (let b = 0; b < bars; b++) {
+    gate.forEach((s, i) => {
+      const iv = i === 0 ? 0 : pick(r, ivs);
+      const m = inKey(root, home + iv) ? home + iv : home;
+      out.push(ev(b * 16 + s, m, s + 2 === gate[i + 1] ? 2 : 1, i === 0 ? 1 : 0.8 + 0.2 * r()));
+    });
+  }
+  return out.filter((e) => e.step < steps);
+}
 
 export function compose(seed) {
   const r = rng(seed);
   const pc = pick(r, ROOTS);
   const root = 24 + pc;
   const prog = pick(r, PROGS);
+  const chordRoot = (b, base) => near(triad(root, prog[b % 4])[0] % 12, base);
   const parts = {};
+  const S = (id) => SOUNDS[soundIndex(id)];
 
-  parts.kick = [0, 4, 8, 12].map((s) => ev(s, root));
+  parts.gabber = [0, 4, 8, 12].map((s) => ev(s, near(pc, S("gabber").base), 4));
+  parts.tok = [0, 4, 8, 12].map((s) => ev(s, null, 2, 0.9));
+  if (r() < 0.6) parts.tok.push(ev(pick(r, [7, 14, 15]), null, 1, 0.55));
 
-  parts.roll = [];
-  for (let s = 0; s < 32; s += s < 16 ? 4 : s < 24 ? 2 : 1) parts.roll.push(ev(s, root, 1, 0.55 + 0.45 * s / 31, s / 31));
+  parts.raw = [];
+  for (let s = 0; s < 32; s += s < 16 ? 4 : s < 24 ? 2 : 1) {
+    const next = s < 16 ? 4 : s < 24 ? 2 : 1;
+    parts.raw.push(ev(s, near(pc, S("raw").base) + Math.round(7 * s / 31), next, 0.55 + 0.45 * s / 31));
+  }
 
-  parts.bass = [];
+  parts.boom = [];
   for (let b = 0; b < 4; b++) {
-    const m = triad(root + 12, prog[b])[0];
-    for (const s of [2, 6, 10, 14]) parts.bass.push(ev(b * 16 + s, m > root + 19 ? m - 12 : m, 2));
+    const m = chordRoot(b, S("boom").base);
+    parts.boom.push(ev(b * 16, m, 6), ev(b * 16 + 10, m, 4, 0.8));
   }
 
   parts.clap = [ev(4), ev(12), ev(20), ev(28)];
-  if (r() < 0.5) parts.clap.push(ev(31, 0, 1, 0.45));
+  if (r() < 0.5) parts.clap.push(ev(31, null, 1, 0.45));
 
-  const hatDense = r();
-  parts.hats = [];
+  const dense = r();
+  parts.hat = [];
   for (let s = 0; s < 16; s++) {
-    if (s % 4 === 2) parts.hats.push(ev(s, 0, 2, 1, 1));
-    else if (s % 4 !== 0 && r() < hatDense * 0.7) parts.hats.push(ev(s, 0, 1, 0.35 + 0.25 * r(), 0));
+    if (s % 4 === 2) parts.hat.push(ev(s, null, 2, 1));
+    else if (s % 4 !== 0 && r() < dense * 0.5) parts.hat.push(ev(s, null, 1, 0.4 + 0.2 * r()));
   }
 
   const k = pick(r, [5, 7, 9]), rot = Math.floor(r() * 16);
-  parts.perc = euclid(k, 16, rot).flatMap((s) => [ev(s, 0, 1, 0.8, 0), ev(16 + s, 0, 1, 0.7, (s + 1) % 3 === 0 ? 1 : 0)]);
+  parts.metal = euclid(k, 16, rot).flatMap((s) => [ev(s, null, 1, 0.85), ev(16 + s, null, 1, 0.7)]);
+  parts.laser = pick(r, [[11, 27], [6, 22, 30], [14, 30], [3, 19]]).map((s) => ev(s, null, 4, 1));
 
-  const gate = pick(r, SCREECH_GATES);
-  const riff = [0, 0, 12, 7, 3, 8, 0, -2, 12, 5];
-  parts.screech = gate.map((s, i) => {
-    const iv = i === 0 ? 0 : pick(r, riff);
-    const m = root + 24 + iv;
-    return ev(s, inKey(root, m) ? m : root + 24, s + 2 === gate[i + 1] ? 2 : 1, i === 0 ? 1 : 0.8 + 0.2 * r(), i % 3 === 0 ? 1 : 0);
+  parts.screech = riff(r, root, S("screech").base, 16, 1);
+  parts.screech2 = riff(r, root, S("screech2").base, 32, 2);
+  parts.acid = Array.from({ length: 16 }, (_, s) => s).filter((s) => s % 4 !== 0 || r() < 0.8).map((s) => {
+    const m = near(pc, S("acid").base) + pick(r, [0, 0, 0, 12, 7, 3, -2]);
+    return ev(s, inKey(root, m) ? m : near(pc, S("acid").base), 1, s % 4 === 2 ? 1 : 0.7);
   });
-
-  const rhythm = pick(r, LEAD_RHYTHMS);
-  parts.lead = [];
-  let prev = degree(root + 36, 0);
+  parts.hoover = [];
   for (let b = 0; b < 4; b++) {
-    const chord = triad(root + 36, prog[b]);
-    rhythm.forEach(([s, len], i) => {
-      let m;
-      if (b === 3 && i === rhythm.length - 1) m = degree(root + 36, 0);
-      else if (s % 4 === 0) {
-        const cand = chord.flatMap((c) => [c, c + 12]);
-        m = cand.reduce((a, c) => Math.abs(c - prev) < Math.abs(a - prev) ? c : a);
-        if (r() < 0.3) m = pick(r, cand);
-      } else {
-        const dir = r() < 0.5 ? -1 : 1;
-        let d = 0;
-        while (degree(root + 36, d) < prev) d++;
-        m = degree(root + 36, d + dir, prog[b] % 7 === 4);
-      }
-      m = Math.max(root + 36, Math.min(root + 55, m));
-      parts.lead.push(ev(b * 16 + s, m, len, s % 4 === 0 ? 1 : 0.82));
-      prev = m;
-    });
+    const m = chordRoot(b, S("hoover").base);
+    parts.hoover.push(ev(b * 16, m, 6), ev(b * 16 + 8, m + (r() < 0.5 ? 0 : 12), 6, 0.85));
+  }
+  parts.saw = pick(r, STABS).flatMap((s) => triad(near(pc, S("saw").base), prog[(Math.floor(s / 16) * 2) % 4]).map((m) => ev(s, m, 2, 0.8)));
+
+  parts.shout = pick(r, SHOUTS).map((s) => ev(s, null, 8));
+  parts.growl = [ev(pick(r, [0, 16, 32]), null, 16), ev(48 + pick(r, [0, 8]), null, 12, 0.85)];
+  parts.robot = [ev(pick(r, [24, 28, 12]), null, 6)];
+
+  parts.choir = [0, 1, 2, 3].map((b) => ev(b * 16, chordRoot(b, S("choir").base), 16, 0.9));
+  parts.vox = [0, 1, 2, 3].map((b) => {
+    const m = chordRoot(b, S("vox").base) + pick(r, [0, 7]);
+    return ev(b * 16, inKey(root, m) ? m : chordRoot(b, S("vox").base), 16, 0.85);
+  });
+  parts.drone = [ev(0, null, 64)];
+
+  for (const s of SOUNDS) {
+    if (s.base == null || !parts[s.id]) continue;
+    const reach = s.id === "raw" ? 14 : 12;
+    for (const e of parts[s.id]) {
+      if (e.midi == null) continue;
+      while (e.midi - s.base > reach) e.midi -= 12;
+      while (s.base - e.midi > reach) e.midi += 12;
+    }
   }
 
-  const shape = pick(r, [[0, 1, 2, 3, 2, 1], [0, 1, 2, 1], [0, 2, 1, 3], [3, 2, 1, 0, 1, 2]]);
-  parts.arp = [];
-  for (let b = 0; b < 4; b++) {
-    const ch = triad(root + 48, prog[b]);
-    const tones = [ch[0], ch[1], ch[2], ch[0] + 12];
-    for (let s = 0; s < 16; s++) parts.arp.push(ev(b * 16 + s, tones[shape[s % shape.length]], 1, s % 4 === 0 ? 1 : 0.62));
-  }
-
-  parts.pad = [];
-  for (let b = 0; b < 4; b++) for (const m of triad(root + 36, prog[b])) parts.pad.push(ev(b * 16, m - 12, 16, 0.7));
-
-  parts.chant = pick(r, CHANTS).map(([s, vowel]) => ev(s, root + 24 + pick(r, [0, 0, 3, 7]), 3, 1, vowel));
-
-  const st = pick(r, STABS);
-  parts.stab = st.flatMap((s) => triad(root + 48, prog[(Math.floor(s / 16) * 2) % 4]).map((m) => ev(s, m, 2, 0.9)));
-
-  parts.riser = [ev(0, root + 36, 64)];
-
-  return { seed: seed >>> 0, root, key: keyName(pc), prog, parts };
+  return { seed: seed >>> 0, root, pc, key: keyName(pc), prog, parts };
 }
 
 export function loopOffset(when, t0, loop) {
@@ -179,6 +205,12 @@ export const nextBeat = nextOn(BEAT);
 export const nextStep = nextOn(STEP);
 export const nextBar = nextOn(BAR);
 
+export function riseStart(now, t0, dur, lead = 0.03) {
+  let b = nextBar(now + dur, t0, lead);
+  while (b - dur < now + lead) b += BAR;
+  return b - dur;
+}
+
 export function hitLevel(events, bars, t, decay = 9) {
   if (!events.length || t < 0) return 0;
   const loop = bars * BAR, x = t % loop, s = x / STEP;
@@ -188,11 +220,29 @@ export function hitLevel(events, bars, t, decay = 9) {
   return Math.exp(-decay * (x - last * STEP));
 }
 
-export function combLayout(w, h, { top = 0.36, bottom = 0.86, wide = 0.94 } = {}) {
-  const spanX = 2 * (Math.sqrt(3) * 1.5 + Math.sqrt(3) / 2), spanY = 8;
-  const s = Math.max(8, Math.min(w * wide / spanX, h * (bottom - top) / spanY));
-  const cx = w / 2, cy = h * (top + bottom) / 2;
-  const cells = PARTS.map((p) => ({ id: p.id, x: cx + s * Math.sqrt(3) * (p.q + p.r / 2), y: cy + s * 1.5 * p.r }));
+const SQ3 = Math.sqrt(3);
+const hexXY = (q, r) => [SQ3 * (q + r / 2), 1.5 * r];
+
+export function combCells(n) {
+  const all = [];
+  for (let q = -5; q <= 5; q++) for (let r = -5; r <= 5; r++) {
+    if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > 5) continue;
+    const [x, y] = hexXY(q, r);
+    const a = Math.atan2(x, -y);
+    all.push({ q, r, d: x * x + (y / 1.35) ** 2, a: a < 0 ? a + 2 * Math.PI : a });
+  }
+  all.sort((u, v) => u.d - v.d || u.a - v.a);
+  return all.slice(0, n).map(({ q, r }) => ({ q, r }));
+}
+
+export function combLayout(w, h, n = SOUNDS.length, { top = 0.36, bottom = 0.86, wide = 0.94 } = {}) {
+  const ax = combCells(n);
+  const pts = ax.map(({ q, r }) => hexXY(q, r));
+  const minX = Math.min(...pts.map((p) => p[0])) - SQ3 / 2, maxX = Math.max(...pts.map((p) => p[0])) + SQ3 / 2;
+  const minY = Math.min(...pts.map((p) => p[1])) - 1, maxY = Math.max(...pts.map((p) => p[1])) + 1;
+  const s = Math.max(6, Math.min(w * wide / (maxX - minX), h * (bottom - top) / (maxY - minY)));
+  const cx = w / 2 - s * (minX + maxX) / 2, cy = h * (top + bottom) / 2 - s * (minY + maxY) / 2;
+  const cells = ax.map(({ q, r }, i) => ({ q, r, x: cx + s * pts[i][0], y: cy + s * pts[i][1] }));
   return { cx, cy, s, cells };
 }
 
@@ -228,25 +278,6 @@ export function driveCurve(drive, n = 2048) {
   const c = new Float32Array(n), k = Math.tanh(drive);
   for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(drive * x) / k; }
   return c;
-}
-
-export function foldCurve(amount, n = 2048) {
-  const c = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.sin(amount * Math.tanh(1.6 * x)); }
-  return c;
-}
-
-export function hallImpulse(rate, seconds = 2.4, seed = 7) {
-  const n = Math.floor(rate * seconds), r = rng(seed), out = [new Float32Array(n), new Float32Array(n)];
-  for (const ch of out) {
-    let lp = 0;
-    for (let i = 0; i < n; i++) {
-      const t = i / rate, k = 0.25 + 0.7 * Math.min(1, t / seconds);
-      lp += (1 - k) * ((r() * 2 - 1) - lp);
-      ch[i] = lp * Math.exp(-4.2 * t / seconds) * (t < 0.012 ? t / 0.012 : 1);
-    }
-  }
-  return out;
 }
 
 export function foldTail(ch, loopLen) {
