@@ -43,7 +43,7 @@ model makes single sounds and the app places them on the grid.
 | riser / reverse | rises | 5 s | 41–44 % 3–6 kHz | — |
 
 No two files are byte-identical. Each was trimmed of leading silence, cut at its sounding length, faded out over
-40 ms and stored as mono MP3 (28 files, 616 KB) in `sounds/`.
+40 ms and stored as mono MP3 (28 files, 616 KB) in `assets/`, the folder the build copies.
 
 ## The engine
 - Grid: `BEAT = 60 / 161.5`, `STEP = BEAT / 4`, `BAR = 4 · BEAT`. Every loop length divides four bars.

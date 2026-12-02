@@ -12,7 +12,7 @@ export async function loadSounds(onOne) {
   const dec = new OAC(1, 1, RATE);
   const out = {};
   await Promise.all(SOUNDS.map(async (s) => {
-    const res = await fetch(new URL(`sounds/${s.id}.mp3`, import.meta.url));
+    const res = await fetch(new URL(`assets/${s.id}.mp3`, import.meta.url));
     const buf = await dec.decodeAudioData(await res.arrayBuffer());
     const ch = buf.getChannelData(0);
     let pk = 1e-9;
