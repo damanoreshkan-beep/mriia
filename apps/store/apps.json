@@ -2813,11 +2813,13 @@
         "Comb"
       ]
     },
-    "shots": [],
+    "shots": [
+      "field"
+    ],
     "bg": "#000000",
     "fg": "#8CFFDB",
     "href": "./shyp/",
-    "version": "1.0",
+    "version": "1.3",
     "category": "creative",
     "needs": [
       "wakeLock"
