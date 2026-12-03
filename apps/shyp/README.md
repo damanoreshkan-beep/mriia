@@ -4,7 +4,7 @@
 
 # Shyp
 
-**Hardtekk and hardstyle with two fingers. Tap the comb — gabber kick, screech and shouts drop in right on the beat while the spikes hit with the music. Shoot a vertical clip up to a minute long.**
+**Hardtekk and hardstyle with two fingers. Tap the comb — kick, zaag and screech drop in right on the beat while the spikes hit with the music. Shoot a vertical clip up to a minute long.**
 
 ![](https://img.shields.io/badge/-creative-C13BFF?style=flat-square) ![](https://img.shields.io/badge/-offline-1F6B42?style=flat-square) ![](https://img.shields.io/badge/-installable-000000?style=flat-square)
 

@@ -10,7 +10,7 @@ const float PI = 3.14159265;
 const vec3 WHITE = vec3(0.96, 0.97, 0.98);
 const vec3 MINT = vec3(0.55, 1.0, 0.86);
 const vec3 PAPER = vec3(0.965, 0.957, 0.933);
-const int CELLS = 28;
+const int CELLS = 9;
 const vec3 TINT[4] = vec3[4](vec3(0.97, 0.98, 1.0), vec3(0.6, 1.0, 0.88), vec3(0.82, 0.9, 1.0), vec3(0.84, 0.8, 1.0));
 
 float b8(int x, int y) {

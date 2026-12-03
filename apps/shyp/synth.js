@@ -1,4 +1,4 @@
-import { BAR, LOOPS, SOUNDS, STEP, compose, driveCurve, foldTail, loopOffset, nextBar, nextBeat, nextStep, pump, rate, riseStart, signature } from "/_rt/shyp.js";
+import { BAR, DRIVE_HARD, DRIVE_SOFT, LOOPS, SOUNDS, STEP, compose, driveCurve, foldTail, hasFile, loopOffset, nextBar, nextBeat, nextStep, pump, rate, riseStart, signature } from "/_rt/shyp.js";
 
 const OAC = typeof OfflineAudioContext !== "undefined" ? OfflineAudioContext : null;
 const LAC = typeof AudioContext !== "undefined" ? AudioContext : (typeof globalThis !== "undefined" && globalThis.webkitAudioContext) || null;
@@ -11,7 +11,7 @@ const chain = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[
 export async function loadSounds(onOne) {
   const dec = new OAC(1, 1, RATE);
   const out = {};
-  await Promise.all(SOUNDS.map(async (s) => {
+  await Promise.all(SOUNDS.filter(hasFile).map(async (s) => {
     const res = await fetch(new URL(`assets/${s.id}.mp3`, import.meta.url));
     const buf = await dec.decodeAudioData(await res.arrayBuffer());
     const ch = buf.getChannelData(0);
@@ -61,7 +61,7 @@ async function renderLoop(s, events, sample) {
 export function makeBank(seed, samples) {
   const plan = compose(seed);
   const parts = {}, shots = {}, pending = {};
-  for (const s of SOUNDS) if (!LOOPS.has(s.kind)) shots[s.id] = { buf: samples[s.id], sig: signature(samples[s.id].getChannelData(0), 256) };
+  for (const s of SOUNDS) if (!LOOPS.has(s.kind) && hasFile(s)) shots[s.id] = { buf: samples[s.id], sig: signature(samples[s.id].getChannelData(0), 256) };
   const ensure = (id) => {
     if (parts[id]) return Promise.resolve(parts[id]);
     const s = SOUNDS.find((x) => x.id === id);
@@ -80,7 +80,7 @@ export async function renderAll(seed, samples) {
 export function createEngine() {
   const ctx = new LAC({ latencyHint: "interactive" });
   const bus = ctx.createGain(); bus.gain.value = 0.85;
-  const sat = ctx.createWaveShaper(); sat.curve = driveCurve(1.8); sat.oversample = "4x";
+  const sat = ctx.createWaveShaper(); sat.curve = driveCurve(DRIVE_SOFT); sat.oversample = "4x";
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -16; comp.knee.value = 4; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.09;
   const out = ctx.createGain(); out.gain.value = 1.25;
@@ -92,7 +92,7 @@ export function createEngine() {
   lim.connect(analyser);
   if (rec) lim.connect(rec);
 
-  let t0 = null, bank = null;
+  let t0 = null, bank = null, hard = false;
   const live = new Map(), firing = new Map(), bufs = new Map();
 
   const loopBuffer = (id) => {
@@ -133,7 +133,8 @@ export function createEngine() {
       const when = nextBar(ctx.currentTime, t0);
       for (const [id, v] of live) { stopAt(v, when); const n = startLoop(id, when); if (n) live.set(id, n); }
     },
-    isOn: (id) => live.has(id) || firing.has(id),
+    isOn: (id) => live.has(id) || firing.has(id) || (id === "drive" && hard),
+    setDrive(on) { hard = !!on; sat.curve = driveCurve(hard ? DRIVE_HARD : DRIVE_SOFT); },
     on(id) {
       if (live.has(id) || !bank?.parts[id]) return false;
       const when = Math.max(ctx.currentTime + 0.02, nextBeat(ctx.currentTime, grid()));
@@ -174,7 +175,7 @@ export function createEngine() {
       for (const id of [...live.keys()]) this.off(id);
       for (const [id, v] of firing) { stopAt(v, ctx.currentTime + 0.005); firing.delete(id); }
     },
-    active: () => [...live.keys(), ...firing.keys()],
+    active: () => [...live.keys(), ...firing.keys(), ...(hard ? ["drive"] : [])],
     async resume() {
       if (ctx.state === "suspended") await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
     },

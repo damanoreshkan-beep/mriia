@@ -2797,10 +2797,10 @@
       "en": "Shyp",
       "uk": "Шип"
     },
-    "tagline": "Хардтек і хардстайл двома пальцями. Торкайся сот — габер-бочка, скріч і крики вступають точно в такт, а шипи б'ються під музику. Знімай вертикальний кліп до хвилини.",
+    "tagline": "Хардтек і хардстайл двома пальцями. Торкайся сот — бочка, заг і скріч вступають точно в такт, а шипи б'ються під музику. Знімай вертикальний кліп до хвилини.",
     "taglines": {
-      "en": "Hardtekk and hardstyle with two fingers. Tap the comb — gabber kick, screech and shouts drop in right on the beat while the spikes hit with the music. Shoot a vertical clip up to a minute long.",
-      "uk": "Хардтек і хардстайл двома пальцями. Торкайся сот — габер-бочка, скріч і крики вступають точно в такт, а шипи б'ються під музику. Знімай вертикальний кліп до хвилини."
+      "en": "Hardtekk and hardstyle with two fingers. Tap the comb — kick, zaag and screech drop in right on the beat while the spikes hit with the music. Shoot a vertical clip up to a minute long.",
+      "uk": "Хардтек і хардстайл двома пальцями. Торкайся сот — бочка, заг і скріч вступають точно в такт, а шипи б'ються під музику. Знімай вертикальний кліп до хвилини."
     },
     "glyph": "lucide:hexagon",
     "art": "<path d=\"M12 2l8.66 5v10L12 22l-8.66-5V7z\"/><path d=\"M12 6v12\"/><path d=\"M7 9.5l10 5\"/><path d=\"M17 9.5l-10 5\"/>",
@@ -2819,7 +2819,7 @@
     "bg": "#000000",
     "fg": "#8CFFDB",
     "href": "./shyp/",
-    "version": "1.6",
+    "version": "1.7",
     "category": "creative",
     "needs": [
       "wakeLock"

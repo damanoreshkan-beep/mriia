@@ -9,7 +9,7 @@ import { gate } from "/_rt/gate.js";
 import { GlStage } from "/_rt/glstage.js";
 import { Island, Stage } from "/_rt/ui.js";
 import { haptic, wakeLock } from "/_rt/sensors.js";
-import { BAR, CLIP_MAX, LOOPS, SOUNDS, clipMime, clipName, combLayout, cropNineSixteen, hitLevel, logBands, signature } from "/_rt/shyp.js";
+import { BAR, CLIP_MAX, LOOPS, SOUNDS, clipMime, clipName, combLayout, cropNineSixteen, hasFile, hitLevel, logBands, signature } from "/_rt/shyp.js";
 import { canPlay, createEngine, latency, loadSounds, makeBank } from "./synth.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""} aria-hidden="true"></iconify-icon>`;
@@ -30,7 +30,7 @@ const level = new Float32Array(N), lane = new Map();
 let gen = 0, bank = null, samples = null, engine = null, lastFrame = -1, pulse = 0;
 const vary = [0, 0, 0, 0], inkv = [0.5, 0.62, 0.05, 0], pts = [];
 
-SOUNDS.forEach((s, i) => { pix[2 * W + i * 4 + 3] = Math.round(s.group * 85); });
+SOUNDS.forEach((s, i) => { pix[2 * W + i * 4 + 3] = Math.round(s.group * 85); if (!hasFile(s)) pix[2 * W + i * 4 + 2] = 255; });
 for (let i = 0; i < W; i++) pix[W + i] = 128;
 
 const setSig = (i, sig) => { pix.set(sig, (3 + i) * W); pix[2 * W + i * 4 + 2] = 255; gen++; };
@@ -76,7 +76,7 @@ function frame() {
   for (let i = 64; i < 170; i++) mi += pix[i];
   for (let i = 170; i < 256; i++) hi += pix[i];
   vary[0] = lo / 64 / 255; vary[1] = mi / 106 / 255; vary[2] = hi / 86 / 255; vary[3] = pulse;
-  for (const id of act) if (!lane.has(id)) lane.set(id, { a: 0 });
+  for (const id of act) if (id !== "drive" && !lane.has(id)) lane.set(id, { a: 0 });
   for (const [id, l] of lane) {
     const on = act.includes(id);
     l.a += ((on ? 1 : 0) - l.a) * Math.min(1, dt * (on ? 10 : 5));
@@ -149,7 +149,8 @@ async function toggle(id) {
   e.resume();
   haptic.tick();
   const s = SOUNDS.find((x) => x.id === id);
-  if (!LOOPS.has(s.kind)) e.fire(id, sync);
+  if (s.kind === "drive") e.setDrive(!e.isOn(id));
+  else if (!LOOPS.has(s.kind)) e.fire(id, sync);
   else if (e.isOn(id)) e.off(id);
   else {
     const b = bank;
