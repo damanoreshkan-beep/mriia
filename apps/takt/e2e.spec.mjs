@@ -45,7 +45,7 @@ export default [
       h.expect(await h.until('document.querySelectorAll("[data-visual]").length === 10'), "не десять візуалів");
       h.expect((await h.count("[data-stage]")) === 1, "немає живого превʼю");
       h.expect(!(await h.attr("[data-stage]", "data-err")), "шейдер не зібрався: " + (await h.attr("[data-stage]", "data-err")));
-      h.expect((await h.count('[data-visual][data-seen="yes"]')) === 1, "превʼю не показує один візуал");
+      h.expect(await h.until('document.querySelectorAll("[data-visual][data-seen=yes]").length === 1'), "превʼю не показує один візуал");
       await h.click('[data-preview="lasers"]');
       h.expect(await h.until('document.querySelector("[data-visual=lasers]")?.dataset.seen === "yes"'), "превʼю не перемкнулось на лазери");
       h.expect(await h.until('window.__takt?.ink[0] === 8'), "поле не малює лазери");
