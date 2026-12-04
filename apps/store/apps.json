@@ -2431,19 +2431,25 @@
     "icon": true,
     "screens": {
       "en": [
-        "On air"
+        "On air",
+        "Stations",
+        "Colours"
       ],
       "uk": [
-        "Ефір"
+        "Ефір",
+        "Станції",
+        "Кольори"
       ]
     },
     "shots": [
-      "air"
+      "air",
+      "stations",
+      "colors"
     ],
     "bg": "#0B0B10",
     "fg": "#B8FF2E",
     "href": "./takt/",
-    "version": "1.14",
+    "version": "1.16",
     "category": "sound",
     "needs": [
       "wakeLock"
@@ -2819,7 +2825,7 @@
     "bg": "#000000",
     "fg": "#8CFFDB",
     "href": "./shyp/",
-    "version": "1.8",
+    "version": "1.9",
     "category": "creative",
     "needs": [
       "wakeLock"
