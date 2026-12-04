@@ -2449,7 +2449,7 @@
     "bg": "#0B0B10",
     "fg": "#B8FF2E",
     "href": "./takt/",
-    "version": "1.16",
+    "version": "1.17",
     "category": "sound",
     "needs": [
       "wakeLock"
