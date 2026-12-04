@@ -1,9 +1,9 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade, VISUALS, EVERY, RULES, clampRules, poolOf, setRules, visualIndex, DASH, DIVS, MAX_IMG, MIN_SIDE, clampDash, shownLayers, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers } from "../takt.js";
 
-Deno.test("takt: two stations, each with a credit and an https stream; an unknown id falls back to the first", () => {
-  assertEquals(STATIONS.length, 2);
-  assertEquals(new Set(STATIONS.map((s) => s.id)).size, 2);
+Deno.test("takt: ten stations, each with a credit and an https stream; an unknown id falls back to the first", () => {
+  assertEquals(STATIONS.length, 10);
+  assertEquals(new Set(STATIONS.map((s) => s.id)).size, 10);
   for (const s of STATIONS) { assert(s.url.startsWith("https://"), s.id); assert(s.credit.length > 0, s.id); }
   assertEquals(stationById("hardtekk").id, "hardtekk");
   assertEquals(stationById("nope").id, STATIONS[0].id);

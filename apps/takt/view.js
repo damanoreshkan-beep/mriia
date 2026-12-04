@@ -364,14 +364,17 @@ export function taktStations({ t }) {
   const cur = useStore($station);
   const playing = useStore($playing);
   return html`<div class="h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
-    <div role="radiogroup" aria-label=${T(t, "tabStations")} class="flex flex-col gap-[var(--ms-gap)]">
+    <div role="radiogroup" aria-label=${T(t, "tabStations")} class="grid grid-cols-2 gap-[var(--ms-gap)]">
       ${STATIONS.map((s) => {
         const on = s.id === cur;
         return html`<button key=${s.id} role="radio" aria-checked=${String(on)} data-station=${s.id} onClick=${() => pick(s.id)}
-          class=${`ms-press rounded-[var(--ms-r)] p-[var(--ms-pad)] flex items-center gap-3 text-left min-w-0 ${on ? "bg-primary text-primary-content" : "sf-raised sf-e2"}`}>
-          <iconify-icon icon=${on && playing ? "lucide:audio-waveform" : "lucide:radio"} class=${`text-2xl shrink-0 ${on ? "" : "text-muted"}`}></iconify-icon>
-          <span class="flex flex-col min-w-0">
-            <span class="font-semibold truncate">${s.name}</span>
+          class=${`ms-press relative rounded-[var(--ms-r)] p-3 flex flex-col items-start gap-2 text-left min-w-0 ${on ? "bg-primary text-primary-content" : "sf-raised sf-e2"}`}>
+          ${s.logo
+            ? html`<img src=${new URL(`assets/stations/${s.logo}`, import.meta.url).href} alt="" width="56" height="56" decoding="async" class="size-14 rounded-xl object-contain bg-[#0b0b0d] p-1" />`
+            : html`<span aria-hidden="true" class=${`size-14 rounded-xl grid place-items-center font-mono font-bold text-lg ${on ? "bg-primary-content/15" : "bg-base-content/10"}`}>${s.name.slice(0, 2).toUpperCase()}</span>`}
+          ${on && playing ? html`<iconify-icon icon="lucide:audio-waveform" class="absolute top-3 right-3 text-xl"></iconify-icon>` : null}
+          <span class="flex flex-col min-w-0 w-full">
+            <span class="font-semibold leading-tight line-clamp-2">${s.name}</span>
             <span class=${`text-sm truncate ${on ? "" : "text-muted"}`}>${T(t, s.genre)}</span>
           </span>
         </button>`;
@@ -477,7 +480,7 @@ function LayerRow({ t, l, d, open, top, bottom }) {
     ${open ? html`<div data-layer-cfg class="flex flex-col gap-[var(--ms-gap)] px-2 pb-2">
       <${Slider} id=${`op-${l.id}`} attr="data-lop" label=${T(t, "lOpacity")} value=${l.op} min=${0} max=${1} step=${0.01} onInput=${(v) => set({ op: v })} />
       <div class="flex flex-col gap-1">
-        <span class="text-xs text-muted">${T(t, "lBeat")}</span>
+        <span class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-muted">${T(t, "lBeat")}</span>
         <${Segmented} size="sm" label=${T(t, "lBeat")} attr="data-ldiv" value=${String(l.div)} onChange=${(id) => { haptic.tick(); set({ div: Number(id) }); }}
           items=${DIVS.map((x) => ({ id: String(x), label: T(t, "lDiv", { n: x === 0.5 ? "½" : x }) }))} />
       </div>

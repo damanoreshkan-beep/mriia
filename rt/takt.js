@@ -153,8 +153,16 @@ export function stepScore(s, { beatIndex = 0, beatPhase = 0, bpm = 126, energy =
 }
 
 export const STATIONS = [
-  { id: "techno", name: "RauteMusik Techno", genre: "gTechno", credit: "RauteMusik.FM · Techno", url: "https://streams.rautemusik.fm/techno/mp3-192" },
-  { id: "hardtekk", name: "HardTEKK Radio", genre: "gHardtekk", credit: "laut.fm · HardTEKK Radio", url: "https://hardtekk-radio.stream.laut.fm/hardtekk-radio" },
+  { id: "techno", name: "RauteMusik Techno", genre: "gTechno", credit: "RauteMusik.FM · Techno", logo: "techno.svg", url: "https://streams.rautemusik.fm/techno/mp3-192" },
+  { id: "hardtekk", name: "HardTEKK Radio", genre: "gHardtekk", credit: "laut.fm · HardTEKK Radio", logo: "hardtekk.jpg", url: "https://hardtekk-radio.stream.laut.fm/hardtekk-radio" },
+  { id: "hardtechno", name: "Loca FM Hard Techno", genre: "gHardTechno", credit: "Loca FM · Hard Techno", logo: "loca-hard-techno.png", url: "https://s2.we4stream.com/listen/loca_hard_techno/live" },
+  { id: "schranz", name: "Schranz", genre: "gSchranz", credit: "laut.fm · Schranz", logo: "schranz.png", url: "https://schranz.stream.laut.fm/schranz" },
+  { id: "acid", name: "Dark Singularity", genre: "gAcid", credit: "laut.fm · Dark Singularity Radio", logo: null, url: "https://darksingularityradio.stream.laut.fm/dark_singularity_radio" },
+  { id: "darkmind", name: "Darkmind Radio", genre: "gDark", credit: "laut.fm · Darkmind Radio", logo: "darkmind.png", url: "https://darkmindradio.stream.laut.fm/darkmindradio" },
+  { id: "tekknosucht", name: "Tekknosucht", genre: "gHardtekk", credit: "laut.fm · Tekknosucht", logo: "tekknosucht.webp", url: "https://tekknosucht.stream.laut.fm/tekknosucht" },
+  { id: "minimal", name: "Technolovers Minimal", genre: "gMinimal", credit: "Technolovers.fm · Minimal", logo: "technolovers-minimal.webp", url: "https://stream.technolovers.fm/minimal" },
+  { id: "psy", name: "Bluffphonica", genre: "gPsy", credit: "laut.fm · Bluffphonica", logo: "bluffphonica.webp", url: "https://bluffphonica.stream.laut.fm/bluffphonica" },
+  { id: "dnb", name: "DnBzone", genre: "gDnb", credit: "laut.fm · DnBzone", logo: "dnbzone.webp", url: "https://dnbzone.stream.laut.fm/dnbzone" },
 ];
 export const stationById = (id) => STATIONS.find((s) => s.id === id) || STATIONS[0];
 
