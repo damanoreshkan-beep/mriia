@@ -5,6 +5,7 @@ uniform vec2 res; uniform float time; uniform float seed;
 uniform vec4 ink; uniform vec4 vary; uniform vec4 env;
 uniform vec4 points[8]; uniform float pointCount;
 uniform usampler2D buf; uniform vec2 bufSize;
+uniform sampler2D cam; uniform vec2 camAspect;
 const float TAU = 6.2831853;
 const float PI = 3.14159265;
 float ASPECT = 1.0;
@@ -170,32 +171,75 @@ float field(int f, vec2 p, vec4 L, float zoom, float spin, float flick, float be
   return clamp(inside*(0.06 + 0.85*max(lit, hit)) + edge*0.3, 0.0, 1.0);
 }
 
+float L8(int o){ return b8(o, 2); }
+float L16(int o){ return (L8(o)*255.0 + L8(o + 1)*65280.0)/65535.0; }
+const float DIV[4] = float[4](0.5, 1.0, 2.0, 4.0);
+float lunge(float x){ return 1.0 - pow(1.0 - clamp(x, 0.0, 1.0), 3.0); }
+
 void main(){
   vec2 uv = gl_FragCoord.xy/res; uv.y = 1.0-uv.y;
-  float aspect = res.x/res.y;
-  ASPECT = aspect;
-  vec2 p = (uv-0.5)*vec2(aspect,1.0);
-  float pulse = vary.x, beat = vary.y, dis = vary.w;
+  float pulse = vary.x, beatG = vary.y, dis = vary.w;
   float light = env.x, drive = ink.z, flash = ink.w;
   vec4 LA = points[0], PA = points[1], LB = points[2], PB = points[3];
-  float zoom = points[4].x, spin = points[4].y, phrase = points[4].z, bar = points[4].w, flick = points[5].x;
-  float punch = pow(1.0 - beat, 3.0);
-  p *= 1.0 - 0.05*pulse - 0.07*punch;
+  float spin = points[4].y, phrase = points[4].z, bar = points[4].w, flick = points[5].x;
   int fa = int(ink.x + 0.5), fb = int(ink.y + 0.5);
-  float v = field(fa, p, LA, zoom, spin, flick, beat, bar, pulse);
-  vec4 P = PA;
-  if (dis > 0.001) {
-    float vb = field(fb, p, LB, zoom, spin, flick, beat, bar, pulse);
-    float block = step(hash(floor(p*vec2(14.0, 14.0)) + seed), dis);
-    v = mix(v, vb, block); P = mix(PA, PB, block);
+  vec3 dark = vec3(0.0), paper = vec3(0.95);
+  int n = bufSize.y > 2.5 ? int(L8(255)*255.0 + 0.5) : 0;
+  for (int i = 0; i < 15; i++) {
+    if (i >= n) break;
+    int o = i*16;
+    int kind = int(L8(o)*255.0 + 0.5);
+    vec4 R = vec4(L16(o + 2), L16(o + 4), L16(o + 6), L16(o + 8));
+    float op = L8(o + 10);
+    float div = DIV[clamp(int(L8(o + 11)*255.0 + 0.5), 0, 3)];
+    float react = L8(o + 12), pamt = L8(o + 13);
+    float tot = (flick + beatG)/div;
+    float fl = floor(tot), ph = fract(tot);
+    float hit = pow(1.0 - ph, 3.0);
+    vec2 c = (R.xy + R.zw)*0.5, hs = max((R.zw - R.xy)*0.5, vec2(1e-4));
+    if (kind == 2) hs *= 1.0 + 0.15*pamt*hit;
+    vec2 q = (uv - (c - hs))/(2.0*hs);
+    if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue;
+    float ra = (hs.x*res.x)/(hs.y*res.y);
+    if (kind == 2) {
+      float ia = L16(o + 14)*10.0;
+      if (ra > ia) q.y = 0.5 + (q.y - 0.5)*ia/ra; else q.x = 0.5 + (q.x - 0.5)*ra/ia;
+      float slot = L8(o + 1)*255.0;
+      vec4 t = texture(cam, vec2(q.x, (slot + q.y)/3.0));
+      float a = t.a*op;
+      dark = mix(dark, t.rgb, a); paper = mix(paper, t.rgb, a);
+      continue;
+    }
+    vec2 ep = min(q, 1.0 - q)*2.0*hs*res;
+    float edge = smoothstep(0.0, 2.0, min(ep.x, ep.y));
+    ASPECT = ra;
+    vec2 p = (q - 0.5)*vec2(ra, 1.0);
+    float pl = pulse*react, punch = hit*react;
+    float zoom = (fl + lunge(ph))*0.3*div;
+    p *= 1.0 - 0.05*pl - 0.07*punch;
+    int fam = int(L8(o + 1)*255.0 + 0.5);
+    float v; vec4 P = PA;
+    if (fam == 255) {
+      v = field(fa, p, LA, zoom, spin, fl, ph, bar, pl);
+      if (dis > 0.001) {
+        float vb = field(fb, p, LB, zoom, spin, fl, ph, bar, pl);
+        float block = step(hash(floor(p*vec2(14.0, 14.0)) + seed), dis);
+        v = mix(v, vb, block); P = mix(PA, PB, block);
+      }
+    } else {
+      v = field(fam, p, LA, zoom, spin, fl, ph, bar, pl);
+    }
+    vec3 hue = pal(v + phrase*0.05, P);
+    float l = smoothstep(0.2, 0.85, v); l *= l;
+    float core = pow(v, 6.0)*0.7;
+    float gain = (0.75 + 0.25*drive)*(0.85 + 0.25*pl + 0.3*punch);
+    vec3 neon = clamp((hue*l + mix(hue, vec3(1.0), 0.6)*core)*gain, 0.0, 1.0);
+    float a = op*edge;
+    dark = 1.0 - (1.0 - dark)*(1.0 - neon*a);
+    paper = mix(paper, hue*0.45, clamp((l + core*0.5)*gain, 0.0, 1.0)*a);
   }
-  vec3 hue = pal(v + phrase*0.05, P);
-  float l = smoothstep(0.2, 0.85, v); l *= l;
-  float core = pow(v, 6.0)*0.7;
-  float gain = (0.75 + 0.25*drive)*(0.85 + 0.25*pulse + 0.3*punch);
-  vec3 neon = (hue*l + mix(hue, vec3(1.0), 0.6)*core)*gain + flash*0.9;
-  vec3 paper = mix(vec3(0.95), hue*0.45, (l + core*0.5)*gain);
-  vec3 col = grade(mix(neon, paper, light));
+  dark += flash*0.9;
+  vec3 col = grade(mix(dark, paper, light));
   col +=(hash(gl_FragCoord.xy) - 0.5)/255.0;
   o = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

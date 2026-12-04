@@ -23,19 +23,11 @@
       "view": "taktStations"
     },
     {
-      "id": "visuals",
+      "id": "dash",
       "type": "tool",
-      "icon": "lucide:sparkles",
-      "label": "tabVisuals",
-      "view": "taktVisuals",
-      "fit": true
-    },
-    {
-      "id": "colors",
-      "type": "tool",
-      "icon": "lucide:palette",
-      "label": "tabColors",
-      "view": "taktColors",
+      "icon": "lucide:layout-dashboard",
+      "label": "tabDash",
+      "view": "taktDash",
       "fit": true
     },
     {

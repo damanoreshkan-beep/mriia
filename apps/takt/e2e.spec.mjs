@@ -40,12 +40,13 @@ export default [
     },
   },
   {
-    name: "візуали: десять, чергування з вибором і кроком, режим «один» обирає один", run: async (h) => {
-      await h.click('[data-tab="visuals"]');
+    name: "дашборд, чергування: десять плиток, превʼю тапнутого, черга і крок, один шар «Чергування»", run: async (h) => {
+      await h.click('[data-tab="dash"]');
       h.expect(await h.until('document.querySelectorAll("[data-visual]").length === 10'), "не десять візуалів");
       h.expect((await h.count("[data-stage]")) === 1, "немає живого превʼю");
       h.expect(!(await h.attr("[data-stage]", "data-err")), "шейдер не зібрався: " + (await h.attr("[data-stage]", "data-err")));
-      h.expect(await h.until('document.querySelectorAll("[data-visual][data-seen=yes]").length === 1'), "превʼю не показує один візуал");
+      h.expect(await h.until('document.querySelector("[data-stage]")?.dataset.buf === "yes"'), "шари не дійшли до шейдера");
+      h.expect((await h.count("[data-layer]")) === 1 && (await h.count('[data-layer="auto"]')) === 1, "у чергуванні не один шар");
       await h.click('[data-preview="lasers"]');
       h.expect(await h.until('document.querySelector("[data-visual=lasers]")?.dataset.seen === "yes"'), "превʼю не перемкнулось на лазери");
       h.expect(await h.until('window.__takt?.ink[0] === 8'), "поле не малює лазери");
@@ -54,12 +55,51 @@ export default [
       await h.click('[data-pool="lasers"]');
       await h.click('[data-every="8"]');
       h.expect(await h.until('document.querySelector("[data-every=\\"8\\"]")?.getAttribute("aria-pressed") === "true"'), "крок не змінився");
-      await h.click('[data-vmode="one"]');
-      h.expect(await h.until('document.querySelector("[data-visuals]")?.dataset.mode === "one"'), "режим не «один»");
-      await h.click('[data-preview="burst"]');
-      h.expect(await h.until('document.querySelector("[data-preview=burst]")?.getAttribute("aria-checked") === "true"'), "спалах не обрався");
-      await h.click('[data-vmode="mix"]');
       await h.click('[data-every="16"]');
+      await h.click('[data-tab="air"]');
+    },
+  },
+  {
+    name: "дашборд, ручний вибір: до чотирьох шарів, налаштування шару, порядок, макет з рамкою кліпу", run: async (h) => {
+      await h.click('[data-tab="dash"]');
+      await h.click('[data-vmode="pick"]');
+      h.expect(await h.until('document.querySelector("[data-dash]")?.dataset.mode === "pick"'), "режим не ручний");
+      h.expect(await h.until('document.querySelectorAll("[data-pick][aria-pressed=true]").length === 1'), "ручний вибір почався не з одного шару");
+      for (const id of ["flow", "cells", "grid", "kaleido", "tunnel", "burst", "scope", "bars", "lasers", "comb"]) {
+        if ((await h.attr(`[data-pick="${id}"]`, "aria-pressed")) === "true") await h.click(`[data-pick="${id}"]`);
+      }
+      h.expect(await h.until('document.querySelectorAll("[data-pick][aria-pressed=true]").length === 0'), "шари не знялись");
+      for (const id of ["burst", "scope", "comb", "bars"]) {
+        await h.click(`[data-pick="${id}"]`);
+        h.expect(await h.until(`document.querySelector('[data-pick="${id}"]')?.getAttribute("aria-pressed") === "true"`), `${id} не став шаром`);
+      }
+      h.expect(await h.until('document.querySelectorAll("[data-pick][aria-pressed=true]").length === 4'), "не чотири шари");
+      h.expect(await h.until('[...document.querySelectorAll("[data-pick][aria-pressed=false]")].every((b) => b.disabled)'), "п'ятий шар можна додати");
+      h.expect((await h.count("[data-layer]")) === 4, "у списку не чотири шари");
+      await h.click('[data-layer-open="vis-bars"]');
+      h.expect(await h.until('!!document.querySelector("[data-layer=vis-bars] [data-layer-cfg]")'), "налаштування шару не розгорнулись");
+      h.expect((await h.count("[data-layer=vis-bars] [data-ldiv]")) === 4, "немає вибору такту");
+      await h.click('[data-layer=vis-bars] [data-ldiv="2"]');
+      h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).layers.find((l) => l.id === "vis-bars").div === 2'), "такт шару не зберігся");
+      await h.click('[data-layer-down="vis-bars"]');
+      h.expect(await h.until('[...document.querySelectorAll("[data-layer]")][1]?.dataset.layer === "vis-bars"'), "шар не опустився");
+      await h.click("[data-layout-open]");
+      h.expect(await h.until('!!document.querySelector("[data-layout] [data-frame]")'), "макет без рамки кліпу");
+      h.expect((await h.count("[data-lrect]")) === 4, "у макеті не чотири шари");
+      await h.click("[data-layout-done]");
+      h.expect(await h.until('!document.querySelector("[data-layout]") && !!document.querySelector("[data-dash]")'), "«Готово» не повернуло панель");
+      await h.click('[data-vmode="mix"]');
+      h.expect(await h.until('document.querySelector("[data-dash]")?.dataset.mode === "mix"'), "не повернулось чергування");
+      await h.click('[data-tab="air"]');
+    },
+  },
+  {
+    name: "дашборд, кольори: дев'ять повзунків, скидання вимкнене на нейтралі", run: async (h) => {
+      await h.click('[data-tab="dash"]');
+      await h.click('[data-dsec="colors"]');
+      h.expect(await h.until('document.querySelectorAll("[data-grade] input[type=range]").length === 9'), "не дев'ять повзунків");
+      h.expect((await h.prop("[data-grade-reset]", "disabled")) === true, "скидання активне на нейтралі");
+      await h.click('[data-dsec="layers"]');
       await h.click('[data-tab="air"]');
     },
   },
@@ -72,16 +112,6 @@ export default [
       h.expect(await h.until('document.querySelector("[data-station=hardtekk]")?.getAttribute("aria-checked") === "true"'), "хардтек не обрався");
       await h.click('[data-station="techno"]');
       h.expect(await h.until('document.querySelector("[data-station=techno]")?.getAttribute("aria-checked") === "true"'), "техно не повернулось");
-      await h.click('[data-tab="air"]');
-    },
-  },
-  {
-    name: "кольори: живе поле і дев'ять повзунків, скидання вимкнене на нейтралі", run: async (h) => {
-      await h.click('[data-tab="colors"]');
-      h.expect(await h.until('document.querySelectorAll("[data-grade] input[type=range]").length === 9'), "не дев'ять повзунків");
-      h.expect((await h.count("[data-stage]")) === 1, "немає живого поля");
-      h.expect(!(await h.attr("[data-stage]", "data-err")), "шейдер не зібрався: " + (await h.attr("[data-stage]", "data-err")));
-      h.expect((await h.prop("[data-grade-reset]", "disabled")) === true, "скидання активне на нейтралі");
       await h.click('[data-tab="air"]');
     },
   },

@@ -186,3 +186,122 @@ export function packGrade(points, g) {
   [hf, hw, sat, bright, gamma, r, gr, b].forEach((x, i) => { points[24 + i] = x; });
   return points;
 }
+
+export const MAX_VIS = 4, MAX_IMG = 3;
+export const DIVS = [0.5, 1, 2, 4];
+export const MIN_SIDE = 0.12;
+export const LAYER_BYTES = 16;
+const num = (v, lo, hi, d) => { const n = Number(v); return v !== null && v !== "" && Number.isFinite(n) ? clamp(n, lo, hi) : d; };
+
+export const AUTO_LAYER = { id: "auto", kind: "vis", fam: "auto", full: true, x: 0, y: 0, w: 1, h: 1, op: 1, div: 1, react: 1, pulse: 0, aspect: 1, hidden: false };
+export const DASH = { mode: "mix", pool: [...RULES.pool], every: PHRASE, layers: [AUTO_LAYER] };
+
+export function clampLayer(l = {}) {
+  const kind = l.kind === "img" ? "img" : "vis";
+  const auto = kind === "vis" && (l.fam === "auto" || l.id === "auto");
+  const fam = kind === "img" ? null : auto ? "auto" : visualIndex(l.fam) >= 0 ? l.fam : VISUALS[0].id;
+  const w = num(l.w, MIN_SIDE, 1, 1), h = num(l.h, MIN_SIDE, 1, 1);
+  return {
+    id: auto ? "auto" : kind === "vis" ? `vis-${fam}` : String(l.id || "").slice(0, 40) || "img",
+    kind, fam, full: l.full === undefined ? kind === "vis" : !!l.full,
+    x: num(l.x, 0, 1 - w, (1 - w) / 2), y: num(l.y, 0, 1 - h, (1 - h) / 2), w, h,
+    op: num(l.op, 0, 1, 1), div: DIVS.includes(Number(l.div)) ? Number(l.div) : 1,
+    react: num(l.react, 0, 1, 1), pulse: num(l.pulse, 0, 1, kind === "img" ? 0.5 : 0),
+    aspect: num(l.aspect, 0.1, 10, 1), hidden: !!l.hidden,
+  };
+}
+
+export function clampDash(d = {}) {
+  const r = clampRules({ mode: "mix", pool: d.pool, every: d.every });
+  const seen = new Set(), layers = [];
+  let vis = 0, img = 0;
+  for (const raw of Array.isArray(d.layers) ? d.layers : []) {
+    const l = clampLayer(raw);
+    if (seen.has(l.id)) continue;
+    if (l.kind === "img" && (l.id === "img" || ++img > MAX_IMG)) continue;
+    if (l.kind === "vis" && l.fam !== "auto" && ++vis > MAX_VIS) continue;
+    seen.add(l.id); layers.push(l);
+  }
+  if (!seen.has("auto")) layers.unshift({ ...AUTO_LAYER });
+  return { mode: d.mode === "pick" ? "pick" : "mix", pool: r.pool, every: r.every, layers };
+}
+
+export const shownLayers = (d) => d.layers.filter((l) => !l.hidden && (l.kind === "img" || (d.mode === "mix" ? l.fam === "auto" : l.fam !== "auto")));
+export const listedLayers = (d) => d.layers.filter((l) => l.kind === "img" || (d.mode === "mix" ? l.fam === "auto" : l.fam !== "auto"));
+export const picks = (d) => d.layers.filter((l) => l.kind === "vis" && l.fam !== "auto").map((l) => l.fam);
+
+export function togglePick(d, fam) {
+  const id = `vis-${fam}`;
+  if (d.layers.some((l) => l.id === id)) return clampDash({ ...d, layers: d.layers.filter((l) => l.id !== id) });
+  if (picks(d).length >= MAX_VIS || visualIndex(fam) < 0) return d;
+  const layers = [...d.layers];
+  let at = 0;
+  layers.forEach((l, i) => { if (l.kind === "vis") at = i + 1; });
+  layers.splice(at, 0, clampLayer({ kind: "vis", fam, full: true }));
+  return clampDash({ ...d, layers });
+}
+
+export function addImage(d, id, aspect, frameAspect = 9 / 16) {
+  if (d.layers.filter((l) => l.kind === "img").length >= MAX_IMG) return d;
+  const a = clamp(Number(aspect) || 1, 0.1, 10);
+  let w = 0.7, h = (w * frameAspect) / a;
+  if (h > 0.7) { w *= 0.7 / h; h = 0.7; }
+  w = Math.max(MIN_SIDE, w); h = Math.max(MIN_SIDE, h);
+  return clampDash({ ...d, layers: [...d.layers, { id, kind: "img", full: false, x: (1 - w) / 2, y: (1 - h) / 2, w, h, aspect: a, op: 1, div: 1, pulse: 0.5 }] });
+}
+
+export const removeLayer = (d, id) => (id === "auto" ? d : clampDash({ ...d, layers: d.layers.filter((l) => l.id !== id) }));
+
+export const setLayer = (d, id, patch) => clampDash({ ...d, layers: d.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
+
+export function raise(d, id, dir) {
+  const shown = new Set(listedLayers(d).map((l) => l.id));
+  const layers = [...d.layers];
+  const i = layers.findIndex((l) => l.id === id);
+  if (i < 0) return d;
+  let j = i + dir;
+  while (j >= 0 && j < layers.length && !shown.has(layers[j].id)) j += dir;
+  if (j < 0 || j >= layers.length) return d;
+  [layers[i], layers[j]] = [layers[j], layers[i]];
+  return { ...d, layers };
+}
+
+export function moveRect(l, dx, dy) {
+  return { x: clamp(l.x + dx, 0, 1 - l.w), y: clamp(l.y + dy, 0, 1 - l.h) };
+}
+
+export function resizeRect(l, corner, dx, dy) {
+  let x0 = l.x, y0 = l.y, x1 = l.x + l.w, y1 = l.y + l.h;
+  if (corner.includes("l")) x0 = clamp(x0 + dx, 0, x1 - MIN_SIDE); else x1 = clamp(x1 + dx, x0 + MIN_SIDE, 1);
+  if (corner.includes("t")) y0 = clamp(y0 + dy, 0, y1 - MIN_SIDE); else y1 = clamp(y1 + dy, y0 + MIN_SIDE, 1);
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+export function stageRect(l, frame) {
+  if (l.full) return [0, 0, 1, 1];
+  return [frame.x + l.x * frame.w, frame.y + l.y * frame.h, frame.x + (l.x + l.w) * frame.w, frame.y + (l.y + l.h) * frame.h];
+}
+
+const u16 = (out, i, v) => { const n = Math.round(clamp(v, 0, 1) * 65535); out[i] = n & 255; out[i + 1] = n >> 8; };
+
+export function packLayers(out, d, frame, slotOf = () => -1) {
+  out.fill(0);
+  let n = 0;
+  for (const l of shownLayers(d)) {
+    if (n * LAYER_BYTES >= 255 - LAYER_BYTES) break;
+    const slot = l.kind === "img" ? slotOf(l.id) : -1;
+    if (l.kind === "img" && slot < 0) continue;
+    const o = n * LAYER_BYTES, [x0, y0, x1, y1] = stageRect(l, frame);
+    out[o] = l.kind === "img" ? 2 : 1;
+    out[o + 1] = l.kind === "img" ? slot : l.fam === "auto" ? 255 : visualIndex(l.fam);
+    u16(out, o + 2, x0); u16(out, o + 4, y0); u16(out, o + 6, x1); u16(out, o + 8, y1);
+    out[o + 10] = Math.round(l.op * 255);
+    out[o + 11] = DIVS.indexOf(l.div);
+    out[o + 12] = Math.round(l.react * 255);
+    out[o + 13] = Math.round(l.pulse * 255);
+    u16(out, o + 14, l.aspect / 10);
+    n++;
+  }
+  out[255] = n;
+  return n;
+}

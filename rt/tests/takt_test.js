@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade, VISUALS, EVERY, RULES, clampRules, poolOf, setRules, visualIndex } from "../takt.js";
+import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade, VISUALS, EVERY, RULES, clampRules, poolOf, setRules, visualIndex, DASH, DIVS, MAX_IMG, MIN_SIDE, clampDash, shownLayers, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers } from "../takt.js";
 
 Deno.test("takt: two stations, each with a credit and an https stream; an unknown id falls back to the first", () => {
   assertEquals(STATIONS.length, 2);
@@ -173,4 +173,67 @@ Deno.test("steady music: no cut, zoom lunges one step per beat, same seed = same
   assert(Math.abs(a.zoom - 40 * ZOOM_PER_BEAT) < 0.3, `zoom ${a.zoom}`);
   assertEquals(oa.points, ob.points);
   assertEquals(oa.ink, ob.ink);
+});
+
+Deno.test("dash: the default is one rotating full-screen layer; junk is clamped; the auto layer always exists", () => {
+  assertEquals(clampDash({}), DASH);
+  const d = clampDash({ mode: "pick", layers: [{ kind: "vis", fam: "nope", op: 7, div: 3, w: 0.01 }, { id: "img-1", kind: "img", x: 5 }] });
+  assertEquals(d.layers[0].id, "auto");
+  assertEquals(d.layers[1], { ...d.layers[1], fam: "flow", op: 1, div: 1, w: MIN_SIDE });
+  assertEquals(d.layers[2].x, 1 - d.layers[2].w);
+  assertEquals(shownLayers(clampDash({ layers: [{ kind: "vis", fam: "comb" }] })).map((l) => l.id), ["auto"]);
+});
+
+Deno.test("dash: manual choice picks up to four visuals, stacked under the pictures; a second tap removes", () => {
+  let d = { ...DASH, mode: "pick" };
+  d = addImage(d, "img-a", 1);
+  for (const f of ["burst", "scope", "comb", "bars", "lasers"]) d = togglePick(d, f);
+  assertEquals(picks(d), ["burst", "scope", "comb", "bars"]);
+  assertEquals(shownLayers(d).map((l) => l.id), ["vis-burst", "vis-scope", "vis-comb", "vis-bars", "img-a"]);
+  d = togglePick(d, "scope");
+  assertEquals(picks(d), ["burst", "comb", "bars"]);
+});
+
+Deno.test("dash: pictures fit the frame by aspect, three at most; z-order skips layers of the other mode", () => {
+  let d = clampDash({});
+  d = addImage(d, "img-a", 1);
+  const a = d.layers.at(-1);
+  assert(Math.abs((a.w * 9) / (a.h * 16) - 1) < 1e-9, "square picture is not square on screen");
+  d = addImage(addImage(addImage(d, "img-b", 2), "img-c", 0.5), "img-d", 1);
+  assertEquals(d.layers.filter((l) => l.kind === "img").length, MAX_IMG);
+  d = togglePick({ ...d, mode: "pick" }, "comb");
+  d = { ...d, mode: "mix" };
+  assertEquals(listedLayers(d).map((l) => l.id), ["auto", "img-a", "img-b", "img-c"]);
+  const up = raise(d, "auto", 1);
+  assertEquals(listedLayers(up).map((l) => l.id), ["img-a", "auto", "img-b", "img-c"]);
+  assertEquals(raise(d, "img-c", 1), d);
+  assertEquals(removeLayer(d, "auto"), d);
+  assertEquals(listedLayers(removeLayer(d, "img-b")).map((l) => l.id), ["auto", "img-a", "img-c"]);
+});
+
+Deno.test("dash: move and resize stay inside the clip frame and above the minimum side", () => {
+  const l = { x: 0.1, y: 0.1, w: 0.5, h: 0.5 };
+  assertEquals(moveRect(l, 1, -1), { x: 0.5, y: 0 });
+  const r = resizeRect(l, "tl", 0.9, 0.9);
+  assert(Math.abs(r.w - MIN_SIDE) < 1e-9 && Math.abs(r.x + r.w - 0.6) < 1e-9);
+  assertEquals(resizeRect(l, "br", 2, 2), { x: 0.1, y: 0.1, w: 0.9, h: 0.9 });
+  assertEquals(stageRect({ ...l, full: false }, { x: 0, y: 0.25, w: 1, h: 0.5 }), [0.1, 0.3, 0.6, 0.55]);
+  assertEquals(stageRect({ ...l, full: true }, { x: 0, y: 0.25, w: 1, h: 0.5 }), [0, 0, 1, 1]);
+});
+
+Deno.test("dash: packed layers decode back — kind, family, rect, opacity, beat division, pictures without a slot skipped", () => {
+  let d = togglePick({ ...DASH, mode: "pick" }, "lasers");
+  d = setLayer(d, "vis-lasers", { op: 0.5, div: 2, react: 0.25, full: false, x: 0.25, y: 0.5, w: 0.5, h: 0.25 });
+  d = addImage(addImage(d, "img-a", 2), "img-b", 1);
+  const out = new Uint8Array(256);
+  const n = packLayers(out, d, { x: 0, y: 0, w: 1, h: 1 }, (id) => (id === "img-a" ? 1 : -1));
+  assertEquals(n, 2);
+  assertEquals(out[255], 2);
+  const r16 = (i) => (out[i] + out[i + 1] * 256) / 65535;
+  assertEquals([out[0], out[1], out[10], out[11], out[12]], [1, visualIndex("lasers"), 128, DIVS.indexOf(2), 64]);
+  assert(Math.abs(r16(2) - 0.25) < 1e-4 && Math.abs(r16(4) - 0.5) < 1e-4 && Math.abs(r16(6) - 0.75) < 1e-4 && Math.abs(r16(8) - 0.75) < 1e-4);
+  assertEquals([out[16], out[17]], [2, 1]);
+  assert(Math.abs(r16(30) * 10 - 2) < 1e-3);
+  assertEquals(packLayers(out, DASH, { x: 0, y: 0, w: 1, h: 1 }), 1);
+  assertEquals(out[1], 255);
 });

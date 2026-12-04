@@ -54,10 +54,23 @@ The five below read the sound itself, after shyp: `buf` is 256 × 2 bytes, row 0
 - comb: a hex lattice lit outward by the spectrum (centre = bass), a hit ring expanding from the centre per beat
 Costs ≤ ~20 noise taps or 40 buffer reads per pixel per family; both families run only during the dissolve.
 
-## Visuals tab
-The pool lives in `takt:visuals` (`clampRules`): rotate through any two or more, or one fixed (a pool of one still
-changes its look on the phrase). A family taken out of the pool leaves on the next beat. The tab's preview pins the
-tapped family (`ink[0]`) without touching the score.
+## Dashboard
+One tab holds the layers and the colours; the field behind it is the composition itself, so it is also the clip.
+State is `takt:dash` (`clampDash`): the rotation pool and step, the mode, and the layers bottom to top.
+- Rotate: one visual layer, `fam: "auto"`, driven by the conductor; tapping a tile pins it in the preview.
+- Manual: up to four visuals at once, each its own layer; pictures (three at most, GIFs animate) in both modes.
+- A layer: full screen or a window inside the 9:16 clip frame (so the layout is the clip on any screen), opacity,
+  its own beat division (½, 1, 2, 4 beats: zoom steps, punch and the picture pulse land on that grid), reaction to
+  the sound (visuals) or pulse (pictures). Visuals blend as screen (dark is transparent, light shines through) and as
+  ink on paper in the light theme; pictures blend normally.
+- `packLayers` writes 16 bytes a layer into row 2 of `buf` (kind, family or slot, a u16 rect in stage space,
+  opacity, division, reaction, pulse, picture aspect); the shader loops them in order and evaluates a field only
+  inside its rect.
+- Pictures live in IndexedDB on the phone only and are drawn into a 512 × 1536 atlas (three 512² slots) handed to the
+  stage as a `cam` tile sheet, so only a changed slot uploads; animated GIF/WebP frames come from `ImageDecoder`
+  at their own durations, a still image from `createImageBitmap`. The shader corrects the aspect (cover fit).
+- Layout mode hides the chrome: tap selects the top layer under the finger, a second tap the one below it, a double
+  tap toggles full screen, drag moves, the corner dots resize; the dashed rectangle is what the clip records.
 GLSL rule kept: no reversed `smoothstep`. Dither ±0.5/255 before the write.
 
 ## Chrome
