@@ -128,7 +128,7 @@ float field(int f, vec2 p, vec4 L, float zoom, float spin, float flick, float be
     float x = abs(p.x)/max(ASPECT*0.5, 0.1);
     float k = floor(x*cols), fx = fract(x*cols);
     float band = spec(0.03 + 0.85*k/cols);
-    float hgt = pow(band, 1.4)*0.95 + 0.04*pulse;
+    float hgt = pow(band, 1.2) + 0.05*pulse;
     float seg = 12.0 + q*2.0;
     float y = abs(p.y)*2.0;
     float sy = floor(y*seg)/seg, fy = fract(y*seg);
@@ -148,22 +148,22 @@ float field(int f, vec2 p, vec4 L, float zoom, float spin, float flick, float be
       for (int i = 0; i < 9; i++) {
         if (float(i) >= cnt) break;
         float fi = float(i);
-        float target = (fi/(cnt - 1.0) - 0.5)*1.2*w + sin(zoom*0.5 + fi*1.3 + side*2.0)*0.3*side;
+        float target = (fi/(cnt - 1.0) - 0.5)*(0.9 + 0.6*w) + sin(zoom*0.5 + fi*1.3 + side*2.0)*0.3*side;
         float perp = abs(ang - target)*len;
-        float width = 0.002 + 0.012*len;
-        v += (exp(-perp/width)*0.8 + exp(-perp/(width*6.0))*0.12)*gate;
+        float width = 0.004 + 0.016*len;
+        v += (exp(-perp/width) + exp(-perp/(width*5.0))*0.25)*gate;
       }
     }
     float smoke = 0.55 + 0.45*fbm3(p*3.0 + vec2(zoom*0.05, -zoom*0.08));
     return clamp(v*smoke, 0.0, 1.0);
   }
-  float rad = 0.03 + 0.012*s;
+  float rad = 0.02 + 0.006*s;
   vec2 c = hexCell(p, rad);
   float hd = hexd(p - c)/(rad*0.8660254);
   float rr = length(c);
   float band = spec(clamp(0.04 + rr*1.2, 0.0, 0.95));
   float h = hash(c*17.0 + floor(flick*0.5));
-  float lit = smoothstep(0.3, 0.85, band + 0.3*h - 0.1);
+  float lit = smoothstep(0.25, 0.75, band + 0.35*h - 0.15);
   float hit = exp(-abs(rr - beat*0.7)*25.0)*pow(1.0 - beat, 1.5);
   float inside = 1.0 - smoothstep(0.8, 0.88, hd);
   float edge = smoothstep(0.86, 0.92, hd)*(1.0 - smoothstep(0.94, 1.0, hd));

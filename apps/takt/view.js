@@ -211,7 +211,7 @@ function vary() {
     env.tick += dt; pulse = idleGroove(env.tick); energy = pulse;
     const t = env.tick;
     for (let i = 0; i < W; i++) {
-      const v = 40 + 170 * pulse * Math.exp(-i / 70) + 28 * Math.sin(t * 1.3 + i * 0.21) * Math.sin(t * 0.7 + i * 0.05);
+      const v = 60 + 140 * Math.exp(-i / 150) + 60 * pulse * Math.exp(-i / 60) + 30 * Math.sin(t * 1.3 + i * 0.21) * Math.sin(t * 0.7 + i * 0.05);
       pix[i] = Math.max(0, Math.min(255, pix[i] * 0.7 + v * 0.3));
       pix[W + i] = 128 + Math.round(40 * pulse * Math.sin(i * 0.35 + t * 6) * Math.sin(i * 0.05 + t));
     }
@@ -382,24 +382,26 @@ export function taktVisuals({ t }) {
   return html`<${Fragment}>
     <${Field} />
     <div data-visuals data-mode=${r.mode} class="relative z-10 h-full min-h-0 flex flex-col justify-end gap-[var(--ms-gap)]">
-      <${Panel} title=${T(t, "secVisuals")} className="shrink-0 max-h-[62%] overflow-y-auto">
-        <${Segmented} label=${T(t, "secVisuals")} attr="data-vmode" value=${r.mode} onChange=${setMode}
-          items=${[{ id: "mix", label: T(t, "vMix"), icon: "lucide:shuffle" }, { id: "one", label: T(t, "vOne"), icon: "lucide:pin" }]} />
-        ${mix ? html`<${Segmented} size="sm" label=${T(t, "vEvery")} attr="data-every" value=${String(r.every)} onChange=${(id) => set({ every: Number(id) })}
-          items=${EVERY.map((e) => ({ id: String(e), label: T(t, "vBeats", { n: e }) }))} />` : null}
-        <div class="ms-cols flex flex-col gap-2" style="--ms-cols:2" role=${mix ? "group" : "radiogroup"} aria-label=${T(t, "secVisuals")}>
+      <${Panel} title=${T(t, "secVisuals")} className="shrink-0">
+        <div class="flex gap-2">
+          <div class="flex-1 min-w-0"><${Segmented} size="sm" label=${T(t, "secVisuals")} attr="data-vmode" value=${r.mode} onChange=${setMode}
+            items=${[{ id: "mix", label: T(t, "vMix"), icon: "lucide:shuffle" }, { id: "one", label: T(t, "vOne"), icon: "lucide:pin" }]} /></div>
+          ${mix ? html`<div class="flex-1 min-w-0"><${Segmented} size="sm" label=${T(t, "vEvery")} attr="data-every" value=${String(r.every)} onChange=${(id) => set({ every: Number(id) })}
+            items=${EVERY.map((e) => ({ id: String(e), label: T(t, "vBeats", { n: e }) }))} /></div>` : null}
+        </div>
+        <div class="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 -m-1" role=${mix ? "group" : "radiogroup"} aria-label=${T(t, "secVisuals")}>
           ${VISUALS.map((v, i) => {
             const name = T(t, v.label), inPool = r.pool.includes(v.id), chosen = !mix && r.one === v.id, seen = focus === i;
             return html`<div key=${v.id} data-visual=${v.id} data-seen=${seen ? "yes" : "no"}
-              class=${`flex items-center rounded-[var(--ms-r)] min-w-0 ${chosen ? "bg-primary text-primary-content" : "sf-raised sf-e2"} ${seen ? "outline outline-2 outline-offset-2 outline-[var(--app-accent)]" : ""}`}>
+              class=${`relative w-24 shrink-0 rounded-[var(--ms-r)] ${chosen ? "bg-primary text-primary-content" : "sf-raised sf-e2"} ${seen ? "outline outline-2 outline-[var(--app-accent)]" : ""}`}>
               <button type="button" data-preview=${v.id} role=${mix ? null : "radio"} aria-checked=${mix ? null : String(chosen)} aria-pressed=${mix ? String(seen) : null}
-                onClick=${() => preview(v, i)} class="ms-press flex-1 min-w-0 flex items-center gap-2 p-3 text-left">
-                <iconify-icon icon=${VISUAL_ICON[v.id]} class=${`text-xl shrink-0 ${chosen ? "" : "text-muted"}`}></iconify-icon>
-                <span class="font-semibold truncate">${name}</span>
+                onClick=${() => preview(v, i)} class="ms-press w-full flex flex-col items-center gap-1 px-2 pt-4 pb-2">
+                <iconify-icon icon=${VISUAL_ICON[v.id]} class=${`text-2xl ${chosen || seen ? "" : "text-muted"}`}></iconify-icon>
+                <span class="text-xs font-semibold max-w-full truncate">${name}</span>
               </button>
               ${mix ? html`<button type="button" data-pool=${v.id} aria-pressed=${String(inPool)} aria-label=${T(t, "vInMix", { name })} title=${T(t, "vInMix", { name })}
-                disabled=${inPool && r.pool.length <= 2} onClick=${() => togglePool(v)} class="ms-press size-11 grid place-items-center shrink-0 disabled:opacity-60">
-                <iconify-icon icon=${inPool ? "lucide:circle-check" : "lucide:circle"} class=${`text-xl ${inPool ? "text-primary" : "text-muted"}`}></iconify-icon>
+                disabled=${inPool && r.pool.length <= 2} onClick=${() => togglePool(v)} class="ms-press absolute top-0 right-0 size-8 grid place-items-center disabled:opacity-60">
+                <iconify-icon icon=${inPool ? "lucide:circle-check" : "lucide:circle"} class=${`text-base ${inPool ? "text-primary" : "text-muted"}`}></iconify-icon>
               </button>` : null}
             </div>`;
           })}
