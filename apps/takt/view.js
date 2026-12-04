@@ -370,7 +370,7 @@ export function taktStations({ t }) {
         return html`<button key=${s.id} role="radio" aria-checked=${String(on)} data-station=${s.id} onClick=${() => pick(s.id)}
           class=${`ms-press relative rounded-[var(--ms-r)] p-3 flex flex-col items-start gap-2 text-left min-w-0 ${on ? "bg-primary text-primary-content" : "sf-raised sf-e2"}`}>
           ${s.logo
-            ? html`<img src=${new URL(`assets/stations/${s.logo}`, import.meta.url).href} alt="" width="56" height="56" decoding="async" class="size-14 rounded-xl object-contain bg-[#0b0b0d] p-1" />`
+            ? html`<img src=${new URL(`assets/st-${s.logo}`, import.meta.url).href} alt="" width="56" height="56" decoding="async" class="size-14 rounded-xl object-contain bg-[#0b0b0d] p-1" />`
             : html`<span aria-hidden="true" class=${`size-14 rounded-xl grid place-items-center font-mono font-bold text-lg ${on ? "bg-primary-content/15" : "bg-base-content/10"}`}>${s.name.slice(0, 2).toUpperCase()}</span>`}
           ${on && playing ? html`<iconify-icon icon="lucide:audio-waveform" class="absolute top-3 right-3 text-xl"></iconify-icon>` : null}
           <span class="flex flex-col min-w-0 w-full">
