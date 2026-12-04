@@ -207,7 +207,7 @@ async function deliver(blob, ui, gesture, width) {
   if (/mp4/.test(blob.type)) {
     const s = mp4Stats(new Uint8Array(await blob.arrayBuffer()));
     const tk = s.fps ? await tiktokClip(blob, s.fps) : null;
-    if (tk) saveClip(tk, name.replace(/\.mp4$/, "-tiktok.mp4"));
+    if (tk) { clip.tk = tk; $rec.set({ state: "ready", left: CLIP_MAX, tk: true }); }
     note = T(ui.t, tk ? "clipSavedTk" : "clipSavedQ", { p: width, fps: Math.round(s.fps) });
   }
   if (!gesture) { ui.toast?.(note); return; }
@@ -363,6 +363,9 @@ export function takt({ S, t, toast }) {
         ${recording ? html`<div data-rec-left role="timer" aria-label=${T(t, "recLeft")} class="takt-rec font-mono tabular-nums">${mmss(recS.left)}</div>` : null}
         ${recS.state === "ready" && !recording ? html`<button id="share" data-share type="button" aria-label=${T(t, "share")} title=${T(t, "share")} onClick=${() => shareAgain(ui)} class=${`${corner} sf-raised sf-e2 text-primary`}>
           <iconify-icon icon="lucide:share-2" class="text-2xl"></iconify-icon></button>` : null}
+        ${recS.state === "ready" && recS.tk && !recording ? html`<button data-tiktok type="button" aria-label=${T(t, "saveTk")} title=${T(t, "saveTk")}
+          onClick=${() => { if (clip?.tk) { haptic.tick(); saveClip(clip.tk, clip.name.replace(/\.mp4$/, "-tiktok.mp4")); } }}
+          class=${`${corner} sf-raised sf-e2 text-primary`}><iconify-icon icon="lucide:music-2" class="text-2xl"></iconify-icon></button>` : null}
         <button id="rec" data-rec=${recording ? "on" : "off"} type="button" aria-pressed=${String(recording)} aria-label=${T(t, recording ? "recStop" : "rec")} title=${T(t, recording ? "recStop" : "rec")}
           onClick=${() => (recording ? rec?.stopByTap() : startRec(ui))}
           class=${`${corner} ${recording ? "bg-error text-error-content" : "sf-raised sf-e2 text-error"}`}>
