@@ -143,15 +143,15 @@ float field(int f, vec2 p, vec4 L, float zoom, float spin, float flick, float be
     float cnt = n + 1.0;
     for (int o = 0; o < 2; o++) {
       float side = float(o)*2.0 - 1.0;
-      vec2 d = p - vec2(side*ASPECT*0.3, 0.55);
+      vec2 d = p - vec2(side*ASPECT*0.3, 0.45);
       float ang = atan(d.x, -d.y), len = length(d);
       for (int i = 0; i < 9; i++) {
         if (float(i) >= cnt) break;
         float fi = float(i);
         float target = (fi/(cnt - 1.0) - 0.5)*(0.9 + 0.6*w) + sin(zoom*0.5 + fi*1.3 + side*2.0)*0.3*side;
         float perp = abs(ang - target)*len;
-        float width = 0.004 + 0.016*len;
-        v += (exp(-perp/width) + exp(-perp/(width*5.0))*0.25)*gate;
+        float width = 0.006 + 0.02*len;
+        v += (exp(-perp/width)*1.6 + exp(-perp/(width*5.0))*0.35)*gate;
       }
     }
     float smoke = 0.55 + 0.45*fbm3(p*3.0 + vec2(zoom*0.05, -zoom*0.08));

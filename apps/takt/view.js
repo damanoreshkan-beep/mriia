@@ -383,12 +383,10 @@ export function taktVisuals({ t }) {
     <${Field} />
     <div data-visuals data-mode=${r.mode} class="relative z-10 h-full min-h-0 flex flex-col justify-end gap-[var(--ms-gap)]">
       <${Panel} title=${T(t, "secVisuals")} className="shrink-0">
-        <div class="flex gap-2">
-          <div class="flex-1 min-w-0"><${Segmented} size="sm" label=${T(t, "secVisuals")} attr="data-vmode" value=${r.mode} onChange=${setMode}
-            items=${[{ id: "mix", label: T(t, "vMix"), icon: "lucide:shuffle" }, { id: "one", label: T(t, "vOne"), icon: "lucide:pin" }]} /></div>
-          ${mix ? html`<div class="flex-1 min-w-0"><${Segmented} size="sm" label=${T(t, "vEvery")} attr="data-every" value=${String(r.every)} onChange=${(id) => set({ every: Number(id) })}
-            items=${EVERY.map((e) => ({ id: String(e), label: T(t, "vBeats", { n: e }) }))} /></div>` : null}
-        </div>
+        <${Segmented} size="sm" label=${T(t, "secVisuals")} attr="data-vmode" value=${r.mode} onChange=${setMode}
+          items=${[{ id: "mix", label: T(t, "vMix"), icon: "lucide:shuffle" }, { id: "one", label: T(t, "vOne"), icon: "lucide:pin" }]} />
+        ${mix ? html`<${Segmented} size="sm" label=${T(t, "vEvery")} attr="data-every" value=${String(r.every)} onChange=${(id) => set({ every: Number(id) })}
+          items=${EVERY.map((e) => ({ id: String(e), label: T(t, "vBeats", { n: e }) }))} />` : null}
         <div class="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 -m-1" role=${mix ? "group" : "radiogroup"} aria-label=${T(t, "secVisuals")}>
           ${VISUALS.map((v, i) => {
             const name = T(t, v.label), inPool = r.pool.includes(v.id), chosen = !mix && r.one === v.id, seen = focus === i;
