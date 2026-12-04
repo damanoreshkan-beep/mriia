@@ -6,8 +6,9 @@ Deno.test("clip: a minute of 720x1280", () => {
   assertEquals([CLIP_W, CLIP_H], [720, 1280]);
 });
 
-Deno.test("clip: prefers MP4, falls back to WebM, names itself after the app", () => {
-  assertEquals(clipMime((m) => m.startsWith("video/mp4")), "video/mp4;codecs=avc1.42E01F,mp4a.40.2");
+Deno.test("clip: prefers MP4 with H.264 High for 4K at 120 fps, falls back to Baseline, then WebM; names itself after the app", () => {
+  assertEquals(clipMime((m) => m.startsWith("video/mp4")), "video/mp4;codecs=avc1.640034,mp4a.40.2");
+  assertEquals(clipMime((m) => m.includes("42E01F")), "video/mp4;codecs=avc1.42E01F,mp4a.40.2");
   assertEquals(clipMime((m) => m === "video/webm"), "video/webm");
   assertEquals(clipMime(() => { throw new Error("x"); }), "");
   assertEquals(clipExt("video/webm"), "webm");

@@ -18,7 +18,8 @@ import {
   DASH, DIVS, MAX_VIS, MAX_IMG, clampDash, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers, shownLayers,
 } from "/_rt/takt.js";
 import { logBands } from "/_rt/shyp.js";
-import { CLIP_MAX, clipName, cropNineSixteen, recordClip, saveClip, shareClip } from "/_rt/clip.js";
+import { CLIP_FPS, CLIP_MAX, CLIP_SIZES, clipName, cropNineSixteen, recordClip, saveClip, shareClip, tiktokClip } from "/_rt/clip.js";
+import { mp4Stats } from "/_rt/mp4.js";
 import { PIC_MAX_BYTES, createAtlas, delPic, getPic, openPic, putPic } from "./pics.js";
 
 const AC = typeof AudioContext !== "undefined" ? AudioContext : (typeof globalThis !== "undefined" && globalThis.webkitAudioContext) || null;
@@ -35,6 +36,9 @@ const $hidden = atom(false);
 const $station = persistentAtom("takt:station", STATIONS[0].id);
 const $grade = persistentAtom("takt:grade", { ...GRADE }, { encode: JSON.stringify, decode: decodeGrade });
 const $rec = atom({ state: "", left: CLIP_MAX });
+const CLIP_DEFAULT = { size: "2160", fps: 120 };
+const decodeClipQ = (s) => { try { const x = JSON.parse(s); return { size: CLIP_SIZES.some((c) => c.id === x.size) ? x.size : CLIP_DEFAULT.size, fps: CLIP_FPS.includes(x.fps) ? x.fps : CLIP_DEFAULT.fps }; } catch { return { ...CLIP_DEFAULT }; } };
+const $clipQ = persistentAtom("takt:clip", { ...CLIP_DEFAULT }, { encode: JSON.stringify, decode: decodeClipQ });
 const $dash = persistentAtom("takt:dash", clampDash(DASH), { encode: JSON.stringify, decode: decodeDash });
 const $focus = atom(-1);
 const $sel = atom("");
@@ -192,21 +196,31 @@ function wake() {
   if ($playing.get() && !gate && $rec.get().state !== "rec") idleTimer = setTimeout(() => { if ($playing.get() && $rec.get().state !== "rec") $hidden.set(true); }, IDLE_AFTER);
 }
 
-async function deliver(blob, ui, gesture) {
-  const name = clipName("takt", new Date(), blob.type);
+async function deliver(blob, ui, gesture, width) {
+  const when = new Date();
+  const name = clipName("takt", when, blob.type);
   saveClip(blob, name);
   clip = { blob, name };
   $rec.set({ state: "ready", left: CLIP_MAX });
   haptic.ok();
-  if (!gesture) { ui.toast?.(T(ui.t, "clipSaved")); return; }
+  let note = T(ui.t, "clipSaved");
+  if (/mp4/.test(blob.type)) {
+    const s = mp4Stats(new Uint8Array(await blob.arrayBuffer()));
+    const tk = s.fps ? await tiktokClip(blob, s.fps) : null;
+    if (tk) saveClip(tk, name.replace(/\.mp4$/, "-tiktok.mp4"));
+    note = T(ui.t, tk ? "clipSavedTk" : "clipSavedQ", { p: width, fps: Math.round(s.fps) });
+  }
+  if (!gesture) { ui.toast?.(note); return; }
   const r = await shareClip(blob, name);
-  if (r === "none") ui.toast?.(T(ui.t, "clipSaved"));
+  if (r === "none") ui.toast?.(note);
 }
 
 function startRec(ui) {
   const stage = document.querySelector("canvas[data-stage]");
   ctx?.resume?.();
-  const r = recordClip({ stage, audio: tap?.stream || null, onTick: (left) => $rec.set({ state: "rec", left }) });
+  const q = $clipQ.get(), size = CLIP_SIZES.find((c) => c.id === q.size) || CLIP_SIZES[0];
+  const opts = { stage, audio: tap?.stream || null, onTick: (left) => $rec.set({ state: "rec", left }), fps: q.fps };
+  const r = recordClip({ ...opts, w: size.w, h: size.h, bps: size.bps }) || recordClip({ ...opts, ...CLIP_SIZES[0], bps: CLIP_SIZES[0].bps });
   if (!r) { $rec.set({ state: "fail", left: CLIP_MAX }); ui.toast?.(T(ui.t, "recFail")); return; }
   let tapped = false;
   rec = { ...r, stopByTap: () => { tapped = true; r.stop(); } };
@@ -214,7 +228,7 @@ function startRec(ui) {
   r.done.then((blob) => {
     rec = null;
     if (!blob) { $rec.set({ state: "fail", left: CLIP_MAX }); ui.toast?.(T(ui.t, "recFail")); return; }
-    deliver(blob, ui, tapped);
+    deliver(blob, ui, tapped, r.canvas.width);
   });
   $rec.set({ state: "rec", left: CLIP_MAX });
   wake();
@@ -405,6 +419,25 @@ const VISUAL_ICON = {
   flow: "lucide:waves", cells: "lucide:shapes", grid: "lucide:grid-3x3", kaleido: "lucide:flower-2", tunnel: "lucide:disc-3",
   burst: "lucide:sun", scope: "lucide:activity", bars: "lucide:chart-no-axes-column", lasers: "lucide:zap", comb: "lucide:hexagon",
 };
+
+function ClipQuality({ t }) {
+  const q = useStore($clipQ);
+  const set = (patch) => { haptic.tick(); $clipQ.set({ ...$clipQ.get(), ...patch }); };
+  const label = (c) => (c.id === "2160" ? "4K" : `${c.id}p`);
+  return html`<div data-clipq class="flex flex-col gap-[var(--ms-gap)]">
+    <div class="flex flex-col gap-1">
+      <span class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-muted">${T(t, "clipSize")}</span>
+      <${Segmented} size="sm" label=${T(t, "clipSize")} attr="data-clip-size" value=${q.size} onChange=${(id) => set({ size: id })}
+        items=${CLIP_SIZES.map((c) => ({ id: c.id, label: label(c) }))} />
+    </div>
+    <div class="flex flex-col gap-1">
+      <span class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-muted">${T(t, "clipFps")}</span>
+      <${Segmented} size="sm" label=${T(t, "clipFps")} attr="data-clip-fps" value=${String(q.fps)} onChange=${(id) => set({ fps: Number(id) })}
+        items=${CLIP_FPS.map((f) => ({ id: String(f), label: T(t, "fpsN", { n: f }) }))} />
+    </div>
+    <p class="text-sm text-muted">${T(t, "clipTkHint")}</p>
+  </div>`;
+}
 
 const dash = (fn) => { haptic.tick(); $dash.set(fn($dash.get())); };
 const RAIL = "flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 -m-1";
@@ -620,11 +653,11 @@ export function taktDash({ t, toast }) {
       <${Panel} className="shrink-0 max-h-[58%] overflow-y-auto">
         <div class="flex items-center gap-2">
           <div class="flex-1 min-w-0"><${Segmented} size="sm" label=${T(t, "tabDash")} attr="data-dsec" value=${sec} onChange=${(id) => { haptic.tick(); setSec(id); }}
-            items=${[{ id: "layers", label: T(t, "secLayers"), icon: "lucide:layers" }, { id: "colors", label: T(t, "secColors"), icon: "lucide:palette" }]} /></div>
+            items=${[{ id: "layers", label: T(t, "secLayers"), icon: "lucide:layers" }, { id: "colors", label: T(t, "secColors"), icon: "lucide:palette" }, { id: "clip", label: T(t, "secClip"), icon: "lucide:clapperboard" }]} /></div>
           <button type="button" data-layout-open onClick=${() => { haptic.tick(); $edit.set(true); }} class="btn btn-sm rounded-2xl shrink-0">
             <iconify-icon icon="lucide:move" class="text-base"></iconify-icon>${T(t, "layout")}</button>
         </div>
-        ${sec === "colors" ? html`<${Colors} t=${t} />` : html`<div data-dash-layers class="flex flex-col gap-[var(--ms-gap)]">
+        ${sec === "clip" ? html`<${ClipQuality} t=${t} />` : sec === "colors" ? html`<${Colors} t=${t} />` : html`<div data-dash-layers class="flex flex-col gap-[var(--ms-gap)]">
           <${Segmented} size="sm" label=${T(t, "secVisuals")} attr="data-vmode" value=${d.mode} onChange=${setMode}
             items=${[{ id: "mix", label: T(t, "vMix"), icon: "lucide:shuffle" }, { id: "pick", label: T(t, "vPick"), icon: "lucide:list-checks" }]} />
           ${d.mode === "mix"

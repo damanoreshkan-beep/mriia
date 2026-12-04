@@ -1,7 +1,18 @@
+import { fixMp4Duration, mp4Stats, tiktokFps } from "./mp4.js";
+
 export const CLIP_MAX = 60;
 export const CLIP_W = 720, CLIP_H = 1280;
 
-const CLIP_MIMES = ["video/mp4;codecs=avc1.42E01F,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+/** Clip sizes a recorder may ask for: 9:16 frame and video bit rate. */
+export const CLIP_SIZES = [
+  { id: "1080", w: 1080, h: 1920, bps: 20_000_000 },
+  { id: "1440", w: 1440, h: 2560, bps: 35_000_000 },
+  { id: "2160", w: 2160, h: 3840, bps: 60_000_000 },
+];
+/** Frame rates a recorder may ask for. */
+export const CLIP_FPS = [60, 120];
+
+const CLIP_MIMES = ["video/mp4;codecs=avc1.640034,mp4a.40.2", "video/mp4;codecs=avc1.640033,mp4a.40.2", "video/mp4;codecs=avc1.42E01F,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
 
 export function clipMime(supported) {
   for (const m of CLIP_MIMES) {
@@ -27,25 +38,37 @@ export function cropNineSixteen(w, h) {
 
 export const clipLeft = (elapsedMs, max = CLIP_MAX) => Math.max(0, Math.ceil(max - elapsedMs / 1000));
 
-export function recordClip({ stage, audio = null, max = CLIP_MAX, onTick = null }) {
+export async function finishClip(blob) {
+  if (!blob?.size || !/mp4/.test(blob.type)) return { blob, stats: null };
+  const b = fixMp4Duration(new Uint8Array(await blob.arrayBuffer()));
+  return { blob: new Blob([b], { type: blob.type }), stats: mp4Stats(b) };
+}
+
+export async function tiktokClip(blob, fps) {
+  const b = new Uint8Array(await blob.arrayBuffer());
+  const div = tiktokFps(b, fps);
+  return div > 1 ? new Blob([b], { type: blob.type }) : null;
+}
+
+export function recordClip({ stage, audio = null, max = CLIP_MAX, onTick = null, w = CLIP_W, h = CLIP_H, fps = 30, bps = 8_000_000 }) {
   const MR = globalThis.MediaRecorder, MS = globalThis.MediaStream;
   if (!stage || !MR || !MS || typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
-  canvas.width = CLIP_W; canvas.height = CLIP_H;
+  canvas.width = w; canvas.height = h;
   if (!canvas.captureStream) return null;
   const g = canvas.getContext("2d", { alpha: false });
   const mime = clipMime((m) => MR.isTypeSupported(m));
-  const video = canvas.captureStream(30);
+  const video = canvas.captureStream(fps);
   const tracks = [...video.getVideoTracks(), ...(audio ? audio.getAudioTracks() : [])];
   let r;
-  try { r = new MR(new MS(tracks), { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 }); } catch { video.getTracks().forEach((k) => k.stop()); return null; }
+  try { r = new MR(new MS(tracks), { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: bps, audioBitsPerSecond: 192_000 }); } catch { video.getTracks().forEach((k) => k.stop()); return null; }
   const chunks = [];
   const t0 = performance.now();
   let raf = 0, left = max;
   const stop = () => { if (r.state !== "inactive") r.stop(); };
   const draw = () => {
     const c = cropNineSixteen(stage.width, stage.height);
-    g.drawImage(stage, c.sx, c.sy, c.sw, c.sh, 0, 0, CLIP_W, CLIP_H);
+    g.drawImage(stage, c.sx, c.sy, c.sw, c.sh, 0, 0, w, h);
     const now = clipLeft(performance.now() - t0, max);
     if (now !== left) { left = now; onTick?.(left); }
     if (left <= 0) { stop(); return; }
@@ -58,7 +81,8 @@ export function recordClip({ stage, audio = null, max = CLIP_MAX, onTick = null 
       video.getTracks().forEach((k) => k.stop());
       const type = r.mimeType || mime || "video/webm";
       const blob = new Blob(chunks, { type });
-      resolve(blob.size ? blob : null);
+      if (!blob.size) { resolve(null); return; }
+      finishClip(blob).then((x) => resolve(x.blob), () => resolve(blob));
     };
   });
   draw();
