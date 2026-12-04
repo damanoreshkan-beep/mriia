@@ -277,7 +277,7 @@ export function takt({ S, t, toast }) {
   const actions = [];
   if (playing) actions.push(recording
     ? { id: "rec", icon: "lucide:square", label: T(t, "recStop"), active: true, tone: "error", onClick: () => rec?.stopByTap(), attr: { "data-rec": "on" } }
-    : { id: "rec", icon: "lucide:circle-dot", label: T(t, "rec"), onClick: () => startRec(ui), attr: { "data-rec": "off" } });
+    : { id: "rec", icon: "lucide:circle-dot", label: T(t, "rec"), tone: "accent", onClick: () => startRec(ui), attr: { "data-rec": "off" } });
   if (recS.state === "ready" && !recording) actions.push({ id: "share", icon: "lucide:share-2", label: T(t, "share"), tone: "accent", onClick: () => shareAgain(ui), attr: { "data-share": "" } });
 
   return html`<${Fragment}>
@@ -299,11 +299,11 @@ export function taktStations({ t }) {
       ${STATIONS.map((s) => {
         const on = s.id === cur;
         return html`<button key=${s.id} role="radio" aria-checked=${String(on)} data-station=${s.id} onClick=${() => pick(s.id)}
-          class=${`ms-press sf-raised sf-e2 rounded-[var(--ms-r)] p-[var(--ms-pad)] flex items-center gap-3 text-left min-w-0 ${on ? "ring-2 ring-primary" : ""}`}>
-          <iconify-icon icon=${on && playing ? "lucide:audio-waveform" : "lucide:radio"} class=${`text-2xl shrink-0 ${on ? "text-primary" : "text-muted"}`}></iconify-icon>
+          class=${`ms-press rounded-[var(--ms-r)] p-[var(--ms-pad)] flex items-center gap-3 text-left min-w-0 ${on ? "bg-primary text-primary-content" : "sf-raised sf-e2"}`}>
+          <iconify-icon icon=${on && playing ? "lucide:audio-waveform" : "lucide:radio"} class=${`text-2xl shrink-0 ${on ? "" : "text-muted"}`}></iconify-icon>
           <span class="flex flex-col min-w-0">
             <span class="font-semibold truncate">${s.name}</span>
-            <span class="text-sm text-muted truncate">${T(t, s.genre)}</span>
+            <span class=${`text-sm truncate ${on ? "" : "text-muted"}`}>${T(t, s.genre)}</span>
           </span>
         </button>`;
       })}
@@ -325,7 +325,7 @@ export function taktColors({ t }) {
     <${Field} />
     <div data-colors class="relative z-10 h-full min-h-0 flex flex-col justify-end gap-[var(--ms-gap)]">
       <${Panel} title=${T(t, "secColors")} className="shrink-0 max-h-[60%] overflow-y-auto">
-        <div class="ms-cols flex flex-col gap-[var(--ms-gap)]" style="--ms-cols:3">
+        <div class="ms-cols flex flex-col gap-[var(--ms-gap)]" style="--ms-cols:2">
           ${SLIDERS.map(([k, label]) => { const [min, max, step] = GRADE_RANGE[k]; return html`<${Slider} key=${k} id=${k} attr="data-grade" label=${T(t, label)} value=${g[k]} min=${min} max=${max} step=${step} onInput=${set(k)} />`; })}
         </div>
         <button data-grade-reset disabled=${neutral} onClick=${() => { haptic.tick(); $grade.set({ ...GRADE }); }} class="btn btn-ghost btn-sm self-start rounded-2xl">${T(t, "cReset")}</button>
