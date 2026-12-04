@@ -114,3 +114,38 @@ export function stepScore(s, { beatIndex = 0, beatPhase = 0, bpm = 126, energy =
     ],
   };
 }
+
+export const STATIONS = [
+  { id: "techno", name: "RauteMusik Techno", genre: "gTechno", credit: "RauteMusik.FM · Techno", url: "https://streams.rautemusik.fm/techno/mp3-192" },
+  { id: "hardtekk", name: "HardTEKK Radio", genre: "gHardtekk", credit: "laut.fm · HardTEKK Radio", url: "https://hardtekk-radio.stream.laut.fm/hardtekk-radio" },
+];
+export const stationById = (id) => STATIONS.find((s) => s.id === id) || STATIONS[0];
+
+export const GRADE = { hueFrom: 0, hueTo: 360, sat: 1, bright: 1, contrast: 1, gamma: 1, r: 1, g: 1, b: 1 };
+export const GRADE_RANGE = {
+  hueFrom: [0, 360, 1], hueTo: [0, 360, 1], sat: [0, 2, 0.01], bright: [0, 2, 0.01], contrast: [0, 2, 0.01],
+  gamma: [0.2, 3, 0.01], r: [0, 2, 0.01], g: [0, 2, 0.01], b: [0, 2, 0.01],
+};
+
+export function clampGrade(g = {}) {
+  const out = {};
+  for (const [k, [lo, hi]] of Object.entries(GRADE_RANGE)) {
+    const v = Number(g[k]);
+    out[k] = Number.isFinite(v) ? clamp(v, lo, hi) : GRADE[k];
+  }
+  return out;
+}
+
+export const hueWidth = (from, to) => (to >= from ? to - from : to + 360 - from) / 360;
+
+export function gradeVec(g) {
+  const c = clampGrade(g);
+  return [c.hueFrom / 360, hueWidth(c.hueFrom, c.hueTo), c.sat, c.bright, c.contrast, c.gamma, c.r, c.g, c.b];
+}
+
+export function packGrade(points, g) {
+  const [hf, hw, sat, bright, contrast, gamma, r, gr, b] = gradeVec(g);
+  points[23] = contrast;
+  [hf, hw, sat, bright, gamma, r, gr, b].forEach((x, i) => { points[24 + i] = x; });
+  return points;
+}

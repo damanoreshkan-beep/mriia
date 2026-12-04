@@ -1,5 +1,42 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge } from "../takt.js";
+import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade } from "../takt.js";
+
+Deno.test("takt: two stations, each with a credit and an https stream; an unknown id falls back to the first", () => {
+  assertEquals(STATIONS.length, 2);
+  assertEquals(new Set(STATIONS.map((s) => s.id)).size, 2);
+  for (const s of STATIONS) { assert(s.url.startsWith("https://"), s.id); assert(s.credit.length > 0, s.id); }
+  assertEquals(stationById("hardtekk").id, "hardtekk");
+  assertEquals(stationById("nope").id, STATIONS[0].id);
+});
+
+Deno.test("takt: the neutral grade leaves the field as it was", () => {
+  assertEquals(gradeVec(GRADE), [0, 1, 1, 1, 1, 1, 1, 1, 1]);
+  assertEquals(clampGrade({}), GRADE);
+  for (const [k, [lo, hi]] of Object.entries(GRADE_RANGE)) assert(GRADE[k] >= lo && GRADE[k] <= hi, k);
+});
+
+Deno.test("takt: the grade clamps and ignores junk", () => {
+  const g = clampGrade({ sat: 9, gamma: 0, r: -1, hueTo: "x", b: NaN });
+  assertEquals([g.sat, g.gamma, g.r, g.hueTo, g.b], [2, 0.2, 0, 360, 1]);
+});
+
+Deno.test("takt: the hue range wraps past 360 and a single hue has no width", () => {
+  assertEquals(hueWidth(0, 360), 1);
+  assertEquals(hueWidth(300, 60), 120 / 360);
+  assertEquals(hueWidth(90, 90), 0);
+  assertEquals(hueWidth(180, 270), 0.25);
+});
+
+Deno.test("takt: the grade packs into the free tail of points without touching the score", () => {
+  const p = new Float32Array(32).fill(7);
+  packGrade(p, { ...GRADE, hueFrom: 180, hueTo: 270, contrast: 1.5, gamma: 2, r: 0.5 });
+  assertEquals(Array.from(p.slice(0, 23)), new Array(23).fill(7));
+  assertEquals(Array.from(p.slice(23)), [1.5, 0.5, 0.25, 1, 1, 2, 0.5, 1, 1]);
+  const s = createScore(0.42);
+  const out = stepScore(s, { beatIndex: 0, beatPhase: 0, dt: 1 / 60 });
+  assertEquals(out.points.length, 32);
+  assertEquals(out.points.slice(23), new Array(9).fill(0));
+});
 
 const FR = 60, BPM = 128;
 function run(s, beats, energy = () => 0.3, from = 0) {

@@ -1,7 +1,7 @@
 import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
 import {
-  BAR, BEAT, BPM, CLIP_MAX, DRIVE_HARD, DRIVE_SOFT, KEY, LOOPS, SOUNDS, STEP, STEPS, clipExt, clipMime, clipName, combCells, combLayout,
-  compose, cropNineSixteen, driveCurve, foldTail, hasFile, hitLevel, inKey, keyName, logBands, loopOffset, near, nextBar, nextBeat, nextStep,
+  BAR, BEAT, BPM, DRIVE_HARD, DRIVE_SOFT, KEY, LOOPS, SOUNDS, STEP, STEPS, combCells, combLayout,
+  compose, driveCurve, foldTail, hasFile, hitLevel, inKey, keyName, logBands, loopOffset, near, nextBar, nextBeat, nextStep,
   pump, rate, riseStart, rng, signature, soundIndex,
 } from "../shyp.js";
 
@@ -10,7 +10,6 @@ Deno.test("shyp: the grid is 160 BPM in sixteenths, one bar is 1.5 s", () => {
   assertAlmostEquals(BEAT, 0.375, 1e-12);
   assertAlmostEquals(BAR, 1.5, 1e-12);
   assertAlmostEquals(STEP * STEPS, BAR, 1e-12);
-  assertEquals(CLIP_MAX, 60);
 });
 
 Deno.test("shyp: nine cells, unique ids, the kick in the centre, loops divide eight bars", () => {
@@ -150,13 +149,4 @@ Deno.test("shyp: signature, log bands, drive, tail fold, pump", () => {
   assertEquals(Array.from(foldTail(new Float32Array([1, 2, 3, 4, 10, 20]), 4)), [11, 22, 3, 4]);
   assertAlmostEquals(pump(0), 0.3, 1e-9);
   assertAlmostEquals(pump(BEAT * 3), pump(0), 1e-9);
-});
-
-Deno.test("shyp: the clip prefers MP4, falls back to WebM, names itself", () => {
-  assertEquals(clipMime((m) => m.startsWith("video/mp4")), "video/mp4;codecs=avc1.42E01F,mp4a.40.2");
-  assertEquals(clipMime((m) => m === "video/webm"), "video/webm");
-  assertEquals(clipMime(() => { throw new Error("x"); }), "");
-  assertEquals(clipExt("video/webm"), "webm");
-  assertEquals(clipName(new Date(2026, 11, 2, 9, 5, 7), "video/mp4"), "shyp-20261202-090507.mp4");
-  assertEquals(cropNineSixteen(1440, 3120), { sx: 0, sy: 280, sw: 1440, sh: 2560 });
 });

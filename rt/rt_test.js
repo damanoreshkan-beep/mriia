@@ -14,6 +14,7 @@ import "./tests/burst_test.js";
 import "./tests/chan433_test.js";
 import "./tests/chat_test.js";
 import "./tests/chroma_test.js";
+import "./tests/clip_test.js";
 import "./tests/codebreak_test.js";
 import "./tests/country_test.js";
 import "./tests/coins_test.js";

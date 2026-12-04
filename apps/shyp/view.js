@@ -9,7 +9,8 @@ import { gate } from "/_rt/gate.js";
 import { GlStage } from "/_rt/glstage.js";
 import { Island, Stage } from "/_rt/ui.js";
 import { haptic, wakeLock } from "/_rt/sensors.js";
-import { BAR, CLIP_MAX, LOOPS, SOUNDS, clipMime, clipName, combLayout, cropNineSixteen, hasFile, hitLevel, logBands, signature } from "/_rt/shyp.js";
+import { BAR, LOOPS, SOUNDS, combLayout, hasFile, hitLevel, logBands, signature } from "/_rt/shyp.js";
+import { CLIP_MAX, clipName, recordClip, saveClip } from "/_rt/clip.js";
 import { canPlay, createEngine, latency, loadSounds, makeBank } from "./synth.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""} aria-hidden="true"></iconify-icon>`;
@@ -164,46 +165,19 @@ let rec = null;
 function startRec(ui) {
   const e = ensureEngine();
   const stage = document.querySelector("canvas[data-stage]");
-  const MR = globalThis.MediaRecorder, MS = globalThis.MediaStream;
-  if (!e || !stage || !MR || !MS || !stage.captureStream) { $rec.set({ state: "fail", left: CLIP_MAX }); return; }
+  if (!e) { $rec.set({ state: "fail", left: CLIP_MAX }); return; }
   e.resume();
-  const mime = clipMime((m) => MR.isTypeSupported(m));
-  const comp = document.createElement("canvas");
-  comp.width = 720; comp.height = 1280;
-  const g = comp.getContext("2d", { alpha: false });
-  const video = comp.captureStream(30);
-  const tracks = [...video.getVideoTracks(), ...(e.stream ? e.stream.getAudioTracks() : [])];
-  const r = new MR(new MS(tracks), { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 });
-  const chunks = [];
-  r.ondataavailable = (ev) => { if (ev.data?.size) chunks.push(ev.data); };
-  const t0 = performance.now();
-  let raf = 0;
-  const draw = () => {
-    const c = cropNineSixteen(stage.width, stage.height);
-    g.drawImage(stage, c.sx, c.sy, c.sw, c.sh, 0, 0, 720, 1280);
-    const left = Math.max(0, CLIP_MAX - (performance.now() - t0) / 1000);
-    if (Math.ceil(left) !== $rec.get().left) $rec.set({ state: "rec", left: Math.ceil(left) });
-    if (left <= 0) { stopRec(); return; }
-    raf = requestAnimationFrame(draw);
-  };
-  r.onstop = () => {
-    cancelAnimationFrame(raf);
-    video.getTracks().forEach((k) => k.stop());
-    const type = r.mimeType || mime || "video/webm";
-    const blob = new Blob(chunks, { type });
+  const r = recordClip({ stage, audio: e.stream, onTick: (left) => $rec.set({ state: "rec", left }) });
+  if (!r) { $rec.set({ state: "fail", left: CLIP_MAX }); return; }
+  rec = r;
+  r.done.then((blob) => {
     rec = null;
-    if (!blob.size) { $rec.set({ state: "fail", left: CLIP_MAX }); return; }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = clipName(new Date(), type);
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    if (!blob) { $rec.set({ state: "fail", left: CLIP_MAX }); return; }
+    saveClip(blob, clipName("shyp", new Date(), blob.type));
     $rec.set({ state: "saved", left: CLIP_MAX });
     ui.toast?.(T(ui.t, "saved"));
     haptic.ok();
-  };
-  rec = { r, stop: () => { if (r.state !== "inactive") r.stop(); } };
-  draw();
-  r.start(1000);
+  });
   $rec.set({ state: "rec", left: CLIP_MAX });
   haptic.bump();
 }

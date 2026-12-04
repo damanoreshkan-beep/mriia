@@ -29,6 +29,37 @@ export default [
     },
   },
   {
+    name: "запис: поруч з кнопкою є «Записати кліп» з назвою", run: async (h) => {
+      await ready(h);
+      h.expect(await h.until('document.querySelector("[data-takt]")?.dataset.state === "live"'), "не live під гейтом");
+      h.expect(await h.until('!!document.querySelector("#rec[data-rec=off]")'), "немає кнопки запису");
+      h.expect(((await h.attr("#rec", "aria-label")) || "").length > 0, "кнопка запису без назви");
+      h.expect((await h.count("[data-rec-left]")) === 0, "таймер видно до запису");
+    },
+  },
+  {
+    name: "станції: дві, одна обрана, вибір переходить", run: async (h) => {
+      await h.click('[data-tab="stations"]');
+      h.expect(await h.until('document.querySelectorAll("[data-station]").length === 2'), "не дві станції");
+      h.expect((await h.count('[data-station][aria-checked="true"]')) === 1, "обрана не одна");
+      await h.click('[data-station="hardtekk"]');
+      h.expect(await h.until('document.querySelector("[data-station=hardtekk]")?.getAttribute("aria-checked") === "true"'), "хардтек не обрався");
+      await h.click('[data-station="techno"]');
+      h.expect(await h.until('document.querySelector("[data-station=techno]")?.getAttribute("aria-checked") === "true"'), "техно не повернулось");
+      await h.click('[data-tab="air"]');
+    },
+  },
+  {
+    name: "кольори: живе поле і дев'ять повзунків, скидання вимкнене на нейтралі", run: async (h) => {
+      await h.click('[data-tab="colors"]');
+      h.expect(await h.until('document.querySelectorAll("[data-grade] input[type=range]").length === 9'), "не дев'ять повзунків");
+      h.expect((await h.count("[data-stage]")) === 1, "немає живого поля");
+      h.expect(!(await h.attr("[data-stage]", "data-err")), "шейдер не зібрався: " + (await h.attr("[data-stage]", "data-err")));
+      h.expect((await h.prop("[data-grade-reset]", "disabled")) === true, "скидання активне на нейтралі");
+      await h.click('[data-tab="air"]');
+    },
+  },
+  {
     name: "i18n EN/UA", run: async (h) => {
       await h.click('[data-tab="me"]'); await h.wait(150);
       await h.click('[data-loc="en"]'); await h.wait(250);

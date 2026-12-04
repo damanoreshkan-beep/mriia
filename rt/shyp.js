@@ -3,7 +3,6 @@ export const STEPS = 16;
 export const BEAT = 60 / BPM;
 export const STEP = BEAT / 4;
 export const BAR = BEAT * 4;
-export const CLIP_MAX = 60;
 
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -194,28 +193,4 @@ export function pump(t, depth = 0.7) {
   const b = t / BEAT;
   const x = Math.max(0, b - Math.floor(b + 1e-9));
   return 1 - depth * Math.exp(-x * 7);
-}
-
-const CLIP_MIMES = ["video/mp4;codecs=avc1.42E01F,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
-
-export function clipMime(supported) {
-  for (const m of CLIP_MIMES) {
-    let ok = false;
-    try { ok = !!supported(m); } catch { ok = false; }
-    if (ok) return m;
-  }
-  return "";
-}
-
-export const clipExt = (mime) => /mp4/.test(mime || "") ? "mp4" : "webm";
-
-export function clipName(date, mime) {
-  const p = (n) => String(n).padStart(2, "0");
-  return `shyp-${date.getFullYear()}${p(date.getMonth() + 1)}${p(date.getDate())}-${p(date.getHours())}${p(date.getMinutes())}${p(date.getSeconds())}.${clipExt(mime)}`;
-}
-
-export function cropNineSixteen(w, h) {
-  if (w / h > 9 / 16) { const sw = Math.round(h * 9 / 16); return { sx: Math.round((w - sw) / 2), sy: 0, sw, sh: h }; }
-  const sh = Math.round(w * 16 / 9);
-  return { sx: 0, sy: Math.round((h - sh) / 2), sw: w, sh };
 }

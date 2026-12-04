@@ -12,7 +12,15 @@ float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
 float fbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s+=a*noise(p); p=R*p*2.0+vec2(1.7,9.2); a*=0.5; } return s; }
 float fbm3(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<3;i++){ s+=a*noise(p); p=R*p*2.0+vec2(1.7,9.2); a*=0.5; } return s; }
-vec3 hsv(float h, float s, float v){ vec3 k = abs(fract(h + vec3(0.0, 2.0/3.0, 1.0/3.0))*6.0 - 3.0); return v*mix(vec3(1.0), clamp(k - 1.0, 0.0, 1.0), s); }
+vec3 hsv(float h, float s, float v){ h = points[6].x + fract(h)*points[6].y; vec3 k = abs(fract(h + vec3(0.0, 2.0/3.0, 1.0/3.0))*6.0 - 3.0); return v*mix(vec3(1.0), clamp(k - 1.0, 0.0, 1.0), s); }
+vec3 grade(vec3 c){
+  vec4 G = points[6], H = points[7];
+  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(vec3(luma), c, G.z);
+  c = (c - 0.5)*points[5].w + 0.5;
+  c *= G.w*H.yzw;
+  return pow(clamp(c, 0.0, 1.0), vec3(1.0/H.x));
+}
 vec3 pal(float t, vec4 P){ vec3 a = hsv(P.x, P.z, 1.0), b = hsv(P.x + 0.25 + P.y, P.z, 1.0); return mix(a, b, smoothstep(0.3, 0.9, t)); }
 float quant(float v, float n){ return floor(v*n + 0.5)/n; }
 vec2 fold(vec2 p, float n){ float seg = TAU/n; float a = atan(p.y, p.x); a = mod(a, seg); a = abs(a - seg*0.5); return length(p)*vec2(cos(a), sin(a)); }
@@ -94,7 +102,7 @@ void main(){
   float gain = (0.75 + 0.25*drive)*(0.85 + 0.25*pulse + 0.3*punch);
   vec3 neon = (hue*l + mix(hue, vec3(1.0), 0.6)*core)*gain + flash*0.9;
   vec3 paper = mix(vec3(0.95), hue*0.45, (l + core*0.5)*gain);
-  vec3 col = mix(neon, paper, light);
-  col += (hash(gl_FragCoord.xy) - 0.5)/255.0;
+  vec3 col = grade(mix(neon, paper, light));
+  col +=(hash(gl_FragCoord.xy) - 0.5)/255.0;
   o = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

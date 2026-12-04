@@ -51,3 +51,31 @@ GLSL rule kept: no reversed `smoothstep`. Dither ±0.5/255 before the write.
 dock fade after 4 s without a touch while it plays (`data-immersive`, nothing removed), never under the gate.
 The stream credit is the profile's source link. Kit fix that this app surfaced: the hero's glyph used
 `!text-base-content`, which the browser build never emits — invisible in the gate, store shots and `see`.
+
+## Stations
+`rt/takt.js` `STATIONS` is data: id, name, genre key, the credit the clip prints, the stream. The choice persists
+(`takt:station`); changing it on air restarts the element on the new URL. A station belongs here only if its stream
+answers CORS for the farm origin — without it Web Audio §1.22.4 feeds the graph silence, so the field loses the beat
+and the clip loses its sound.
+
+## The stream does not choke
+`stalled` fires on a mobile link's short gap while the element keeps playing from its buffer, and `playing` does not
+fire again after it. The old path armed an 8 s timer on `stalled` and killed a healthy stream when it ran out. Now
+`waiting`/`stalled` only mark the state; death is the playhead standing still for 8 s (`progressCheck`, also while
+reconnecting); a moving `timeupdate` returns the state to live. The context is created with
+`latencyHint: "playback"`: a larger render quantum survives a busy main thread drawing the field; the visual lead
+already adds `outputLatency + baseLatency`, so the beat stays on the light.
+
+## The clip
+`rt/clip.js` (shared with shyp): the stage is cropped 9:16 into a 720×1280 canvas at 30 fps, the stream joins it
+through a `MediaStreamAudioDestinationNode` tapped from the element source, `MediaRecorder` prefers MP4 (H.264 + AAC)
+over WebM, 8 Mb/s video, 192 kb/s audio, 60 s at most. The station credit is drawn small at 80 % of the height, above
+the band a short-video app covers with its caption. On stop the file is saved, then the OS share sheet opens —
+`navigator.share` needs a user activation, so a tap on stop shares at once and the 60 s auto-stop leaves a share
+button. On a wide screen with a fine pointer the recording canvas rides in a draggable phone frame (9:19.5, contain).
+
+## Colour
+Nine controls ride the free tail of `points` (index 23, 24–31): the hue range remaps every palette hue into
+`from + fract(h)·width` (width wraps past 360°, 0 = one hue), then saturation around Rec. 709 luma, contrast around
+0.5, brightness × RGB gains, gamma last. Neutral is the field as it was. The grade is applied before dither, so the
+clip carries it. Persisted as `takt:grade`, clamped on read.

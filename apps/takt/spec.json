@@ -16,6 +16,21 @@
       ]
     },
     {
+      "id": "stations",
+      "type": "tool",
+      "icon": "lucide:radio",
+      "label": "tabStations",
+      "view": "taktStations"
+    },
+    {
+      "id": "colors",
+      "type": "tool",
+      "icon": "lucide:palette",
+      "label": "tabColors",
+      "view": "taktColors",
+      "fit": true
+    },
+    {
       "id": "me",
       "type": "profile",
       "icon": "lucide:user",

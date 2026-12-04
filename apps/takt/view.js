@@ -1,60 +1,70 @@
 import { html } from "htm/preact";
 import { Fragment } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { atom } from "nanostores";
+import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
-import { wakeLock } from "/_rt/sensors.js";
+import { T } from "/_rt/i18n.js";
+import { haptic, wakeLock } from "/_rt/sensors.js";
 import { holdAudio } from "/_rt/mediasession.js";
 import { gate } from "/_rt/gate.js";
-import { Transport } from "/_rt/ui.js";
+import { Panel, Slider, Transport } from "/_rt/ui.js";
 import { GlStage } from "/_rt/glstage.js";
 import { retryDelay, progressCheck } from "/_rt/tide.js";
 import { bassEnergy, stepPulse, idleGroove } from "/_rt/afterdark.js";
 import { spectralFlux, stepBeat } from "/_rt/afterbeat.js";
-import { createScore, stepScore } from "/_rt/takt.js";
+import { createScore, stepScore, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, packGrade } from "/_rt/takt.js";
+import { CLIP_MAX, clipName, recordClip, saveClip, shareClip } from "/_rt/clip.js";
 
-const STREAM = "https://streams.rautemusik.fm/techno/mp3-192";
 const AC = typeof AudioContext !== "undefined" ? AudioContext : (typeof globalThis !== "undefined" && globalThis.webkitAudioContext) || null;
 const IDLE_BPM = 126, IDLE_AFTER = 4000;
 const frac = (x) => x - Math.floor(x);
+const decodeGrade = (s) => { try { return clampGrade(JSON.parse(s)); } catch { return { ...GRADE }; } };
 
 const $playing = atom(false);
 const $state = atom("idle");
 const $bpm = atom(0);
 const $hidden = atom(false);
+const $station = persistentAtom("takt:station", STATIONS[0].id);
+const $grade = persistentAtom("takt:grade", { ...GRADE }, { encode: JSON.stringify, decode: decodeGrade });
+const $rec = atom({ state: "", left: CLIP_MAX });
 
-let el = null, ctx = null, src = null, analyser = null, freq = null, beatAn = null, fdb = null, mag = null, magPrev = null;
-let np = null, wl = null, attempt = 0, retryTimer = null, stallTimer = null, connectTimer = null, liveTimer = null, mark = null, idleTimer = null;
+let el = null, ctx = null, src = null, analyser = null, freq = null, beatAn = null, fdb = null, mag = null, magPrev = null, tap = null;
+let np = null, wl = null, attempt = 0, retryTimer = null, connectTimer = null, liveTimer = null, mark = null, idleTimer = null;
+let rec = null, clip = null;
 
 const env = {
   last: 0, tick: 0, pulseState: { pulse: 0, baseline: 0 }, beatState: null, lead: 0.08,
   bpm: IDLE_BPM, beatPhase: 0, barPhase: 0, beatIndex: 0, confidence: 0,
-  score: createScore(gate ? 0.42 : Math.random()), ink: [0, 0, 0, 0], points: new Float32Array(32),
+  score: createScore(gate ? 0.42 : Math.random()), ink: [0, 0, 0, 0], points: packGrade(new Float32Array(32), $grade.get()),
 };
 
 function attach(a) {
   if (src) { try { src.disconnect(); } catch { } src = null; }
   if (!AC) return;
   try {
-    ctx ||= new AC();
+    if (!ctx) { try { ctx = new AC({ latencyHint: "playback" }); } catch { ctx = new AC(); } }
     ctx.resume();
     src = ctx.createMediaElementSource(a);
     if (!analyser) { analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0.4; freq = new Uint8Array(analyser.frequencyBinCount); analyser.connect(ctx.destination); }
     if (!beatAn) { beatAn = ctx.createAnalyser(); beatAn.fftSize = 1024; beatAn.smoothingTimeConstant = 0; fdb = new Float32Array(beatAn.frequencyBinCount); mag = new Float32Array(beatAn.frequencyBinCount); magPrev = new Float32Array(beatAn.frequencyBinCount); }
+    if (!tap && ctx.createMediaStreamDestination) tap = ctx.createMediaStreamDestination();
     src.connect(analyser);
     src.connect(beatAn);
+    if (tap) src.connect(tap);
   } catch { src = null; }
 }
 
 function hold() {
-  if (!np) np = holdAudio({ title: "Takt", artist: "RauteMusik · Techno", onPlay: () => { if (!$playing.get()) start(); }, onPause: () => stop(), resumeCtx: () => ctx?.resume() });
+  const st = stationById($station.get());
+  if (!np) np = holdAudio({ title: "Takt", artist: st.credit, onPlay: () => { if (!$playing.get()) start(); }, onPause: () => stop(), resumeCtx: () => ctx?.resume() });
   np.setPlaying("Takt");
 }
 
 function play({ reconnect = false } = {}) {
   if (gate || typeof Audio === "undefined") { $playing.set(true); $state.set("live"); hold(); return; }
   if (!reconnect) attempt = 0;
-  clearTimeout(retryTimer); clearTimeout(stallTimer); clearTimeout(connectTimer);
+  clearTimeout(retryTimer); clearTimeout(connectTimer);
   const old = el;
   if (old) { try { old.pause(); old.removeAttribute("src"); old.load(); } catch { } }
   const a = document.createElement("audio");
@@ -62,15 +72,15 @@ function play({ reconnect = false } = {}) {
   a.crossOrigin = "anonymous";
   el = a;
   $state.set(reconnect ? "reconnecting" : "connecting");
-  let hadAudio = false;
-  const armStall = () => { clearTimeout(stallTimer); stallTimer = setTimeout(() => { if (el === a && $state.get() !== "live") lost(a); }, 8000); };
-  a.onplaying = () => { if (el !== a) return; attempt = 0; hadAudio = true; clearTimeout(connectTimer); clearTimeout(stallTimer); $state.set("live"); };
-  a.onwaiting = a.onstalled = () => { if (el !== a) return; if (hadAudio) { $state.set("reconnecting"); armStall(); } };
+  let hadAudio = false, seen = 0;
+  a.onplaying = () => { if (el !== a) return; attempt = 0; hadAudio = true; seen = a.currentTime; clearTimeout(connectTimer); $state.set("live"); };
+  a.onwaiting = a.onstalled = () => { if (el === a && hadAudio && $state.get() === "live") $state.set("reconnecting"); };
+  a.ontimeupdate = () => { if (el !== a || !hadAudio) return; if (a.currentTime > seen && $state.get() !== "live") $state.set("live"); seen = a.currentTime; };
   a.onended = () => { if (el === a) lost(a); };
   a.onerror = () => { if (el === a) lost(a); };
-  connectTimer = setTimeout(() => { if (el === a && $state.get() !== "live") lost(a); }, 12000);
+  connectTimer = setTimeout(() => { if (el === a && !hadAudio) lost(a); }, 12000);
   attach(a);
-  a.src = STREAM;
+  a.src = stationById($station.get()).url;
   const p = a.play();
   if (p && p.catch) p.catch((err) => { if (el !== a) return; if (err && err.name === "NotAllowedError") { stop(); return; } lost(a); });
   $playing.set(true);
@@ -85,19 +95,19 @@ function lost(a) {
   const online = typeof navigator === "undefined" || navigator.onLine !== false;
   $state.set(online ? "reconnecting" : "offline");
   el = null; try { a.pause(); a.removeAttribute("src"); a.load(); } catch { }
-  clearTimeout(connectTimer); clearTimeout(stallTimer); clearTimeout(retryTimer);
+  clearTimeout(connectTimer); clearTimeout(retryTimer);
   const wait = retryDelay(attempt); attempt += 1;
   retryTimer = setTimeout(() => { retryTimer = null; if ($playing.get()) play({ reconnect: true }); }, wait);
 }
 function probe() {
-  if (gate || !$playing.get() || !el || $state.get() !== "live") return;
+  if (gate || !$playing.get() || !el || $state.get() === "connecting") return;
   const r = progressCheck({ time: el.currentTime, mark, now: performance.now(), budget: 8000 });
   mark = r.mark;
   if (r.dead) lost(el);
 }
 function relink() {
   if (!$playing.get() || gate) return;
-  if ($state.get() !== "live") { clearTimeout(retryTimer); retryTimer = null; play({ reconnect: true }); return; }
+  if (!el) { clearTimeout(retryTimer); retryTimer = null; play({ reconnect: true }); return; }
   probe();
 }
 if (typeof addEventListener !== "undefined") {
@@ -106,8 +116,9 @@ if (typeof addEventListener !== "undefined") {
 }
 
 function stop() {
+  stopRec();
   $playing.set(false); $state.set("idle"); $bpm.set(0);
-  clearTimeout(connectTimer); clearTimeout(retryTimer); clearTimeout(stallTimer);
+  clearTimeout(connectTimer); clearTimeout(retryTimer);
   attempt = 0;
   if (el) { const o = el; el = null; try { o.pause(); o.removeAttribute("src"); o.load(); } catch { } }
   if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
@@ -119,10 +130,53 @@ function stop() {
 const start = () => { ctx?.resume?.(); play({}); };
 const toggle = () => { $playing.get() ? stop() : start(); };
 
+function pick(id) {
+  if (id === $station.get()) return;
+  haptic.tick();
+  $station.set(id);
+  if (np) { np.release(); np = null; }
+  if ($playing.get()) { stopRec(); play({}); }
+}
+
 function wake() {
   clearTimeout(idleTimer); idleTimer = null;
   if ($hidden.get()) $hidden.set(false);
-  if ($playing.get() && !gate) idleTimer = setTimeout(() => { if ($playing.get()) $hidden.set(true); }, IDLE_AFTER);
+  if ($playing.get() && !gate && $rec.get().state !== "rec") idleTimer = setTimeout(() => { if ($playing.get() && $rec.get().state !== "rec") $hidden.set(true); }, IDLE_AFTER);
+}
+
+async function deliver(blob, ui, gesture) {
+  const name = clipName("takt", new Date(), blob.type);
+  saveClip(blob, name);
+  clip = { blob, name };
+  $rec.set({ state: "ready", left: CLIP_MAX });
+  haptic.ok();
+  if (!gesture) { ui.toast?.(T(ui.t, "clipSaved")); return; }
+  const r = await shareClip(blob, name);
+  if (r === "none") ui.toast?.(T(ui.t, "clipSaved"));
+}
+
+function startRec(ui) {
+  const stage = document.querySelector("canvas[data-stage]");
+  ctx?.resume?.();
+  const r = recordClip({ stage, audio: tap?.stream || null, caption: stationById($station.get()).credit, onTick: (left) => $rec.set({ state: "rec", left }) });
+  if (!r) { $rec.set({ state: "fail", left: CLIP_MAX }); ui.toast?.(T(ui.t, "recFail")); return; }
+  let tapped = false;
+  rec = { ...r, stopByTap: () => { tapped = true; r.stop(); } };
+  clip = null;
+  r.done.then((blob) => {
+    rec = null;
+    if (!blob) { $rec.set({ state: "fail", left: CLIP_MAX }); ui.toast?.(T(ui.t, "recFail")); return; }
+    deliver(blob, ui, tapped);
+  });
+  $rec.set({ state: "rec", left: CLIP_MAX });
+  wake();
+  haptic.bump();
+}
+function stopRec() { rec?.stop(); }
+async function shareAgain(ui) {
+  if (!clip) return;
+  const r = await shareClip(clip.blob, clip.name);
+  if (r === "none") ui.toast?.(T(ui.t, "shareFail"));
 }
 
 function vary() {
@@ -152,27 +206,65 @@ function vary() {
   const shown = live && env.confidence > 0.35 ? Math.round(env.bpm) : 0;
   if (shown !== $bpm.get()) $bpm.set(shown);
   const out = stepScore(env.score, { beatIndex: env.beatIndex, beatPhase: beatA, bpm: env.bpm, energy, pulse, dt });
-  env.ink = out.ink; env.points.set(out.points);
+  env.ink = out.ink; env.points.set(out.points); packGrade(env.points, $grade.get());
   return [pulse, beatA, barA, out.mix];
 }
 const ink = () => env.ink;
 const points = () => env.points;
 if (typeof globalThis !== "undefined") globalThis.__takt = env;
 
-export function takt({ S }) {
+const Field = () => html`<${GlStage} shader=${new URL("takt.frag", import.meta.url)} seed=${0.37} vary=${vary} ink=${ink} points=${points} zClass="z-0" />`;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+function Phone({ canvas, label }) {
+  const box = useRef(), slot = useRef();
+  const [pos, setPos] = useState(null);
+  useEffect(() => {
+    if (!slot.current || !canvas) return () => {};
+    canvas.setAttribute("aria-hidden", "true");
+    slot.current.appendChild(canvas);
+    return () => { if (canvas.parentNode) canvas.parentNode.removeChild(canvas); };
+  }, [canvas]);
+  const clampPos = (x, y) => {
+    const b = box.current?.getBoundingClientRect();
+    const w = b?.width || 0, h = b?.height || 0;
+    return { x: Math.max(8, Math.min(innerWidth - w - 8, x)), y: Math.max(8, Math.min(innerHeight - h - 8, y)) };
+  };
+  const down = (e) => {
+    const b = box.current.getBoundingClientRect();
+    const dx = e.clientX - b.left, dy = e.clientY - b.top;
+    box.current.setPointerCapture(e.pointerId);
+    const move = (ev) => setPos(clampPos(ev.clientX - dx, ev.clientY - dy));
+    const up = () => { box.current?.removeEventListener("pointermove", move); box.current?.removeEventListener("pointerup", up); box.current?.removeEventListener("pointercancel", up); };
+    box.current.addEventListener("pointermove", move);
+    box.current.addEventListener("pointerup", up);
+    box.current.addEventListener("pointercancel", up);
+  };
+  const style = pos ? `left:${pos.x}px;top:${pos.y}px` : "right:2rem;top:50%;transform:translateY(-50%)";
+  return html`<div ref=${box} data-phone role="img" aria-label=${label} onPointerDown=${down} class="takt-phone" style=${style}>
+    <div ref=${slot} class="takt-phone-screen"></div>
+    <i class="takt-phone-cam" aria-hidden="true"></i>
+  </div>`;
+}
+
+const wide = () => typeof matchMedia !== "undefined" && matchMedia("(pointer: fine)").matches && innerWidth > innerHeight;
+
+export function takt({ S, t, toast }) {
   const loc = useStore(S.locale);
   const playing = useStore($playing);
   const state = useStore($state);
   const bpm = useStore($bpm);
   const hidden = useStore($hidden);
+  const recS = useStore($rec);
+  const ui = { t, toast };
 
   useEffect(() => {
-    if (gate) { start(); return () => {}; }
+    if (gate) { start(); return () => stopRec(); }
     const onAny = () => wake();
     addEventListener("pointerdown", onAny, { passive: true });
     addEventListener("pointermove", onAny, { passive: true });
     addEventListener("keydown", onAny);
-    return () => { removeEventListener("pointerdown", onAny); removeEventListener("pointermove", onAny); removeEventListener("keydown", onAny); clearTimeout(idleTimer); };
+    return () => { removeEventListener("pointerdown", onAny); removeEventListener("pointermove", onAny); removeEventListener("keydown", onAny); clearTimeout(idleTimer); stopRec(); };
   }, []);
   useEffect(() => {
     if (typeof document === "undefined") return () => {};
@@ -181,11 +273,63 @@ export function takt({ S }) {
   }, [hidden]);
   useEffect(() => { wake(); }, [playing]);
 
+  const recording = recS.state === "rec";
+  const actions = [];
+  if (playing) actions.push(recording
+    ? { id: "rec", icon: "lucide:square", label: T(t, "recStop"), active: true, tone: "error", onClick: () => rec?.stopByTap(), attr: { "data-rec": "on" } }
+    : { id: "rec", icon: "lucide:circle-dot", label: T(t, "rec"), onClick: () => startRec(ui), attr: { "data-rec": "off" } });
+  if (recS.state === "ready" && !recording) actions.push({ id: "share", icon: "lucide:share-2", label: T(t, "share"), tone: "accent", onClick: () => shareAgain(ui), attr: { "data-share": "" } });
+
   return html`<${Fragment}>
-    <${GlStage} shader=${new URL("takt.frag", import.meta.url)} seed=${0.37} vary=${vary} ink=${ink} points=${points} zClass="z-0" />
-    <div data-takt data-state=${state} data-bpm=${bpm || ""} data-immersive=${hidden ? "yes" : "no"}
-      class="relative z-10 h-full min-h-0 flex items-center justify-center p-[var(--ms-pad)]">
-      <${Transport} form className="w-full" locale=${loc} playing=${playing} onToggle=${toggle} stopIcon />
+    <${Field} />
+    <div data-takt data-state=${state} data-bpm=${bpm || ""} data-immersive=${hidden ? "yes" : "no"} data-rec=${recS.state || "none"}
+      class="relative z-10 h-full min-h-0 flex flex-col items-center justify-center gap-3 p-[var(--ms-pad)]">
+      ${recording ? html`<div data-rec-left role="timer" aria-label=${T(t, "recLeft")} class="takt-rec font-mono tabular-nums">${mmss(recS.left)}</div>` : null}
+      <${Transport} form className="w-full" locale=${loc} playing=${playing} onToggle=${toggle} stopIcon actions=${actions} />
+    </div>
+    ${recording && rec?.canvas && wide() ? html`<${Phone} canvas=${rec.canvas} label=${T(t, "recPreview")} />` : null}
+  <//>`;
+}
+
+export function taktStations({ t }) {
+  const cur = useStore($station);
+  const playing = useStore($playing);
+  return html`<div class="h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
+    <div role="radiogroup" aria-label=${T(t, "tabStations")} class="flex flex-col gap-[var(--ms-gap)]">
+      ${STATIONS.map((s) => {
+        const on = s.id === cur;
+        return html`<button key=${s.id} role="radio" aria-checked=${String(on)} data-station=${s.id} onClick=${() => pick(s.id)}
+          class=${`ms-press sf-raised sf-e2 rounded-[var(--ms-r)] p-[var(--ms-pad)] flex items-center gap-3 text-left min-w-0 ${on ? "ring-2 ring-primary" : ""}`}>
+          <iconify-icon icon=${on && playing ? "lucide:audio-waveform" : "lucide:radio"} class=${`text-2xl shrink-0 ${on ? "text-primary" : "text-muted"}`}></iconify-icon>
+          <span class="flex flex-col min-w-0">
+            <span class="font-semibold truncate">${s.name}</span>
+            <span class="text-sm text-muted truncate">${T(t, s.genre)}</span>
+          </span>
+        </button>`;
+      })}
+    </div>
+    <div class="flex-1 min-h-0"></div>
+  </div>`;
+}
+
+const SLIDERS = [
+  ["hueFrom", "cHueFrom"], ["hueTo", "cHueTo"], ["sat", "cSat"], ["bright", "cBright"], ["contrast", "cContrast"],
+  ["gamma", "cGamma"], ["r", "cR"], ["g", "cG"], ["b", "cB"],
+];
+
+export function taktColors({ t }) {
+  const g = useStore($grade);
+  const set = (k) => (v) => $grade.set(clampGrade({ ...$grade.get(), [k]: v }));
+  const neutral = SLIDERS.every(([k]) => g[k] === GRADE[k]);
+  return html`<${Fragment}>
+    <${Field} />
+    <div data-colors class="relative z-10 h-full min-h-0 flex flex-col justify-end gap-[var(--ms-gap)]">
+      <${Panel} title=${T(t, "secColors")} className="shrink-0 max-h-[60%] overflow-y-auto">
+        <div class="ms-cols flex flex-col gap-[var(--ms-gap)]" style="--ms-cols:3">
+          ${SLIDERS.map(([k, label]) => { const [min, max, step] = GRADE_RANGE[k]; return html`<${Slider} key=${k} id=${k} attr="data-grade" label=${T(t, label)} value=${g[k]} min=${min} max=${max} step=${step} onInput=${set(k)} />`; })}
+        </div>
+        <button data-grade-reset disabled=${neutral} onClick=${() => { haptic.tick(); $grade.set({ ...GRADE }); }} class="btn btn-ghost btn-sm self-start rounded-2xl">${T(t, "cReset")}</button>
+      </${Panel}>
     </div>
   <//>`;
 }

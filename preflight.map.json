@@ -40,6 +40,7 @@
     "/_rt/characters.js": "./rt/characters.js",
     "/_rt/chat.js": "./rt/chat.js",
     "/_rt/chroma.js": "./rt/chroma.js",
+    "/_rt/clip.js": "./rt/clip.js",
     "/_rt/codebreak.js": "./rt/codebreak.js",
     "/_rt/coins.config.js": "./rt/coins.config.js",
     "/_rt/coins.js": "./rt/coins.js",
