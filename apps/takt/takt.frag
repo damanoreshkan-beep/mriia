@@ -1,10 +1,24 @@
 #version 300 es
-precision highp float;
+precision highp float; precision highp int; precision highp usampler2D;
 out vec4 o;
 uniform vec2 res; uniform float time; uniform float seed;
 uniform vec4 ink; uniform vec4 vary; uniform vec4 env;
 uniform vec4 points[8]; uniform float pointCount;
+uniform usampler2D buf; uniform vec2 bufSize;
 const float TAU = 6.2831853;
+const float PI = 3.14159265;
+float ASPECT = 1.0;
+float b8(int x, int y){ if (bufSize.x < 1.0) return 0.0; return float(texelFetch(buf, ivec2(clamp(x, 0, 255), y), 0).r)/255.0; }
+float row(float u, int y){ float x = clamp(u, 0.0, 1.0)*254.0; float i = floor(x); return mix(b8(int(i), y), b8(int(i) + 1, y), x - i); }
+float spec(float u){ return row(u, 0); }
+float wave(float u){ return (row(u, 1) - 0.5)*2.0; }
+float hexd(vec2 p){ p = abs(p); return max(p.x, 0.5*p.x + 0.8660254*p.y); }
+vec2 hexCell(vec2 p, float r){
+  vec2 q = vec2((0.5773503*p.x - 0.3333333*p.y)/r, 0.6666667*p.y/r);
+  vec3 c = vec3(q.x, q.y, -q.x - q.y); vec3 rc = floor(c + 0.5); vec3 d = abs(rc - c);
+  if (d.x > d.y && d.x > d.z) rc.x = -rc.y - rc.z; else if (d.y > d.z) rc.y = -rc.x - rc.z;
+  return vec2(r*1.7320508*(rc.x + rc.y*0.5), r*1.5*rc.y);
+}
 const mat2 R = mat2(0.86, 0.51, -0.51, 0.86);
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 vec2 hash2(vec2 p){ float h = hash(p); return vec2(h, hash(p + h + 7.1)); }
@@ -69,18 +83,97 @@ float field(int f, vec2 p, vec4 L, float zoom, float spin, float flick, float be
     float v = clamp((fbm(k*s*2.0 + w*2.5*(a-0.5) - zoom*0.15) - 0.25)*2.2, 0.0, 1.0);
     return quant(v, q + 2.0);
   }
-  float r = length(p) + 1e-3; float a = atan(p.y, p.x);
-  vec2 t = vec2(a/TAU*n, 0.5/r + zoom*0.7);
-  float ring = quant(fract(t.y*s*0.5), q);
-  float spoke = 0.5 + 0.5*cos(t.x*TAU + zoom*0.25);
-  float grain = noise(t*vec2(1.0, 3.0));
-  float v = ring*(0.55 + 0.3*spoke) + grain*0.25*spoke;
-  return v*smoothstep(0.0, 0.22, r);
+  if (f == 4) {
+    float r = length(p) + 1e-3; float a = atan(p.y, p.x);
+    vec2 t = vec2(a/TAU*n, 0.5/r + zoom*0.7);
+    float ring = quant(fract(t.y*s*0.5), q);
+    float spoke = 0.5 + 0.5*cos(t.x*TAU + zoom*0.25);
+    float grain = noise(t*vec2(1.0, 3.0));
+    float v = ring*(0.55 + 0.3*spoke) + grain*0.25*spoke;
+    return v*smoothstep(0.0, 0.22, r);
+  }
+  if (f == 5) {
+    float r = length(p), a = abs(atan(p.x, -p.y));
+    float N = 20.0 + n*4.0;
+    float k = floor(a/PI*N), ac = (k + 0.5)/N*PI;
+    float band = spec(0.04 + 0.8*k/N);
+    float len = 0.08 + pow(band, 1.6)*(0.3 + 0.08*s) + 0.05*pulse;
+    float t = clamp((r - 0.05)/len, 0.0, 1.0);
+    float w = (0.006 + 0.006*hash(vec2(k, 3.0)))*(1.0 - t);
+    float d = abs(a - ac)*r;
+    float inside = step(0.05, r)*step(r, 0.05 + len);
+    float spike = (1.0 - smoothstep(w*0.4, w + 0.002, d))*inside;
+    float glow = exp(-max(d - w, 0.0)*70.0)*inside*0.35*(0.3 + band);
+    float ring = exp(-abs(r - (0.06 + beat*0.55))*70.0)*pow(1.0 - beat, 2.0)*0.6;
+    return clamp(spike + glow + ring, 0.0, 1.0);
+  }
+  if (f == 6) {
+    float lines = 6.0 + q*2.0;
+    float u = clamp(p.x/max(ASPECT, 0.5) + 0.5, 0.0, 1.0);
+    float win = smoothstep(0.0, 0.3, u)*(1.0 - smoothstep(0.7, 1.0, u));
+    float best = 0.0;
+    for (int i = 0; i < 20; i++) {
+      if (float(i) >= lines) break;
+      float fi = float(i);
+      float yi = -0.4 + 0.8*fi/(lines - 1.0);
+      float sh = fract(fi*0.137 + zoom*0.03);
+      float h = win*(pow(spec(0.05 + 0.6*abs(fract(u*0.5 + sh)*2.0 - 1.0)), 1.5)*(0.07 + 0.03*s) + wave(fract(u*0.8 + sh))*0.025*(0.5 + pulse));
+      float d = abs(p.y - (yi - h));
+      best = max(best, 1.0 - smoothstep(0.0012, 0.0035, d) + exp(-d*90.0)*0.25);
+    }
+    return clamp(best, 0.0, 1.0);
+  }
+  if (f == 7) {
+    float cols = 8.0 + n*2.0;
+    float x = abs(p.x)/max(ASPECT*0.5, 0.1);
+    float k = floor(x*cols), fx = fract(x*cols);
+    float band = spec(0.03 + 0.85*k/cols);
+    float hgt = pow(band, 1.4)*0.95 + 0.04*pulse;
+    float seg = 12.0 + q*2.0;
+    float y = abs(p.y)*2.0;
+    float sy = floor(y*seg)/seg, fy = fract(y*seg);
+    float cell = smoothstep(0.08, 0.18, fx)*(1.0 - smoothstep(0.82, 0.92, fx))*smoothstep(0.1, 0.25, fy)*(1.0 - smoothstep(0.75, 0.9, fy));
+    float lit = step(sy, hgt)*step(x, 1.0);
+    float top = step(hgt - 1.0/seg, sy)*lit;
+    return cell*(lit*(0.45 + 0.4*sy/max(hgt, 0.05)) + top*0.3 + 0.05);
+  }
+  if (f == 8) {
+    float v = 0.0;
+    float gate = 0.35 + 0.65*pow(1.0 - beat, 2.0);
+    float cnt = n + 1.0;
+    for (int o = 0; o < 2; o++) {
+      float side = float(o)*2.0 - 1.0;
+      vec2 d = p - vec2(side*ASPECT*0.3, 0.55);
+      float ang = atan(d.x, -d.y), len = length(d);
+      for (int i = 0; i < 9; i++) {
+        if (float(i) >= cnt) break;
+        float fi = float(i);
+        float target = (fi/(cnt - 1.0) - 0.5)*1.2*w + sin(zoom*0.5 + fi*1.3 + side*2.0)*0.3*side;
+        float perp = abs(ang - target)*len;
+        float width = 0.002 + 0.012*len;
+        v += (exp(-perp/width)*0.8 + exp(-perp/(width*6.0))*0.12)*gate;
+      }
+    }
+    float smoke = 0.55 + 0.45*fbm3(p*3.0 + vec2(zoom*0.05, -zoom*0.08));
+    return clamp(v*smoke, 0.0, 1.0);
+  }
+  float rad = 0.03 + 0.012*s;
+  vec2 c = hexCell(p, rad);
+  float hd = hexd(p - c)/(rad*0.8660254);
+  float rr = length(c);
+  float band = spec(clamp(0.04 + rr*1.2, 0.0, 0.95));
+  float h = hash(c*17.0 + floor(flick*0.5));
+  float lit = smoothstep(0.3, 0.85, band + 0.3*h - 0.1);
+  float hit = exp(-abs(rr - beat*0.7)*25.0)*pow(1.0 - beat, 1.5);
+  float inside = 1.0 - smoothstep(0.8, 0.88, hd);
+  float edge = smoothstep(0.86, 0.92, hd)*(1.0 - smoothstep(0.94, 1.0, hd));
+  return clamp(inside*(0.06 + 0.85*max(lit, hit)) + edge*0.3, 0.0, 1.0);
 }
 
 void main(){
   vec2 uv = gl_FragCoord.xy/res; uv.y = 1.0-uv.y;
   float aspect = res.x/res.y;
+  ASPECT = aspect;
   vec2 p = (uv-0.5)*vec2(aspect,1.0);
   float pulse = vary.x, beat = vary.y, dis = vary.w;
   float light = env.x, drive = ink.z, flash = ink.w;

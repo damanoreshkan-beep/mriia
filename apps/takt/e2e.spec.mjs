@@ -29,12 +29,38 @@ export default [
     },
   },
   {
-    name: "запис: поруч з кнопкою є «Записати кліп» з назвою", run: async (h) => {
+    name: "запис: кнопка в куточку з назвою, «Грати» лишається по центру", run: async (h) => {
       await ready(h);
       h.expect(await h.until('document.querySelector("[data-takt]")?.dataset.state === "live"'), "не live під гейтом");
-      h.expect(await h.until('!!document.querySelector("#rec[data-rec=off]")'), "немає кнопки запису");
+      h.expect(await h.until('!!document.querySelector("[data-rec-corner] #rec[data-rec=off]")'), "немає кнопки запису в куточку");
       h.expect(((await h.attr("#rec", "aria-label")) || "").length > 0, "кнопка запису без назви");
       h.expect((await h.count("[data-rec-left]")) === 0, "таймер видно до запису");
+      h.expect(await h.until('(() => { const p = document.querySelector("#play").getBoundingClientRect(), w = document.querySelector("[data-takt]").getBoundingClientRect(); return Math.abs(p.left + p.width / 2 - (w.left + w.width / 2)) < 2; })()'), "«Грати» не по центру");
+      h.expect(await h.until('(() => { const r = document.querySelector("#rec").getBoundingClientRect(), w = document.querySelector("[data-takt]").getBoundingClientRect(); return r.right > w.right - 40 && r.bottom > w.bottom - 40; })()'), "запис не в правому нижньому куточку");
+    },
+  },
+  {
+    name: "візуали: десять, чергування з вибором і кроком, режим «один» обирає один", run: async (h) => {
+      await h.click('[data-tab="visuals"]');
+      h.expect(await h.until('document.querySelectorAll("[data-visual]").length === 10'), "не десять візуалів");
+      h.expect((await h.count("[data-stage]")) === 1, "немає живого превʼю");
+      h.expect(!(await h.attr("[data-stage]", "data-err")), "шейдер не зібрався: " + (await h.attr("[data-stage]", "data-err")));
+      h.expect((await h.count('[data-visual][data-seen="yes"]')) === 1, "превʼю не показує один візуал");
+      await h.click('[data-preview="lasers"]');
+      h.expect(await h.until('document.querySelector("[data-visual=lasers]")?.dataset.seen === "yes"'), "превʼю не перемкнулось на лазери");
+      h.expect(await h.until('window.__takt?.ink[0] === 8'), "поле не малює лазери");
+      await h.click('[data-pool="lasers"]');
+      h.expect(await h.until('document.querySelector("[data-pool=lasers]")?.getAttribute("aria-pressed") === "false"'), "лазери не вийшли з черги");
+      await h.click('[data-pool="lasers"]');
+      await h.click('[data-every="8"]');
+      h.expect(await h.until('document.querySelector("[data-every=\\"8\\"]")?.getAttribute("aria-pressed") === "true"'), "крок не змінився");
+      await h.click('[data-vmode="one"]');
+      h.expect(await h.until('document.querySelector("[data-visuals]")?.dataset.mode === "one"'), "режим не «один»");
+      await h.click('[data-preview="burst"]');
+      h.expect(await h.until('document.querySelector("[data-preview=burst]")?.getAttribute("aria-checked") === "true"'), "спалах не обрався");
+      await h.click('[data-vmode="mix"]');
+      await h.click('[data-every="16"]');
+      await h.click('[data-tab="air"]');
     },
   },
   {

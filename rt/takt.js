@@ -1,28 +1,63 @@
-export const FAMILIES = 5; 
+export const VISUALS = [
+  { id: "flow", kind: 0, label: "vFlow" },
+  { id: "cells", kind: 1, label: "vCells" },
+  { id: "grid", kind: 1, label: "vGrid" },
+  { id: "kaleido", kind: 0, label: "vKaleido" },
+  { id: "tunnel", kind: 2, label: "vTunnel" },
+  { id: "burst", kind: 2, label: "vBurst" },
+  { id: "scope", kind: 3, label: "vScope" },
+  { id: "bars", kind: 3, label: "vBars" },
+  { id: "lasers", kind: 3, label: "vLasers" },
+  { id: "comb", kind: 1, label: "vComb" },
+];
+export const FAMILIES = VISUALS.length;
 export const PHRASE = 16, PALETTE_EVERY = 8, FADE_BEATS = 2;
+export const EVERY = [8, 16, 32];
 export const ZOOM_PER_BEAT = 0.3;
 export const lunge = (phase) => 1 - Math.pow(1 - Math.max(0, Math.min(1, phase)), 3);
-const A3 = [0.8191725134, 0.6710436067, 0.5497004779]; 
+const A3 = [0.8191725134, 0.6710436067, 0.5497004779];
 const frac = (x) => x - Math.floor(x);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const NEXT = [
-  [0, 3, 3, 1, 3],
-  [3, 0, 2, 3, 2],
-  [3, 2, 0, 3, 2],
-  [2, 3, 3, 0, 2],
-  [3, 2, 2, 3, 0],
-];
+const ALL = VISUALS.map((_, i) => i);
 
 export function r3(n, seed = 0) {
   return A3.map((a, i) => frac(0.5 + seed * (i + 1) * 0.618 + n * a));
 }
 
-export function nextFamily(cur, prev, u) {
-  const w = NEXT[cur].map((x, i) => (i === prev ? x * 0.5 : x));
+export function nextFamily(cur, prev, u, pool = ALL) {
+  const cand = pool.filter((i) => i !== cur);
+  if (!cand.length) return cur;
+  const w = cand.map((i) => (VISUALS[i].kind !== VISUALS[cur]?.kind ? 3 : 1) * (i === prev ? 0.5 : 1));
   const sum = w.reduce((s, x) => s + x, 0);
   let acc = 0;
-  for (let i = 0; i < w.length; i++) { acc += w[i] / sum; if (u < acc) return i; }
-  return (cur + 1) % FAMILIES;
+  for (let i = 0; i < cand.length; i++) { acc += w[i] / sum; if (u < acc) return cand[i]; }
+  return cand[cand.length - 1];
+}
+
+export const RULES = { mode: "mix", pool: VISUALS.map((v) => v.id), one: VISUALS[0].id, every: PHRASE };
+
+export function clampRules(r = {}) {
+  const ids = new Set(VISUALS.map((v) => v.id));
+  const pool = Array.isArray(r.pool) ? VISUALS.map((v) => v.id).filter((id) => r.pool.includes(id)) : [];
+  return {
+    mode: r.mode === "one" ? "one" : "mix",
+    pool: pool.length >= 2 ? pool : [...RULES.pool],
+    one: ids.has(r.one) ? r.one : RULES.one,
+    every: EVERY.includes(r.every) ? r.every : PHRASE,
+  };
+}
+
+export const visualIndex = (id) => VISUALS.findIndex((v) => v.id === id);
+
+export function poolOf(r) {
+  const c = clampRules(r);
+  return c.mode === "one" ? [visualIndex(c.one)] : c.pool.map(visualIndex);
+}
+
+export function setRules(s, r) {
+  const c = clampRules(r);
+  s.pool = poolOf(c); s.every = c.every;
+  return s;
 }
 
 export function look(n, seed, family) {
@@ -44,14 +79,15 @@ export function look(n, seed, family) {
 const EASED = ["scale", "warp", "hue", "spread", "sat", "contrast"];
 const copy = (l) => ({ ...l });
 
-export function createScore(seed = 0) {
-  const a = look(0, seed, Math.floor(frac(seed * 7.31) * FAMILIES));
-  return { seed, n: 1, a, cur: copy(a), b: null, fadeAt: -1, mix: 0, prev: -1, phraseAt: 0, beat: -1, bar: -1, flash: 0, fast: 0, slow: 0, lull: 0, zoom: 0, rot: 0, flick: 0, cuts: 0, phrases: 0 };
+export function createScore(seed = 0, rules = RULES) {
+  const pool = poolOf(rules);
+  const a = look(0, seed, pool[Math.floor(frac(seed * 7.31) * pool.length)]);
+  return { seed, n: 1, a, cur: copy(a), b: null, fadeAt: -1, mix: 0, prev: -1, phraseAt: 0, beat: -1, bar: -1, flash: 0, fast: 0, slow: 0, lull: 0, zoom: 0, rot: 0, flick: 0, cuts: 0, phrases: 0, pool, every: clampRules(rules).every };
 }
 
 function fresh(s) {
   const [u] = r3(s.n, s.seed + 0.37);
-  const fam = nextFamily(s.a.family, s.prev, u);
+  const fam = nextFamily(s.a.family, s.prev, u, s.pool);
   return look(s.n++, s.seed, fam);
 }
 
@@ -64,6 +100,7 @@ export function stepScore(s, { beatIndex = 0, beatPhase = 0, bpm = 126, energy =
   const newBeat = beatIndex !== s.beat, bar = Math.floor(beatIndex / 4), newBar = bar !== s.bar;
   s.beat = beatIndex;
   if (newBeat) s.flick = beatIndex;
+  if (newBeat && !s.b && !s.pool.includes(s.a.family)) { s.b = fresh(s); s.fadeAt = beatIndex; }
   if (newBar) {
     s.bar = bar;
     const quiet = s.fast < 0.7 * s.slow, lull = s.lull;
@@ -73,7 +110,7 @@ export function stepScore(s, { beatIndex = 0, beatPhase = 0, bpm = 126, energy =
     if (drop) {
       s.prev = s.a.family; s.a = fresh(s); s.cur = copy(s.a); s.b = null; s.mix = 0; s.fadeAt = -1;
       s.flash = 1; s.phraseAt = beatIndex; s.cuts++;
-    } else if (since > 0 && since % PHRASE === 0 && !s.b) {
+    } else if (since > 0 && since % s.every === 0 && !s.b) {
       s.b = fresh(s); s.fadeAt = beatIndex; s.phrases++;
     } else if (since > 0 && since % PALETTE_EVERY === 0) {
       const [, b2, c2] = r3(s.n++, s.seed + 0.11);
@@ -107,7 +144,7 @@ export function stepScore(s, { beatIndex = 0, beatPhase = 0, bpm = 126, energy =
       s.cur.hue, s.cur.spread, s.cur.sat, s.cur.contrast,
       B.scale, B.warp, B.sym, B.quant,
       B.hue, B.spread, B.sat, B.contrast,
-      s.zoom, s.rot, frac(since / PHRASE), bar % 8,
+      s.zoom, s.rot, frac(since / s.every), bar % 8,
       s.flick, pulse, lunge(beatPhase), 0,
       0, 0, 0, 0,
       0, 0, 0, 0,

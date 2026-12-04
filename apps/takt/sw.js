@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "takt",
-  version: "172c6850df",
+  version: "54bf1c2a0a",
   precache: [
     "./",
     "./i18n/en.json",
@@ -75,6 +75,7 @@ self.MS = {
     "/_rt/shapes.vendor.js",
     "/_rt/shell-actions.js",
     "/_rt/shell.js",
+    "/_rt/shyp.js",
     "/_rt/signin.config.js",
     "/_rt/signin.js",
     "/_rt/skeleton.js",

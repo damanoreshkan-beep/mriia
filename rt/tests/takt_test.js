@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade } from "../takt.js";
+import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade, VISUALS, EVERY, RULES, clampRules, poolOf, setRules, visualIndex } from "../takt.js";
 
 Deno.test("takt: two stations, each with a credit and an https stream; an unknown id falls back to the first", () => {
   assertEquals(STATIONS.length, 2);
@@ -69,6 +69,40 @@ Deno.test("nextFamily: never the current one, every family reachable, prefers co
     assertEquals(seen.size, FAMILIES - 1);
   }
   assertEquals(nextFamily(0, -1, 0.0), 1);
+  let other = 0;
+  for (let i = 0; i < 400; i++) if (VISUALS[nextFamily(0, -1, (i + 0.5) / 400)].kind !== VISUALS[0].kind) other++;
+  assert(other / 400 > 0.85, `contrast share ${other / 400}`);
+});
+
+Deno.test("visuals: ten, unique ids, the pool limits the next family, a pool of one keeps it", () => {
+  assertEquals(FAMILIES, 10);
+  assertEquals(new Set(VISUALS.map((v) => v.id)).size, 10);
+  const pool = [2, 5, 7];
+  for (let i = 0; i < 100; i++) assert(pool.includes(nextFamily(5, -1, (i + 0.5) / 100, pool)) && nextFamily(5, -1, (i + 0.5) / 100, pool) !== 5);
+  assertEquals(nextFamily(4, -1, 0.3, [4]), 4);
+});
+
+Deno.test("visual rules: clamped, a mix needs two, one mode is a pool of one", () => {
+  assertEquals(clampRules({}), RULES);
+  assertEquals(clampRules({ mode: "x", pool: ["burst"], one: "nope", every: 5 }), RULES);
+  assertEquals(clampRules({ pool: ["comb", "flow", "nope"] }).pool, ["flow", "comb"]);
+  assertEquals(EVERY.map((e) => clampRules({ every: e }).every), EVERY);
+  assertEquals(poolOf({ mode: "one", one: "lasers" }), [visualIndex("lasers")]);
+  assertEquals(poolOf({ pool: ["scope", "bars"] }), [6, 7]);
+});
+
+Deno.test("visual rules: the score starts in the pool, leaves a family taken out on the next beat, phrases follow every", () => {
+  const s = createScore(0.2, { mode: "one", one: "burst" });
+  assertEquals(s.a.family, visualIndex("burst"));
+  run(s, 40);
+  assertEquals(s.a.family, visualIndex("burst"));
+  setRules(s, { pool: ["scope", "bars"] });
+  run(s, 1 + FADE_BEATS + 0.5, undefined, 40);
+  assert([6, 7].includes(s.a.family), `family ${s.a.family}`);
+  const e = createScore(0.6, { every: 8 });
+  run(e, 8);
+  run(e, 1, undefined, 8);
+  assertEquals(e.phrases, 1);
 });
 
 Deno.test("look: parameters inside the shader's ranges", () => {

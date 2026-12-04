@@ -27,12 +27,7 @@ export function cropNineSixteen(w, h) {
 
 export const clipLeft = (elapsedMs, max = CLIP_MAX) => Math.max(0, Math.ceil(max - elapsedMs / 1000));
 
-export function captionBox(w, h) {
-  const size = Math.round(w * 0.03);
-  return { size, x: Math.round(w / 2), y: Math.round(h * 0.8) };
-}
-
-export function recordClip({ stage, audio = null, max = CLIP_MAX, caption = "", onTick = null }) {
+export function recordClip({ stage, audio = null, max = CLIP_MAX, onTick = null }) {
   const MR = globalThis.MediaRecorder, MS = globalThis.MediaStream;
   if (!stage || !MR || !MS || typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
@@ -45,19 +40,12 @@ export function recordClip({ stage, audio = null, max = CLIP_MAX, caption = "", 
   let r;
   try { r = new MR(new MS(tracks), { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 }); } catch { video.getTracks().forEach((k) => k.stop()); return null; }
   const chunks = [];
-  const box = captionBox(CLIP_W, CLIP_H);
   const t0 = performance.now();
   let raf = 0, left = max;
   const stop = () => { if (r.state !== "inactive") r.stop(); };
   const draw = () => {
     const c = cropNineSixteen(stage.width, stage.height);
     g.drawImage(stage, c.sx, c.sy, c.sw, c.sh, 0, 0, CLIP_W, CLIP_H);
-    if (caption) {
-      g.font = `500 ${box.size}px 'Geist Mono', ui-monospace, monospace`;
-      g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillStyle = "rgba(0,0,0,0.35)"; g.fillText(caption, box.x + 1, box.y + 1);
-      g.fillStyle = "rgba(255,255,255,0.6)"; g.fillText(caption, box.x, box.y);
-    }
     const now = clipLeft(performance.now() - t0, max);
     if (now !== left) { left = now; onTick?.(left); }
     if (left <= 0) { stop(); return; }

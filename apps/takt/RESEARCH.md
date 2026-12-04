@@ -28,15 +28,16 @@ Order is the beat grid; randomness is an R3 quasirandom sequence (Roberts: `frac
   Owner, 2026-10-06: a continuous drift "barely floats" even when it is measured in beats — motion has to land ON the grid.
 - every **bar** (4): hue drifts 0.02 in the look's direction, warp mutates ±0.15
 - every **8 beats**: palette jump (hue +0.18–0.68, new spread and saturation)
-- every **16 beats** (a 4-bar phrase): a new family, chosen by a Markov table that forbids a self-loop,
-  halves the family before last and prefers hard after soft; it arrives over 2 beats as a block dissolve
+- every **16 beats** (a 4-bar phrase; 8 or 32 by choice): a new family from the pool, never the same one, the
+  family before last halved, another kind (organic · cellular · radial · linear) weighted 3 : 1 over the same kind;
+  it arrives over 2 beats as a block dissolve
   (14 blocks per frame-height, random order by hash)
 - a **drop** — a bar whose 2-beat energy is > 1.4× the 32-beat mean after ≥ 2 quiet bars (< 0.7×) — is a
   hard cut: new family at once, white flash decaying at 4/s, and the phrase clock re-anchors there.
 Eased outputs (`cur`) follow the targets at 2.5/s so a mutation never pops; a cut copies them instantly.
 
 ## The field — `takt.frag`
-Five families answer with a value 0..1; the tone map is the same for all: hue walks between two neon hues
+Ten families answer with a value 0..1; the tone map is the same for all: hue walks between two neon hues
 (HSV, sat 0.7–1) over the value, light = `smoothstep(0.2, 0.85, v)²`, white-hot core `v⁶`, gain
 `(0.75 + 0.25·drive)(0.9 + 0.25·pulse)`. Light theme = the same field as ink on paper (`mix(0.95, hue·0.45, l)`).
 - flow: two-stage domain warp (Quilez), ridges `1 − |2v − 1|` cubed → filaments
@@ -44,7 +45,19 @@ Five families answer with a value 0..1; the tone map is the same for all: hue wa
 - lattice: posterised cells (noise ⊕ per-cell hash), odd rows step one cell per beat, 18 % blink per beat
 - kaleido: n-fold mirror (3–8) of a warped field, posterised to `quant + 2` levels, turning with the bars
 - tunnel: `(θ·n, 0.5/r + zoom)` rings and spokes, rushing in a quarter-frame per beat
-Costs ≤ ~20 noise taps per pixel per family; both families run only during the 4-beat dissolve.
+The five below read the sound itself, after shyp: `buf` is 256 × 2 bytes, row 0 the spectrum in log bands
+30 Hz–14 kHz (`logBands`), row 1 the waveform; idle and under the gate both rows are synthesised from the groove.
+- burst: 32–52 mirrored spikes from the centre, each as long as its band, and a ring thrown out on every beat
+- scope: 10–20 stacked oscilloscope lines, each the spectrum hump plus the waveform under a window
+- equaliser: mirrored LED columns from the centre, 16–26 segments, the top segment brighter
+- lasers: two fans of 4–9 beams from the bottom corners, sweeping with the zoom clock, gated by the beat, in haze
+- comb: a hex lattice lit outward by the spectrum (centre = bass), a hit ring expanding from the centre per beat
+Costs ≤ ~20 noise taps or 40 buffer reads per pixel per family; both families run only during the dissolve.
+
+## Visuals tab
+The pool lives in `takt:visuals` (`clampRules`): rotate through any two or more, or one fixed (a pool of one still
+changes its look on the phrase). A family taken out of the pool leaves on the next beat. The tab's preview pins the
+tapped family (`ink[0]`) without touching the score.
 GLSL rule kept: no reversed `smoothstep`. Dither ±0.5/255 before the write.
 
 ## Chrome
@@ -53,7 +66,7 @@ The stream credit is the profile's source link. Kit fix that this app surfaced: 
 `!text-base-content`, which the browser build never emits — invisible in the gate, store shots and `see`.
 
 ## Stations
-`rt/takt.js` `STATIONS` is data: id, name, genre key, the credit the clip prints, the stream. The choice persists
+`rt/takt.js` `STATIONS` is data: id, name, genre key, the credit the media session shows, the stream. The choice persists
 (`takt:station`); changing it on air restarts the element on the new URL. A station belongs here only if its stream
 answers CORS for the farm origin — without it Web Audio §1.22.4 feeds the graph silence, so the field loses the beat
 and the clip loses its sound.
@@ -69,8 +82,8 @@ already adds `outputLatency + baseLatency`, so the beat stays on the light.
 ## The clip
 `rt/clip.js` (shared with shyp): the stage is cropped 9:16 into a 720×1280 canvas at 30 fps, the stream joins it
 through a `MediaStreamAudioDestinationNode` tapped from the element source, `MediaRecorder` prefers MP4 (H.264 + AAC)
-over WebM, 8 Mb/s video, 192 kb/s audio, 60 s at most. The station credit is drawn small at 80 % of the height, above
-the band a short-video app covers with its caption. On stop the file is saved, then the OS share sheet opens —
+over WebM, 8 Mb/s video, 192 kb/s audio, 60 s at most, light and sound only. The record button sits in the
+bottom-right corner, so play stays centred. On stop the file is saved, then the OS share sheet opens —
 `navigator.share` needs a user activation, so a tap on stop shares at once and the 60 s auto-stop leaves a share
 button. On a wide screen with a fine pointer the recording canvas rides in a draggable phone frame (9:19.5, contain).
 

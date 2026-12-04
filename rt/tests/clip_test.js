@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { CLIP_H, CLIP_MAX, CLIP_W, captionBox, clipExt, clipLeft, clipMime, clipName, cropNineSixteen, recordClip } from "../clip.js";
+import { CLIP_H, CLIP_MAX, CLIP_W, clipExt, clipLeft, clipMime, clipName, cropNineSixteen, recordClip } from "../clip.js";
 
 Deno.test("clip: a minute of 720x1280", () => {
   assertEquals(CLIP_MAX, 60);
@@ -30,12 +30,6 @@ Deno.test("clip: the countdown is whole seconds and stops at zero", () => {
   assertEquals(clipLeft(60_000), 0);
   assertEquals(clipLeft(90_000), 0);
   assertEquals(clipLeft(5000, 10), 5);
-});
-
-Deno.test("clip: the caption sits above the lower fifth, small", () => {
-  const b = captionBox(720, 1280);
-  assertEquals(b, { size: 22, x: 360, y: 1024 });
-  assertEquals(b.y < 1280 * 0.82, true);
 });
 
 Deno.test("clip: no recorder, no clip", () => {

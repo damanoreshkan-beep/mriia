@@ -8,18 +8,21 @@ import { T } from "/_rt/i18n.js";
 import { haptic, wakeLock } from "/_rt/sensors.js";
 import { holdAudio } from "/_rt/mediasession.js";
 import { gate } from "/_rt/gate.js";
-import { Panel, Slider, Transport } from "/_rt/ui.js";
+import { Panel, Segmented, Slider, Transport } from "/_rt/ui.js";
 import { GlStage } from "/_rt/glstage.js";
 import { retryDelay, progressCheck } from "/_rt/tide.js";
 import { bassEnergy, stepPulse, idleGroove } from "/_rt/afterdark.js";
 import { spectralFlux, stepBeat } from "/_rt/afterbeat.js";
-import { createScore, stepScore, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, packGrade } from "/_rt/takt.js";
+import { createScore, stepScore, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, packGrade, VISUALS, EVERY, RULES, clampRules, setRules, visualIndex } from "/_rt/takt.js";
+import { logBands } from "/_rt/shyp.js";
 import { CLIP_MAX, clipName, recordClip, saveClip, shareClip } from "/_rt/clip.js";
 
 const AC = typeof AudioContext !== "undefined" ? AudioContext : (typeof globalThis !== "undefined" && globalThis.webkitAudioContext) || null;
 const IDLE_BPM = 126, IDLE_AFTER = 4000;
 const frac = (x) => x - Math.floor(x);
 const decodeGrade = (s) => { try { return clampGrade(JSON.parse(s)); } catch { return { ...GRADE }; } };
+const decodeRules = (s) => { try { return clampRules(JSON.parse(s)); } catch { return clampRules(RULES); } };
+const W = 256;
 
 const $playing = atom(false);
 const $state = atom("idle");
@@ -28,16 +31,21 @@ const $hidden = atom(false);
 const $station = persistentAtom("takt:station", STATIONS[0].id);
 const $grade = persistentAtom("takt:grade", { ...GRADE }, { encode: JSON.stringify, decode: decodeGrade });
 const $rec = atom({ state: "", left: CLIP_MAX });
+const $vis = persistentAtom("takt:visuals", clampRules(RULES), { encode: JSON.stringify, decode: decodeRules });
+const $focus = atom(-1);
 
 let el = null, ctx = null, src = null, analyser = null, freq = null, beatAn = null, fdb = null, mag = null, magPrev = null, tap = null;
 let np = null, wl = null, attempt = 0, retryTimer = null, connectTimer = null, liveTimer = null, mark = null, idleTimer = null;
-let rec = null, clip = null;
+let rec = null, clip = null, wave = null;
+const pix = new Uint8Array(W * 2).fill(128, W), bands = new Uint8Array(W);
+let gen = 0;
 
 const env = {
   last: 0, tick: 0, pulseState: { pulse: 0, baseline: 0 }, beatState: null, lead: 0.08,
   bpm: IDLE_BPM, beatPhase: 0, barPhase: 0, beatIndex: 0, confidence: 0,
-  score: createScore(gate ? 0.42 : Math.random()), ink: [0, 0, 0, 0], points: packGrade(new Float32Array(32), $grade.get()),
+  score: createScore(gate ? 0.42 : Math.random(), $vis.get()), ink: [0, 0, 0, 0], points: packGrade(new Float32Array(32), $grade.get()),
 };
+$vis.subscribe((r) => setRules(env.score, r));
 
 function attach(a) {
   if (src) { try { src.disconnect(); } catch { } src = null; }
@@ -158,7 +166,7 @@ async function deliver(blob, ui, gesture) {
 function startRec(ui) {
   const stage = document.querySelector("canvas[data-stage]");
   ctx?.resume?.();
-  const r = recordClip({ stage, audio: tap?.stream || null, caption: stationById($station.get()).credit, onTick: (left) => $rec.set({ state: "rec", left }) });
+  const r = recordClip({ stage, audio: tap?.stream || null, onTick: (left) => $rec.set({ state: "rec", left }) });
   if (!r) { $rec.set({ state: "fail", left: CLIP_MAX }); ui.toast?.(T(ui.t, "recFail")); return; }
   let tapped = false;
   rec = { ...r, stopByTap: () => { tapped = true; r.stop(); } };
@@ -186,6 +194,10 @@ function vary() {
   const live = analyser && src && $playing.get() && $state.get() === "live";
   if (live) {
     analyser.getByteFrequencyData(freq);
+    pix.set(logBands(freq, ctx.sampleRate, bands), 0);
+    if (!wave) wave = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(wave);
+    for (let i = 0; i < W; i++) pix[W + i] = wave[i * 4];
     energy = bassEnergy(freq);
     env.pulseState = stepPulse(env.pulseState, energy);
     pulse = env.pulseState.pulse;
@@ -197,6 +209,12 @@ function vary() {
     env.lead = (ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0.06) + 1 / 60;
   } else {
     env.tick += dt; pulse = idleGroove(env.tick); energy = pulse;
+    const t = env.tick;
+    for (let i = 0; i < W; i++) {
+      const v = 40 + 170 * pulse * Math.exp(-i / 70) + 28 * Math.sin(t * 1.3 + i * 0.21) * Math.sin(t * 0.7 + i * 0.05);
+      pix[i] = Math.max(0, Math.min(255, pix[i] * 0.7 + v * 0.3));
+      pix[W + i] = 128 + Math.round(40 * pulse * Math.sin(i * 0.35 + t * 6) * Math.sin(i * 0.05 + t));
+    }
     env.bpm = IDLE_BPM; env.confidence = 0; env.lead = 0;
     const beats = env.tick * IDLE_BPM / 60;
     env.beatPhase = frac(beats); env.beatIndex = Math.floor(beats); env.barPhase = frac(beats / 4);
@@ -207,13 +225,17 @@ function vary() {
   if (shown !== $bpm.get()) $bpm.set(shown);
   const out = stepScore(env.score, { beatIndex: env.beatIndex, beatPhase: beatA, bpm: env.bpm, energy, pulse, dt });
   env.ink = out.ink; env.points.set(out.points); packGrade(env.points, $grade.get());
+  gen++;
+  const f = $focus.get();
+  if (f >= 0) { env.ink = [f, f, out.ink[2], out.ink[3]]; return [pulse, beatA, barA, 0]; }
   return [pulse, beatA, barA, out.mix];
 }
 const ink = () => env.ink;
 const points = () => env.points;
+const bufFn = () => ({ data: pix, w: W, h: 2, ch: 1, gen });
 if (typeof globalThis !== "undefined") globalThis.__takt = env;
 
-const Field = () => html`<${GlStage} shader=${new URL("takt.frag", import.meta.url)} seed=${0.37} vary=${vary} ink=${ink} points=${points} zClass="z-0" />`;
+const Field = () => html`<${GlStage} shader=${new URL("takt.frag", import.meta.url)} seed=${0.37} vary=${vary} ink=${ink} points=${points} buf=${bufFn} zClass="z-0" />`;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 function Phone({ canvas, label }) {
@@ -274,18 +296,23 @@ export function takt({ S, t, toast }) {
   useEffect(() => { wake(); }, [playing]);
 
   const recording = recS.state === "rec";
-  const actions = [];
-  if (playing) actions.push(recording
-    ? { id: "rec", icon: "lucide:square", label: T(t, "recStop"), active: true, tone: "error", onClick: () => rec?.stopByTap(), attr: { "data-rec": "on" } }
-    : { id: "rec", icon: "lucide:circle-dot", label: T(t, "rec"), tone: "accent", onClick: () => startRec(ui), attr: { "data-rec": "off" } });
-  if (recS.state === "ready" && !recording) actions.push({ id: "share", icon: "lucide:share-2", label: T(t, "share"), tone: "accent", onClick: () => shareAgain(ui), attr: { "data-share": "" } });
+  const corner = "ms-press size-14 rounded-full grid place-items-center shrink-0";
 
   return html`<${Fragment}>
     <${Field} />
     <div data-takt data-state=${state} data-bpm=${bpm || ""} data-immersive=${hidden ? "yes" : "no"} data-rec=${recS.state || "none"}
       class="relative z-10 h-full min-h-0 flex flex-col items-center justify-center gap-3 p-[var(--ms-pad)]">
-      ${recording ? html`<div data-rec-left role="timer" aria-label=${T(t, "recLeft")} class="takt-rec font-mono tabular-nums">${mmss(recS.left)}</div>` : null}
-      <${Transport} form className="w-full" locale=${loc} playing=${playing} onToggle=${toggle} stopIcon actions=${actions} />
+      <${Transport} form className="w-full" locale=${loc} playing=${playing} onToggle=${toggle} stopIcon />
+      ${playing ? html`<div data-rec-corner class="absolute bottom-[var(--ms-pad)] right-[var(--ms-pad)] flex items-center gap-2">
+        ${recording ? html`<div data-rec-left role="timer" aria-label=${T(t, "recLeft")} class="takt-rec font-mono tabular-nums">${mmss(recS.left)}</div>` : null}
+        ${recS.state === "ready" && !recording ? html`<button id="share" data-share type="button" aria-label=${T(t, "share")} title=${T(t, "share")} onClick=${() => shareAgain(ui)} class=${`${corner} sf-raised sf-e2 text-primary`}>
+          <iconify-icon icon="lucide:share-2" class="text-2xl"></iconify-icon></button>` : null}
+        <button id="rec" data-rec=${recording ? "on" : "off"} type="button" aria-pressed=${String(recording)} aria-label=${T(t, recording ? "recStop" : "rec")} title=${T(t, recording ? "recStop" : "rec")}
+          onClick=${() => (recording ? rec?.stopByTap() : startRec(ui))}
+          class=${`${corner} ${recording ? "bg-error text-error-content" : "sf-raised sf-e2 text-error"}`}>
+          <iconify-icon icon=${recording ? "lucide:square" : "lucide:circle-dot"} class="text-2xl"></iconify-icon>
+        </button>
+      </div>` : null}
     </div>
     ${recording && rec?.canvas && wide() ? html`<${Phone} canvas=${rec.canvas} label=${T(t, "recPreview")} />` : null}
   <//>`;
@@ -329,6 +356,54 @@ export function taktColors({ t }) {
           ${SLIDERS.map(([k, label]) => { const [min, max, step] = GRADE_RANGE[k]; return html`<${Slider} key=${k} id=${k} attr="data-grade" label=${T(t, label)} value=${g[k]} min=${min} max=${max} step=${step} onInput=${set(k)} />`; })}
         </div>
         <button data-grade-reset disabled=${neutral} onClick=${() => { haptic.tick(); $grade.set({ ...GRADE }); }} class="btn btn-ghost btn-sm self-start rounded-2xl">${T(t, "cReset")}</button>
+      </${Panel}>
+    </div>
+  <//>`;
+}
+
+const VISUAL_ICON = {
+  flow: "lucide:waves", cells: "lucide:shapes", grid: "lucide:grid-3x3", kaleido: "lucide:flower-2", tunnel: "lucide:disc-3",
+  burst: "lucide:sun", scope: "lucide:activity", bars: "lucide:chart-no-axes-column", lasers: "lucide:zap", comb: "lucide:hexagon",
+};
+
+export function taktVisuals({ t }) {
+  const r = useStore($vis);
+  const focus = useStore($focus);
+  useEffect(() => {
+    const cur = $vis.get();
+    $focus.set(cur.mode === "one" ? visualIndex(cur.one) : env.score.a.family);
+    return () => $focus.set(-1);
+  }, []);
+  const set = (patch) => { haptic.tick(); $vis.set(clampRules({ ...$vis.get(), ...patch })); };
+  const mix = r.mode === "mix";
+  const preview = (v, i) => { haptic.tick(); $focus.set(i); if (!mix) set({ one: v.id }); };
+  const togglePool = (v) => { const on = r.pool.includes(v.id); set({ pool: on ? r.pool.filter((x) => x !== v.id) : [...r.pool, v.id] }); };
+  const setMode = (mode) => { set({ mode }); if (mode === "one") $focus.set(visualIndex($vis.get().one)); };
+  return html`<${Fragment}>
+    <${Field} />
+    <div data-visuals data-mode=${r.mode} class="relative z-10 h-full min-h-0 flex flex-col justify-end gap-[var(--ms-gap)]">
+      <${Panel} title=${T(t, "secVisuals")} className="shrink-0 max-h-[62%] overflow-y-auto">
+        <${Segmented} label=${T(t, "secVisuals")} attr="data-vmode" value=${r.mode} onChange=${setMode}
+          items=${[{ id: "mix", label: T(t, "vMix"), icon: "lucide:shuffle" }, { id: "one", label: T(t, "vOne"), icon: "lucide:pin" }]} />
+        ${mix ? html`<${Segmented} size="sm" label=${T(t, "vEvery")} attr="data-every" value=${String(r.every)} onChange=${(id) => set({ every: Number(id) })}
+          items=${EVERY.map((e) => ({ id: String(e), label: T(t, "vBeats", { n: e }) }))} />` : null}
+        <div class="ms-cols flex flex-col gap-2" style="--ms-cols:2" role=${mix ? "group" : "radiogroup"} aria-label=${T(t, "secVisuals")}>
+          ${VISUALS.map((v, i) => {
+            const name = T(t, v.label), inPool = r.pool.includes(v.id), chosen = !mix && r.one === v.id, seen = focus === i;
+            return html`<div key=${v.id} data-visual=${v.id} data-seen=${seen ? "yes" : "no"}
+              class=${`flex items-center rounded-[var(--ms-r)] min-w-0 ${chosen ? "bg-primary text-primary-content" : "sf-raised sf-e2"} ${seen ? "outline outline-2 outline-offset-2 outline-[var(--app-accent)]" : ""}`}>
+              <button type="button" data-preview=${v.id} role=${mix ? null : "radio"} aria-checked=${mix ? null : String(chosen)} aria-pressed=${mix ? String(seen) : null}
+                onClick=${() => preview(v, i)} class="ms-press flex-1 min-w-0 flex items-center gap-2 p-3 text-left">
+                <iconify-icon icon=${VISUAL_ICON[v.id]} class=${`text-xl shrink-0 ${chosen ? "" : "text-muted"}`}></iconify-icon>
+                <span class="font-semibold truncate">${name}</span>
+              </button>
+              ${mix ? html`<button type="button" data-pool=${v.id} aria-pressed=${String(inPool)} aria-label=${T(t, "vInMix", { name })} title=${T(t, "vInMix", { name })}
+                disabled=${inPool && r.pool.length <= 2} onClick=${() => togglePool(v)} class="ms-press size-11 grid place-items-center shrink-0 disabled:opacity-60">
+                <iconify-icon icon=${inPool ? "lucide:circle-check" : "lucide:circle"} class=${`text-xl ${inPool ? "text-primary" : "text-muted"}`}></iconify-icon>
+              </button>` : null}
+            </div>`;
+          })}
+        </div>
       </${Panel}>
     </div>
   <//>`;
