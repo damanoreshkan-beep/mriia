@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "shyp",
-  version: "7e63f0ad25",
+  version: "b75ebd7f2d",
   precache: [
     "./",
     "./i18n/en.json",
@@ -48,6 +48,7 @@ self.MS = {
     "/_rt/list.js",
     "/_rt/locales.js",
     "/_rt/material.js",
+    "/_rt/mp4.js",
     "/_rt/overlay.js",
     "/_rt/perf.js",
     "/_rt/permissions.config.js",
