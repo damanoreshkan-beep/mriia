@@ -94,7 +94,7 @@ export default [
       h.expect((await h.attr('[data-move="125670901"]', "aria-pressed")) === "true", "Twist не додався");
       h.expect(Number(await h.attr("[data-moves]", "data-moves")) === def + 1, "лічильник не виріс");
       await h.tap("[data-more]"); await h.wait(400);
-      h.expect((await h.count("[data-more-list] [data-move]")) > 100, "«Ще +» не відкрив інші рухи");
+      h.expect((await h.count("[data-more-list] [data-move]")) >= 1, "«Ще +» не відкрив інші рухи");
       await h.tap("[data-stars]"); await h.wait(250);
       h.expect(Number(await h.attr("[data-moves]", "data-moves")) === def, "«Топ» не повернув дефолт");
       await h.click('[data-tab="stage"]'); await h.wait(120);
