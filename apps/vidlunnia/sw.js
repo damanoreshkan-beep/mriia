@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "vidlunnia",
-  version: "84ffbc0b0d",
+  version: "55ea43a929",
   precache: [
     "./",
     "./characters.js",
@@ -30,6 +30,9 @@ self.MS = {
     "/_rt/build.js",
     "/_rt/camprime.js",
     "/_rt/chrome.js",
+    "/_rt/comb.frag",
+    "/_rt/comb.js",
+    "/_rt/comb.wasm",
     "/_rt/dash.js",
     "/_rt/db.js",
     "/_rt/decor.css",
@@ -42,6 +45,7 @@ self.MS = {
     "/_rt/gate.js",
     "/_rt/geomag.js",
     "/_rt/gesture.js",
+    "/_rt/glstage.js",
     "/_rt/grain.js",
     "/_rt/groove.js",
     "/_rt/grow.js",
@@ -52,7 +56,9 @@ self.MS = {
     "/_rt/letters.js",
     "/_rt/list.js",
     "/_rt/locales.js",
+    "/_rt/machine.js",
     "/_rt/material.js",
+    "/_rt/near.js",
     "/_rt/overlay.js",
     "/_rt/perf.js",
     "/_rt/permissions.config.js",

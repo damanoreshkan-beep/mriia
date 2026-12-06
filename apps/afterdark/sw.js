@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "afterdark",
-  version: "09ca182622",
+  version: "fb6c8acba6",
   precache: [
     "./",
     "./afterdark.frag",
@@ -39,6 +39,9 @@ self.MS = {
     "/_rt/coins.config.js",
     "/_rt/coins.js",
     "/_rt/coinsheet.js",
+    "/_rt/comb.frag",
+    "/_rt/comb.js",
+    "/_rt/comb.wasm",
     "/_rt/dash.js",
     "/_rt/db.js",
     "/_rt/decor.css",
@@ -65,9 +68,11 @@ self.MS = {
     "/_rt/letters.js",
     "/_rt/list.js",
     "/_rt/locales.js",
+    "/_rt/machine.js",
     "/_rt/material.js",
     "/_rt/mediasession.js",
     "/_rt/moves.js",
+    "/_rt/near.js",
     "/_rt/overlay.js",
     "/_rt/pay.config.js",
     "/_rt/pay.js",

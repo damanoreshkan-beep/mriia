@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "fonoteka",
-  version: "c9e89213e7",
+  version: "2be04132b1",
   precache: [
     "./",
     "./config.js",
@@ -56,6 +56,7 @@ self.MS = {
     "/_rt/material.js",
     "/_rt/mediasession.js",
     "/_rt/muzak.js",
+    "/_rt/near.js",
     "/_rt/overlay.js",
     "/_rt/perf.js",
     "/_rt/permissions.config.js",

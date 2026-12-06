@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "takt",
-  version: "d5423d8721",
+  version: "0fe9600102",
   precache: [
     "./",
     "./i18n/en.json",
@@ -31,6 +31,9 @@ self.MS = {
     "/_rt/camprime.js",
     "/_rt/chrome.js",
     "/_rt/clip.js",
+    "/_rt/comb.frag",
+    "/_rt/comb.js",
+    "/_rt/comb.wasm",
     "/_rt/dance.js",
     "/_rt/dancestage.js",
     "/_rt/dash.js",
@@ -59,10 +62,12 @@ self.MS = {
     "/_rt/letters.js",
     "/_rt/list.js",
     "/_rt/locales.js",
+    "/_rt/machine.js",
     "/_rt/material.js",
     "/_rt/mediasession.js",
     "/_rt/moves.js",
     "/_rt/mp4.js",
+    "/_rt/near.js",
     "/_rt/overlay.js",
     "/_rt/perf.js",
     "/_rt/permissions.config.js",

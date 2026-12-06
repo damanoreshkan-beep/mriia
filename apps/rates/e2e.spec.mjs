@@ -19,14 +19,16 @@ export default [
     },
   },
   {
-    name: "пошук валюти звужує і відновлює", run: async (h) => {
+    name: "літери звужують соти валют і ⌫ повертає всі", run: async (h) => {
       await load(h);
-      const base = await h.count(".card");
-      h.expect(base > 3, `нема з чого фільтрувати — ${base} карток`);
-      await h.type("#filter", "zzzz"); await h.wait(250);
-      h.expect((await h.count(".card")) === 0, "очікував 0");
-      await h.type("#filter", ""); await h.wait(250);
-      h.expect((await h.count(".card")) === base, "не відновилось");
+      const base = await h.count("[data-item]");
+      h.expect(base > 3, `нема з чого фільтрувати — ${base} сот`);
+      await h.click(".ms-letters-hit");
+      h.expect(await h.until('!!document.querySelector("[data-letters][data-open]")'), "літери не розгорнулись");
+      await h.click('.ms-lk[data-lit]:not([data-k="⇄"]):not([data-k="⌫"])');
+      h.expect(await h.until(`document.querySelectorAll("[data-item]").length < ${base} && document.querySelectorAll("[data-item]").length > 0`), "літера не звузила соти");
+      await h.click('.ms-lk[data-k="⌫"]');
+      h.expect(await h.until(`document.querySelectorAll("[data-item]").length === ${base}`), "⌫ не повернув усі соти");
     },
   },
   {

@@ -38,21 +38,22 @@ export default [
     },
   },
   {
-    name: "сортування (сума/час/комісія) перемикається", run: async (h) => {
+    name: "соти без кнопок сортування: перекази лежать від центру", run: async (h) => {
       await seed(h);
-      h.expect((await h.count("#sort [data-sort]")) === 3, "немає 3 варіантів сортування");
-      await h.click('[data-sort="fee"]'); await h.wait(200);
-      h.expect((await h.attr('[data-sort="fee"]', "aria-pressed")) === "true", "сорт не активувався");
+      h.expect((await h.count("#sort, [data-sort]")) === 0, "кнопки сортування повернулись");
+      h.expect((await h.count("[data-comb]")) === 1, "немає сот");
     },
   },
   {
-    name: "пошук звужує до 0 і відновлює", run: async (h) => {
+    name: "літери звужують соти і ⌫ повертає всі", run: async (h) => {
       await seed(h);
       const base = await h.count("[data-row]");
-      await h.type("#filter", "zzz-нема-адреси"); await h.wait(300);
-      h.expect((await h.count("[data-row]")) === 0, "пошук не звузив");
-      await h.type("#filter", ""); await h.wait(400);
-      h.expect((await h.count("[data-row]")) > 0, "не відновилось");
+      await h.click(".ms-letters-hit");
+      h.expect(await h.until('!!document.querySelector("[data-letters][data-open]")'), "літери не розгорнулись");
+      await h.click('.ms-lk[data-lit]:not([data-k="⇄"]):not([data-k="⌫"])');
+      h.expect(await h.until(`document.querySelectorAll("[data-row]").length < ${base} && document.querySelectorAll("[data-row]").length > 0`), "літера не звузила соти");
+      await h.click('.ms-lk[data-k="⌫"]');
+      h.expect(await h.until(`document.querySelectorAll("[data-row]").length === ${base}`), "⌫ не повернув усі соти");
     },
   },
   {

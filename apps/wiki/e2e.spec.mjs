@@ -1,6 +1,6 @@
 const search = async (h, q) => {
-  await h.type("#filter", q);
-  for (let i = 0; i < 24; i++) { if ((await h.count("[data-fav]")) > 0) break; await h.wait(500); }
+  for (const c of q) await h.keyDown(c);
+  await h.until('document.querySelectorAll("[data-fav]").length > 0');
 };
 
 export default [

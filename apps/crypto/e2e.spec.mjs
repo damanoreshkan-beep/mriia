@@ -11,26 +11,22 @@ export default [
     },
   },
   {
-    name: "сортування (сегмент-контрол) перемикається", run: async (h) => {
+    name: "соти без кнопок сортування: ринок лежить від центру", run: async (h) => {
       await seed(h);
-      h.expect((await h.count("#sort [data-sort]")) === 3, "немає 3 варіантів сортування");
-      await h.click('[data-sort="chg"]'); await h.wait(200);
-      h.expect((await h.attr('[data-sort="chg"]', "aria-pressed")) === "true", "сорт не активувався");
-      await h.click('[data-sort="base"]'); await h.wait(200);
-      h.expect((await h.attr('[data-sort="base"]', "aria-pressed")) === "true", "абетка не активувалась");
+      h.expect((await h.count("#sort, [data-sort]")) === 0, "кнопки сортування повернулись");
+      h.expect((await h.count("[data-comb]")) === 1, "немає сот");
+      h.expect((await h.count("[data-item]")) > 3, "у сотах замало монет");
     },
   },
   {
-    name: "пошук монети звужує і відновлює", run: async (h) => {
+    name: "літери з клавіатури знаходять монету, ⌫ повертає всі", run: async (h) => {
       await seed(h);
-      const base = await h.count(".card");
-      await h.type("#filter", "solana"); await h.wait(300);
-      h.expect((await h.count(".card")) < base && (await h.count(".card")) >= 1, "пошук не звузив");
-      h.expect(/Solana|SOL/.test(await h.bodyText()), "не знайшов Solana");
-      await h.type("#filter", "zzz-нема"); await h.wait(300);
-      h.expect(/Нічого не знайдено|Nothing/.test(await h.bodyText()), "немає empty-стану");
-      await h.type("#filter", ""); await h.wait(300);
-      h.expect((await h.count(".card")) === base, "не відновилось");
+      const base = await h.count("[data-item]");
+      for (const c of "sol") await h.keyDown(c);
+      h.expect(await h.until(`document.querySelectorAll("[data-item]").length < ${base} && document.querySelectorAll("[data-item]").length > 0`), "літери не звузили соти");
+      h.expect(/Solana|SOL/.test(await h.text("[data-comb-twin]") || await h.bodyText()), "не знайшов Solana");
+      for (let i = 0; i < 3; i++) await h.keyDown("Backspace");
+      h.expect(await h.until(`document.querySelectorAll("[data-item]").length === ${base}`), "⌫ не повернув усі соти");
     },
   },
   {

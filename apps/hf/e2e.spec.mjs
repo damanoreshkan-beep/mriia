@@ -21,13 +21,15 @@ export default [
     },
   },
   {
-    name: "пошук звужує до 0 і відновлює", run: async (h) => {
+    name: "літери звужують соти і ⌫ повертає всі", run: async (h) => {
       await load(h);
-      const base = await h.count(".card");
-      await h.type("#filter", "zzzz-нема-такого"); await h.wait(250);
-      h.expect((await h.count(".card")) < base, "пошук не звузив");
-      await h.type("#filter", ""); await h.wait(250);
-      h.expect((await h.count(".card")) >= base, "пошук не відновив список");
+      const base = await h.count("[data-item]");
+      await h.click(".ms-letters-hit");
+      h.expect(await h.until('!!document.querySelector("[data-letters][data-open]")'), "літери не розгорнулись");
+      await h.click('.ms-lk[data-lit]:not([data-k="⇄"]):not([data-k="⌫"])');
+      h.expect(await h.until(`document.querySelectorAll("[data-item]").length < ${base} && document.querySelectorAll("[data-item]").length > 0`), "літера не звузила соти");
+      await h.click('.ms-lk[data-k="⌫"]');
+      h.expect(await h.until(`document.querySelectorAll("[data-item]").length === ${base}`), "⌫ не повернув усі соти");
     },
   },
   {

@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "zir",
-  version: "4e1d81ba5b",
+  version: "ef347bf3fc",
   precache: [
     "./",
     "./config.js",
@@ -30,6 +30,9 @@ self.MS = {
     "/_rt/build.js",
     "/_rt/camprime.js",
     "/_rt/chrome.js",
+    "/_rt/comb.frag",
+    "/_rt/comb.js",
+    "/_rt/comb.wasm",
     "/_rt/dash.js",
     "/_rt/db.js",
     "/_rt/decor.css",
@@ -55,7 +58,9 @@ self.MS = {
     "/_rt/letters.js",
     "/_rt/list.js",
     "/_rt/locales.js",
+    "/_rt/machine.js",
     "/_rt/material.js",
+    "/_rt/near.js",
     "/_rt/notify.config.js",
     "/_rt/notify.js",
     "/_rt/overlay.js",

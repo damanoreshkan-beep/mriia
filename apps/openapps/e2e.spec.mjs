@@ -38,21 +38,17 @@ export default [
     },
   },
   {
-    name: "інфініт-пейджинг доклеює наступну сторінку", run: async (h) => {
+    name: "соти самі доклеюють наступну сторінку", run: async (h) => {
       await ready(h);
-      const before = await h.count(".aw-tap");
-      h.expect(before >= 20, `перша сторінка замала: ${before}`);
-      h.expect((await h.count("#loadmore")) === 1, "немає кнопки «показати ще» — next не віддається, пейджинг мертвий");
-      await h.click("#loadmore");
-      let after = before;
-      for (let i = 0; i < 12 && after <= before; i++) { await h.wait(700); after = await h.count(".aw-tap"); }
-      h.expect(after > before, `load-more не додав карток: було ${before}, стало ${after}`);
+      h.expect((await h.count("#loadmore")) === 0, "кнопка «показати ще» повернулась");
+      h.expect(await h.until('document.querySelectorAll(".aw-tap").length > 24'), "наступна сторінка не доклеїлась — next не віддається, пейджинг мертвий");
     },
   },
   {
-    name: "пошук іде на сервер, а не просіює екран", run: async (h) => {
+    name: "літери йдуть на сервер, а не просіюють екран", run: async (h) => {
       await ready(h);
-      await h.type("#filter", "chatgpt"); await h.wait(3500);
+      for (const c of "chatgpt") await h.keyDown(c);
+      h.expect(await h.until('/chatgpt|gpt/i.test(document.querySelector("main")?.innerText || "")'), "літери не дійшли до сервера");
       const txt = await h.text("main");
       h.expect(/chatgpt|gpt/i.test(txt), `пошук "chatgpt" нічого не знайшов: "${txt.slice(0, 120)}"`);
     },
