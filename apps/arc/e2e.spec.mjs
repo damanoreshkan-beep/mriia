@@ -11,9 +11,8 @@ export default [
   {
     name: "до пошуку показано полиці книг, а не порожній екран з інструкцією", run: async (h) => {
       h.expect(await list(h), "список книг не змонтувався");
-      const body = await h.bodyText();
       for (const shelf of [/українськ/i, /класик/i, /жанр/i, /фільм/i])
-        h.expect(shelf.test(body), `на лендингу немає полиці ${shelf}`);
+        h.expect(await h.until(`${shelf}.test(document.body.textContent)`), `на лендингу немає полиці ${shelf}`);
       h.expect((await h.count(".aw-tap")) >= 20, `полиці майже порожні: ${await h.count(".aw-tap")} книг`);
     },
   },

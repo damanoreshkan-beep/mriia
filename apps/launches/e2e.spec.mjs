@@ -7,8 +7,7 @@ export default [
       await feed(h);
       h.expect((await h.count("[data-comb]")) === 1, "немає сот");
       h.expect((await h.count("[data-fav]")) === 6, "у сотах не всі запуски");
-      const body = await h.bodyText();
-      h.expect(/кв\.|Q[1-4]/.test(body), "квартальний запуск показано як точну дату");
+      h.expect(await h.until("/кв\\.|Q[1-4]/.test(document.body.textContent)"), "квартальний запуск показано як точну дату");
       h.expect((await h.count(".card img")) >= 1, "немає зображень");
     },
   },
