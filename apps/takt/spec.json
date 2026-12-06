@@ -28,7 +28,8 @@
       "icon": "lucide:layout-dashboard",
       "label": "tabDash",
       "view": "taktDash",
-      "fit": true
+      "fit": true,
+      "wide": true
     },
     {
       "id": "me",
