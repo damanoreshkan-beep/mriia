@@ -448,8 +448,8 @@ function HueRing({ t, g, ctl }) {
   return html`<div class="flex flex-col items-center gap-2">
     <div data-hue-ring role="slider" tabindex="0" aria-label=${T(t, "cHues")} aria-valuetext=${full ? T(t, "pFull") : `${Math.round(from)}°–${Math.round(to % 360)}°`}
       ...${drag} class=${`${ctl} relative rounded-full touch-none select-none`} style=${`background:${SPECTRUM}`}>
-      <div class="absolute inset-[14%] rounded-full bg-base-100 grid place-items-center pointer-events-none" style=${`background:linear-gradient(135deg,hsl(${from} 100% 55%),hsl(${to} 100% 55%))`}>
-        <span class="font-mono font-semibold text-sm text-black/80 tabular-nums">${full ? "360°" : `${Math.round(from)}–${Math.round(to % 360)}°`}</span></div>
+      <div class="absolute inset-[14%] rounded-full bg-base-100 grid place-items-center pointer-events-none" style=${full ? "" : `background:linear-gradient(135deg,hsl(${from} 100% 55%),hsl(${to} 100% 55%))`}>
+        <span class=${`font-mono font-semibold text-sm tabular-nums ${full ? "text-base-content" : "text-black/80"}`}>${full ? "360°" : `${Math.round(from)}–${Math.round(to % 360)}°`}</span></div>
       ${full ? null : html`<svg aria-hidden="true" viewBox=${`0 0 ${S} ${S}`} class="absolute inset-0 size-full pointer-events-none -rotate-90">
         <circle cx="50" cy="50" r=${R} fill="none" stroke="black" stroke-opacity=".62" stroke-width="14" stroke-dasharray=${`0 ${open} ${C - open} 0`} stroke-dashoffset=${-(from / 360) * C} /></svg>
         <span class=${`${PUCK} size-[16%] -translate-x-1/2 -translate-y-1/2`} style=${pos(from)}></span>
@@ -522,7 +522,7 @@ function Colors({ t, wide }) {
     <${Fader} t=${t} ctl=${ctl} id="sat" label="cSat" value=${g.sat} range=${GRADE_RANGE.sat} track=${`linear-gradient(to top,rgba(128,128,128,.5),${hsl(span.from + span.width / 2)})`} onSet=${(v) => grade({ sat: v })} rest=${1} />
     <${Fader} t=${t} ctl=${ctl} id="gamma" label="cShadows" value=${g.gamma} range=${GRADE_RANGE.gamma} log track="linear-gradient(to top,#000,rgba(160,160,160,.6))" onSet=${(v) => grade({ gamma: v })} rest=${1} />
   </div>`;
-  const palettes = html`<div role="group" aria-label=${T(t, "cPalettes")} class=${wide ? "grid grid-cols-6 gap-2" : RAIL}>
+  const palettes = html`<div role="group" aria-label=${T(t, "cPalettes")} class=${`shrink-0 ${wide ? "grid grid-cols-6 gap-2" : RAIL}`}>
     ${PALETTES.map((p) => html`<button key=${p.id} type="button" data-palette=${p.id} aria-pressed=${String(pal === p.id)} onClick=${() => { haptic.tick(); $grade.set(applyPalette($grade.get(), p)); }}
       class=${`ms-press h-[var(--takt-tap)] ${wide ? "" : "w-32 shrink-0"} rounded-2xl px-3 font-bold text-black/85 ${pal === p.id ? "outline outline-3 outline-base-content" : ""}`} style=${`background:${swatch(p)}`}>${T(t, p.key)}</button>`)}
   </div>`;
@@ -531,7 +531,7 @@ function Colors({ t, wide }) {
         <div class="flex flex-wrap items-start justify-between gap-[calc(var(--ms-gap)*2)]">${ring}${light}${tone}</div>
         ${palettes}
       </div>`
-    : html`<div data-colors class="flex flex-col gap-[var(--ms-gap)] min-h-0">
+    : html`<div data-colors class="shrink-0 flex flex-col gap-[var(--ms-gap)]">
         ${palettes}
         <div class="flex items-start justify-center gap-[calc(var(--ms-gap)*2)]">${ring}${tone}</div>
         <div class="flex justify-center">${light}</div>
