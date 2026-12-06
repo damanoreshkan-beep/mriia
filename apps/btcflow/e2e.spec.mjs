@@ -50,7 +50,7 @@ export default [
       const base = await h.count("[data-row]");
       await h.click(".ms-letters-hit");
       h.expect(await h.until('!!document.querySelector("[data-letters][data-open]")'), "літери не розгорнулись");
-      await h.click('.ms-lk[data-lit]:not([data-k="⇄"]):not([data-k="⌫"])');
+      await h.click('.ms-lk[data-lit]:not([data-k="⇄"]):not([data-k="⌫"]):not([data-k="b"])');
       h.expect(await h.until(`document.querySelectorAll("[data-row]").length < ${base} && document.querySelectorAll("[data-row]").length > 0`), "літера не звузила соти");
       await h.click('.ms-lk[data-k="⌫"]');
       h.expect(await h.until(`document.querySelectorAll("[data-row]").length === ${base}`), "⌫ не повернув усі соти");

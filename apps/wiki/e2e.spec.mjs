@@ -16,7 +16,7 @@ export default [
       const cards = await h.count(".card");
       h.expect(cards > 3, "пошук не повернув статей");
       h.expect((await h.count(".card img")) === cards, "є картки без зображення (мініатюра/плейсхолдер)");
-      h.expect(/Читати/.test(await h.bodyText()), "немає афордансу «Читати»");
+      h.expect(await h.until("/Читати/.test(document.body.textContent)"), "немає афордансу «Читати»");
     },
   },
   {
