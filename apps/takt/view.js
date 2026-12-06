@@ -405,7 +405,7 @@ export function taktStations({ t }) {
 const grade = (patch) => $grade.set(clampGrade({ ...$grade.get(), ...patch }));
 const HUES = [0, 60, 120, 180, 240, 300, 360].map((h) => `hsl(${h} 100% 55%)`);
 const SPECTRUM = `conic-gradient(${HUES.join(",")})`, SPECTRUM_LINE = `linear-gradient(90deg,${HUES.join(",")})`;
-const CTL_WIDE = "size-[min(32vh,21vw)] min-w-40 min-h-40", CTL_PHONE = "size-[min(10rem,40vw)]";
+const CTL_WIDE = "size-[min(23vh,17vw)] min-w-40 min-h-40", CTL_PHONE = "size-[min(10rem,40vw)]";
 const PUCK = "absolute rounded-full bg-base-content shadow-[0_0_0_4px_var(--color-base-100)] pointer-events-none";
 
 function useDrag(onDown, onMove, onReset) {
