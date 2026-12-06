@@ -49,11 +49,12 @@ void main(){
 
 /**
  * Starts a dance stage. `getEnv()` returns takt's beat `{ bpm, beatPhase, beatIndex }`, `getBoard()` the dancers
- * and look `{ dancers, look, frame }` (frame = the clip frame on the stage, 0..1); `onSheet(sheet)` hears each new
+ * and look `{ dancers, look, frame }` (frame = the clip frame on the stage, 0..1); `glbOf(cast)` names a
+ * character's GLB (default: the bundled ones), null while unknown; `onSheet(sheet)` hears each new
  * tile sheet, the first and every one after a resize. Returns `{ sheet, ready, dispose }`:
  * `sheet()` is the current GlStage tile sheet (a new one after a resize), `ready(cast)` whether a character is posed.
  */
-export function createDanceStage({ getEnv, getBoard, onSheet = () => {}, onStatus = () => {} }) {
+export function createDanceStage({ getEnv, getBoard, glbOf = castUrl, onSheet = () => {}, onStatus = () => {} }) {
   const canvas = document.createElement("canvas");
   let renderer;
   try {
@@ -122,7 +123,9 @@ export function createDanceStage({ getEnv, getBoard, onSheet = () => {}, onStatu
     if (casts.has(id)) return;
     const e = { root: null, mixer: null, hips: null, actions: new Map(), move: null, tile: -1 };
     casts.set(id, e);
-    loader.loadAsync(castUrl(id)).then((g) => {
+    const url = glbOf(id);
+    if (!url) { casts.delete(id); return; }
+    loader.loadAsync(url).then((g) => {
       if (dead || casts.get(id) !== e) return;
       const root = g.scene;
       let box = new THREE.Box3().setFromObject(root);

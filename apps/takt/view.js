@@ -18,7 +18,9 @@ import {
   hueWidth, ringAngle, hueSpan, setHueSpan, dragHueEnd, rotateHue, tintGains, tintOf, toUnit, fromUnit, PALETTES, applyPalette, paletteOf,
   DASH, DIVS, MAX_VIS, MAX_IMG, clampDash, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers, shownLayers,
 } from "/_rt/takt.js";
-import { DANCE_CAST, DANCE_LOOKS, MAX_DANCERS, addDancer, setDancer, removeDancer, turnToward, avatarUrl } from "/_rt/dance.js";
+import { DANCE_CAST, DANCE_LOOKS, MAX_DANCERS, addDancer, setDancer, removeDancer, turnToward, avatarUrl, castUrl, isCast } from "/_rt/dance.js";
+import { makeGenerator, fetchMyChars, nameFrom } from "/_rt/genchar.js";
+import { adminPanel, session } from "/_rt/auth.js";
 import { logBands } from "/_rt/shyp.js";
 import { CLIP_FPS, CLIP_MAX, CLIP_SIZES, clipName, cropNineSixteen, recordClip, saveClip, shareClip, tiktokClip } from "/_rt/clip.js";
 import { mp4Stats } from "/_rt/mp4.js";
@@ -94,15 +96,34 @@ function frameRect() {
 }
 
 const $danceSheet = atom(null);
-let danceStage = null;
+const $admin = atom(false);
+const $mine = atom([]);
+const $genLoading = atom(""), $genPct = atom(0), $genError = atom("");
+let danceStage = null, charGen = null;
+const glbOf = (cast) => (isCast(cast) ? castUrl(cast) : $mine.get().find((c) => c.id === cast)?.glb || null);
 function syncDance(d) {
   if (danceStage || !d.dancers.length || typeof document === "undefined") return;
   danceStage = import("/_rt/dancestage.js").then(({ createDanceStage }) => createDanceStage({
     getEnv: () => env,
     getBoard: () => { const x = $dash.get(); return { dancers: x.dancers, look: x.look, frame: frameRect() }; },
+    glbOf,
     onSheet: (s) => $danceSheet.set(s),
   })).catch(() => { danceStage = null; });
 }
+const maker = () => (charGen ??= makeGenerator({
+  app: "takt", jobKey: "takt:genJob", $loading: $genLoading, $pct: $genPct, $error: $genError,
+  onDone: (c) => { $mine.set([c, ...$mine.get().filter((x) => x.id !== c.id)]); addDancerOf(c.id); },
+}));
+function checkAdmin() {
+  if (gate || typeof document === "undefined") return;
+  adminPanel().then((p) => {
+    $admin.set(!!p);
+    if (!p) return;
+    fetchMyChars().then((l) => { if (Array.isArray(l)) $mine.set(l); });
+    maker().resumeGeneration();
+  });
+}
+session.subscribe(checkAdmin);
 $dash.subscribe(syncDance);
 const frameAspect = () => { const f = frameRect(), w = typeof innerWidth === "number" ? innerWidth : 360, h = typeof innerHeight === "number" ? innerHeight : 640; return (f.w * w) / (f.h * h); };
 let nextCast = 0;
@@ -702,18 +723,56 @@ function LayerRow({ t, l, d, open, top, bottom }) {
 
 function CastPicker({ t, d }) {
   const full = d.dancers.length >= MAX_DANCERS;
+  const admin = useStore($admin), mine = useStore($mine);
+  const faces = [...DANCE_CAST.map((c) => ({ id: c.id, name: c.name, face: avatarUrl(c.id) })), ...(admin ? mine.map((c) => ({ id: c.id, name: c.name || "—", face: c.avatar, own: true })) : [])];
   return html`<div class="flex flex-col gap-1">
     <span class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-muted">${T(t, full ? "danceFull" : "dCast", { n: MAX_DANCERS })}</span>
     <div role="group" aria-label=${T(t, "dCast", { n: MAX_DANCERS })} class="grid grid-cols-[repeat(auto-fill,minmax(var(--takt-tap),1fr))] gap-2">
-      ${DANCE_CAST.map((c) => {
+      ${faces.map((c) => {
         const n = d.dancers.filter((x) => x.cast === c.id).length;
-        return html`<button key=${c.id} type="button" data-cast=${c.id} disabled=${full} aria-label=${T(t, "dAddOne", { name: c.name })} title=${T(t, "dAddOne", { name: c.name })}
-          onClick=${() => addDancerOf(c.id)} class="ms-press relative aspect-square min-h-[var(--takt-tap)] rounded-2xl overflow-hidden sf-inset disabled:opacity-40">
-          <img src=${avatarUrl(c.id)} alt="" loading="lazy" class="size-full object-cover" />
+        return html`<button key=${c.id} type="button" data-cast=${c.id} data-own=${c.own ? "yes" : null} disabled=${full} aria-label=${T(t, "dAddOne", { name: c.name })} title=${T(t, "dAddOne", { name: c.name })}
+          onClick=${() => addDancerOf(c.id)} class="ms-press relative aspect-square min-h-[var(--takt-tap)] rounded-2xl overflow-hidden sf-inset grid place-items-center disabled:opacity-40">
+          ${c.face ? html`<img src=${c.face} alt="" loading="lazy" class="size-full object-cover" />` : html`<iconify-icon icon="lucide:person-standing" class="text-2xl"></iconify-icon>`}
           ${n ? html`<span class="absolute top-1 right-1 min-w-6 h-6 px-1.5 rounded-full bg-base-content text-base-100 text-xs font-bold grid place-items-center tabular-nums">${n}</span>` : null}
         </button>`;
       })}
     </div>
+    ${admin ? html`<${MakeDancer} t=${t} />` : null}
+  </div>`;
+}
+
+const GEN_STAGE = { look: "gLook", picture: "gPicture", queued: "gQueued", mesh: "gMesh", rig: "gRig", store: "gStore" };
+function MakeDancer({ t }) {
+  const stage = useStore($genLoading), pct = useStore($genPct), error = useStore($genError);
+  const [prompt, setPrompt] = useState("");
+  const file = useRef();
+  const go = (input) => { haptic.tick(); maker().generateCharacter(input); };
+  const words = () => { const p = prompt.trim(); if (p && !stage) go({ prompt: p, name: nameFrom(p), kind: "human" }); };
+  const photo = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f || stage) return;
+    try { const { toDataURL } = await import("/_rt/intake.js"); const url = URL.createObjectURL(f); const shot = await toDataURL(url, 1024); URL.revokeObjectURL(url); go({ photo: shot.data, name: "", kind: "human" }); }
+    catch { $genError.set("eFailed"); }
+  };
+  return html`<div data-make-dancer class="flex flex-col gap-2 pt-2">
+    <span class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-muted">${T(t, "gMake")}</span>
+    ${stage
+      ? html`<div data-gen-stage=${stage} class="flex items-center gap-3 min-h-[var(--takt-tap)]">
+          <progress class="progress flex-1" value=${stage === "picture" || stage === "mesh" || stage === "rig" ? pct : null} max="100"></progress>
+          <span class="text-sm text-muted shrink-0">${T(t, GEN_STAGE[stage] || "gQueued")}</span>
+          <button type="button" data-gen-cancel onClick=${() => maker().cancelGenerate()} class=${`btn btn-ghost ${BIG}`}>${T(t, "gCancel")}</button>
+        </div>`
+      : html`<div class="flex flex-wrap gap-2">
+          <textarea data-gen-prompt rows="1" maxlength="300" value=${prompt} onInput=${(e) => setPrompt(e.currentTarget.value)}
+            placeholder=${T(t, "gWords")} aria-label=${T(t, "gWords")} class="textarea textarea-bordered bg-base-100 flex-1 min-w-48 min-h-[var(--takt-tap)] text-base leading-snug"></textarea>
+          <button type="button" data-gen-go disabled=${!prompt.trim()} onClick=${words} class=${`btn btn-primary ${BIG}`}>
+            <iconify-icon icon="lucide:sparkles" class="text-xl"></iconify-icon>${T(t, "gGo")}</button>
+          <button type="button" data-gen-photo onClick=${() => file.current?.click()} class=${`btn ${BIG}`}>
+            <iconify-icon icon="lucide:camera" class="text-xl"></iconify-icon>${T(t, "gPhoto")}</button>
+          <input ref=${file} type="file" accept="image/*" class="hidden" tabindex="-1" aria-hidden="true" onChange=${photo} />
+        </div>`}
+    ${error ? html`<p data-gen-error role="alert" class="text-sm text-error">${T(t, error)}</p>` : null}
   </div>`;
 }
 
