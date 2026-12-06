@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade, VISUALS, EVERY, RULES, clampRules, poolOf, setRules, visualIndex, DASH, DIVS, MAX_IMG, MIN_SIDE, clampDash, shownLayers, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers } from "../takt.js";
+import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade, VISUALS, EVERY, RULES, clampRules, poolOf, setRules, visualIndex, DASH, DIVS, MAX_IMG, MIN_SIDE, clampDash, shownLayers, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers, ringAngle, hueSpan, setHueSpan, dragHueEnd, rotateHue, tintGains, tintOf, toUnit, fromUnit, PALETTES, applyPalette, paletteOf } from "../takt.js";
 
 Deno.test("takt: ten stations, each with a credit and an https stream; an unknown id falls back to the first", () => {
   assertEquals(STATIONS.length, 10);
@@ -236,4 +236,46 @@ Deno.test("dash: packed layers decode back — kind, family, rect, opacity, beat
   assert(Math.abs(r16(30) * 10 - 2) < 1e-3);
   assertEquals(packLayers(out, DASH, { x: 0, y: 0, w: 1, h: 1 }), 1);
   assertEquals(out[1], 255);
+});
+
+Deno.test("takt colour: the hue ring keeps its window when rotated, drags one end, and wraps through red", () => {
+  assertEquals(Math.round(ringAngle(0, -1)), 0);
+  assertEquals(Math.round(ringAngle(1, 0)), 90);
+  const g = setHueSpan(GRADE, 70, 40);
+  assertEquals([g.hueFrom, g.hueTo], [70, 110]);
+  const r = rotateHue(g, 300);
+  assertEquals([r.hueFrom, r.hueTo], [10, 50]);
+  assertEquals(Math.round(hueSpan(rotateHue(g, 290)).width), 40);
+  const d = dragHueEnd(g, "to", 200);
+  assertEquals([d.hueFrom, d.hueTo], [70, 200]);
+  const f = dragHueEnd(g, "from", 340);
+  assertEquals([f.hueFrom, f.hueTo, Math.round(hueSpan(f).width)], [340, 110, 130]);
+  assertEquals([setHueSpan(g, 50, 360).hueFrom, setHueSpan(g, 50, 360).hueTo], [0, 360]);
+  assertEquals(rotateHue(GRADE, 90).hueTo, 360);
+});
+
+Deno.test("takt colour: the tint puck round-trips through the three gains and rests at 1,1,1", () => {
+  assertEquals(tintGains(0, 0), { r: 1, g: 1, b: 1 });
+  const red = tintGains(0, 1);
+  assert(red.r > 1.5 && red.g < 1 && red.b < 1);
+  const t = tintOf(tintGains(200, 0.7));
+  assert(Math.abs(t.angle - 200) < 1e-6 && Math.abs(t.amount - 0.7) < 1e-6);
+  assertEquals(tintOf(GRADE).amount, 0);
+});
+
+Deno.test("takt colour: faders map linear and logarithmic ranges with 1 at the expected spot", () => {
+  assertEquals(fromUnit(0.5, GRADE_RANGE.contrast), 1);
+  assertEquals(toUnit(1, GRADE_RANGE.bright), 0.5);
+  const t = toUnit(1, GRADE_RANGE.gamma, true);
+  assert(Math.abs(fromUnit(t, GRADE_RANGE.gamma, true) - 1) < 1e-9);
+  assertEquals(fromUnit(2, GRADE_RANGE.sat), 2);
+});
+
+Deno.test("takt colour: a palette sets the window and saturation, and is recognised back", () => {
+  assertEquals(PALETTES.length, 6);
+  const g = applyPalette({ ...GRADE, contrast: 1.4 }, PALETTES[0]);
+  assertEquals([g.hueFrom, g.hueTo, g.sat, g.contrast], [70, 110, 1.2, 1.4]);
+  assertEquals(paletteOf(g), "acid");
+  assertEquals(paletteOf(GRADE), "full");
+  assertEquals(paletteOf({ ...GRADE, sat: 0.5 }), "");
 });

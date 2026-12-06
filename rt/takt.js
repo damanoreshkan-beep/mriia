@@ -195,6 +195,58 @@ export function packGrade(points, g) {
   return points;
 }
 
+const wrap360 = (d) => ((d % 360) + 360) % 360;
+export const ringAngle = (dx, dy) => wrap360(Math.atan2(dx, -dy) * 180 / Math.PI);
+
+export function hueSpan(g) {
+  const c = clampGrade(g);
+  return { from: wrap360(c.hueFrom), width: hueWidth(c.hueFrom, c.hueTo) * 360 };
+}
+
+export function setHueSpan(g, from, width) {
+  const w = clamp(width, 0, 360);
+  if (w >= 359.5) return clampGrade({ ...g, hueFrom: 0, hueTo: 360 });
+  const f = Math.round(wrap360(from));
+  return clampGrade({ ...g, hueFrom: f, hueTo: Math.round(wrap360(f + w)) });
+}
+
+export function dragHueEnd(g, end, angle) {
+  const { from, width } = hueSpan(g), to = from + width;
+  return end === "from" ? setHueSpan(g, angle, wrap360(to - angle)) : setHueSpan(g, from, wrap360(angle - from));
+}
+
+export const rotateHue = (g, delta) => { const { from, width } = hueSpan(g); return width >= 359.5 ? clampGrade(g) : setHueSpan(g, from + delta, width); };
+
+const PHASE = [0, 120, 240];
+export const TINT_K = 0.6;
+
+export function tintGains(angle, amount) {
+  const a = clamp(amount, 0, 1);
+  const [r, g, b] = PHASE.map((p) => clamp(1 + TINT_K * a * Math.cos((angle - p) * Math.PI / 180), 0, 2));
+  return { r, g, b };
+}
+
+export function tintOf({ r = 1, g = 1, b = 1 } = {}) {
+  let x = 0, y = 0;
+  [r, g, b].forEach((v, i) => { const p = PHASE[i] * Math.PI / 180; x += (v - 1) * Math.cos(p); y += (v - 1) * Math.sin(p); });
+  x *= 2 / (3 * TINT_K); y *= 2 / (3 * TINT_K);
+  return { angle: wrap360(Math.atan2(y, x) * 180 / Math.PI), amount: clamp(Math.hypot(x, y), 0, 1) };
+}
+
+export const toUnit = (v, [lo, hi], log = false) => clamp(log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo), 0, 1);
+export const fromUnit = (t, [lo, hi], log = false) => { const u = clamp(t, 0, 1); return log ? lo * Math.pow(hi / lo, u) : lo + u * (hi - lo); };
+
+export const PALETTES = [
+  { id: "acid", key: "pAcid", hueFrom: 70, hueTo: 110, sat: 1.2 },
+  { id: "ice", key: "pIce", hueFrom: 170, hueTo: 230, sat: 1 },
+  { id: "hell", key: "pHell", hueFrom: 345, hueTo: 40, sat: 1.2 },
+  { id: "neon", key: "pNeon", hueFrom: 180, hueTo: 300, sat: 1.3 },
+  { id: "dusk", key: "pDusk", hueFrom: 280, hueTo: 40, sat: 1 },
+  { id: "full", key: "pFull", hueFrom: 0, hueTo: 360, sat: 1 },
+];
+export const applyPalette = (g, p) => clampGrade({ ...g, hueFrom: p.hueFrom, hueTo: p.hueTo, sat: p.sat });
+export const paletteOf = (g) => { const c = clampGrade(g); return PALETTES.find((p) => p.hueFrom === c.hueFrom && p.hueTo === c.hueTo && p.sat === c.sat)?.id || ""; };
+
 export const MAX_VIS = 4, MAX_IMG = 3;
 export const DIVS = [0.5, 1, 2, 4];
 export const MIN_SIDE = 0.12;

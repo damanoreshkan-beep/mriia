@@ -94,11 +94,16 @@ export default [
     },
   },
   {
-    name: "дашборд, кольори: дев'ять повзунків, скидання вимкнене на нейтралі", run: async (h) => {
+    name: "дашборд, кольори: кільце, пад, два фейдери, колесо тону, палітра вмикає скидання", run: async (h) => {
       await h.click('[data-tab="dash"]');
       await h.click('[data-dsec="colors"]');
-      h.expect(await h.until('document.querySelectorAll("[data-grade] input[type=range]").length === 9'), "не дев'ять повзунків");
+      h.expect(await h.until('!!document.querySelector("[data-hue-ring]") && !!document.querySelector("[data-light-pad]") && !!document.querySelector("[data-tint-wheel]") && document.querySelectorAll("[data-fader]").length === 2'), "немає контролів кольору");
+      h.expect(await h.until('document.querySelectorAll("[data-palette]").length === 6'), "не шість палітр");
       h.expect((await h.prop("[data-grade-reset]", "disabled")) === true, "скидання активне на нейтралі");
+      await h.click('[data-palette="acid"]');
+      h.expect(await h.until('document.querySelector("[data-palette=acid]")?.getAttribute("aria-pressed") === "true" && !document.querySelector("[data-grade-reset]").disabled'), "палітра не стала");
+      await h.click("[data-grade-reset]");
+      h.expect(await h.until('document.querySelector("[data-grade-reset]").disabled'), "скидання не повернуло нейтраль");
       await h.click('[data-dsec="layers"]');
       await h.click('[data-tab="air"]');
     },

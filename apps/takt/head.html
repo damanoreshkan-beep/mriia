@@ -17,6 +17,10 @@
     .takt-lrect{position:absolute;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);pointer-events:none}
     .takt-lrect.is-sel{box-shadow:inset 0 0 0 2px var(--app-accent),inset 0 0 0 3px rgba(0,0,0,.5)}
     .takt-ltag{position:absolute;top:.4rem;left:.4rem;padding:.15rem .55rem;border-radius:999px;font-size:.75rem;font-weight:600;color:#fff;background:rgba(0,0,0,.6)}
-    .takt-handle{position:absolute;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--app-accent);box-shadow:0 0 0 2px rgba(0,0,0,.55);pointer-events:auto;touch-action:none}
-    .takt-tl{left:-.8rem;top:-.8rem}.takt-tr{right:-.8rem;top:-.8rem}.takt-bl{left:-.8rem;bottom:-.8rem}.takt-br{right:-.8rem;bottom:-.8rem}
+    .takt-handle{position:absolute;width:2.5rem;height:2.5rem;border-radius:50%;background:var(--app-accent);box-shadow:0 0 0 2px rgba(0,0,0,.55);pointer-events:auto;touch-action:none}
+    .takt-tl{left:-1.25rem;top:-1.25rem}.takt-tr{right:-1.25rem;top:-1.25rem}.takt-bl{left:-1.25rem;bottom:-1.25rem}.takt-br{right:-1.25rem;bottom:-1.25rem}
+    .takt-big{--takt-tap:3.5rem}
+    @media(min-width:64rem) and (orientation:landscape){.takt-big{--takt-tap:4rem}}
+    .takt-big [role=group]>button{min-height:var(--takt-tap);font-size:1rem;padding-inline:1rem}
+    .takt-big .range{--range-thumb-size:calc(var(--takt-tap) * .6);height:calc(var(--takt-tap) * .6)}
     .takt-bar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 1rem);transform:translateX(-50%);display:flex;align-items:center;gap:.25rem;padding:.35rem .5rem;border-radius:999px;color:var(--color-base-content);background:color-mix(in oklch,var(--color-base-100) 78%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.35)}</style>
