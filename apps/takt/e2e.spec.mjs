@@ -120,13 +120,13 @@ export default [
       await h.click('[data-dlook="shadow"]');
       h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).look === "shadow"'), "вигляд не став тінями");
       h.expect(await h.until('document.querySelectorAll("[data-move-list] [data-move]").length >= 36'), "немає 36 танців");
-      h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).moves.length === 9'), "старт не з топ-9");
+      h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).moves.length === 14'), "старт не з топу");
       await h.click('[data-move="108850901"]');
-      h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).moves.length === 8 && document.querySelector("[data-move=\\"108850901\\"]").getAttribute("aria-pressed") === "false"'), "танець не вимкнувся");
+      h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).moves.length === 13 && document.querySelector("[data-move=\\"108850901\\"]").getAttribute("aria-pressed") === "false"'), "танець не вимкнувся");
       await h.click('[data-move="121410901"]');
       h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).moves.includes("121410901")'), "танець не ввімкнувся");
       await h.click("[data-stars]");
-      h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).moves.length === 9 && document.querySelector("[data-stars]").getAttribute("aria-pressed") === "true"'), "топ не повернувся");
+      h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).moves.length === 14 && document.querySelector("[data-stars]").getAttribute("aria-pressed") === "true"'), "топ не повернувся");
       await h.click('[data-lremove="dance"]');
       h.expect(await h.until('!document.querySelector("[data-layer=dance]") && JSON.parse(localStorage.getItem("takt:dash")).dancers.length === 0'), "танцюристи не прибрались");
       await h.click('[data-tab="air"]');

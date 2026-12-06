@@ -8,16 +8,16 @@
  * @module
  */
 
-import { DEFAULT_MOVES, isMoveId } from "./moves.js";
+import { DEFAULT_MOVES, isServedMove } from "./moves.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const frac = (x) => x - Math.floor(x);
 
 /** The most moves a board chooses from. */
-export const MAX_MOVES = 3000;
-/** The chosen moves: move ids only, once each, at most MAX_MOVES; nothing chosen is the starred set. Pure. */
+export const MAX_MOVES = 400;
+/** The chosen moves: moves with a clip only, once each, at most MAX_MOVES; nothing chosen is the starred set. Pure. */
 export function clampMoves(raw) {
-  const ids = [...new Set((Array.isArray(raw) ? raw : []).filter((id) => typeof id === "string" && isMoveId(id)))].slice(0, MAX_MOVES);
+  const ids = [...new Set((Array.isArray(raw) ? raw : []).filter((id) => typeof id === "string" && isServedMove(id)))].slice(0, MAX_MOVES);
   return ids.length ? ids : DEFAULT_MOVES.slice();
 }
 const num = (v, lo, hi, d) => { const n = Number(v); return v !== null && v !== "" && v !== undefined && Number.isFinite(n) ? clamp(n, lo, hi) : d; };

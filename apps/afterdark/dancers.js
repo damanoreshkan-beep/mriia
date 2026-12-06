@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { CHARACTERS, glbUrl } from "./characters.js";
-import { DEFAULT_MOVES, moveUrl, tiersFor } from "/_rt/moves.js";
+import { DEFAULT_MOVES, moveUrl, tiersFor } from "./dances.js";
 
 const DRACO_PATH = "https://www.gstatic.com/draco/versioned/decoders/1.5.7/";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

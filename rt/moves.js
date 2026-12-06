@@ -46,32 +46,40 @@ export const DEFAULT_MOVES = MOVES.filter((m) => m.star).map((m) => m.id);
 export const moveById = (id) => MOVES.find((m) => m.id === id) || null;
 /** Where the library's clips are served on the farm. */
 export const LIB_URL = "/geo/mx";
+/** The library moves whose clip the farm serves (`/geo/mx/move/<id>.glb` answered 200, 2026-12-06); the rest of the catalogue has no clip. */
+export const LIB_SERVED = new Set(["121890901", "121740901", "121940901", "122110901", "122020901", "122670901"]);
 const BUNDLED = new Set(MOVE_IDS);
 /** True for anything shaped like a move id. Pure. */
 export const isMoveId = (id) => /^\d{6,}$/.test(String(id));
-/** The GLB of a move: a curated one ships with afterdark, a library one comes from LIB_URL; null for a non-id. */
-export const moveUrl = (id) => (BUNDLED.has(id) ? `/afterdark/assets/move-${id}.glb` : (isMoveId(id) ? `${LIB_URL}/move/${id}.glb` : null));
-let catalog = null, catalogP = null;
-const libTier = new Map();
-/** The library catalogue (`/afterdark/moves.json`) without the curated moves, fetched once: `[{ id, name, title, dance, tier }]`. */
-export function loadCatalog() {
-  if (!catalogP) catalogP = fetch("/afterdark/moves.json").then((r) => r.json()).then((list) => {
-    catalog = list.filter((m) => !BUNDLED.has(m.id));
-    for (const m of catalog) libTier.set(m.id, m.tier);
-    return catalog;
-  }).catch(() => { catalogP = null; return []; });
-  return catalogP;
-}
-/** The catalogue once loaded, else null. */
-export const getCatalog = () => catalog;
-/** A library move's energy tier (light / groove / drive), groove until the catalogue says. */
-export const libTierOf = (id) => libTier.get(id) || "groove";
+/** True for a move that has a clip: a curated one or a served library one. Pure. */
+export const isServedMove = (id) => BUNDLED.has(id) || LIB_SERVED.has(id);
 
-/** The chosen moves split by energy tier; an empty tier borrows the whole set. Pure over the loaded catalogue. */
-export function tiersFor(ids) {
-  const on = ids.map((id) => moveById(id) || { id, tier: libTierOf(id) });
-  const pick = (t) => on.filter((m) => m.tier === t).map((m) => m.id);
-  const all = on.map((m) => m.id);
-  const light = pick("light"), groove = pick("groove"), drive = pick("drive");
-  return { calm: ["idle"], light: light.length ? light : all, groove: groove.length ? groove : all, drive: drive.length ? drive : all };
+/**
+ * The move library as seen from `base`, the folder that holds afterdark's `assets/move-<id>.glb` and `moves.json`
+ * (afterdark passes its own folder, so it works wherever it is served; takt passes `/afterdark/`).
+ */
+export function createMoves(base) {
+  const root = String(base).endsWith("/") ? String(base) : `${base}/`;
+  const at = (p) => root + p;
+  let catalog = null, catalogP = null;
+  const libTier = new Map();
+  const moveUrl = (id) => (BUNDLED.has(id) ? at(`assets/move-${id}.glb`) : LIB_SERVED.has(id) ? `${LIB_URL}/move/${id}.glb` : null);
+  function loadCatalog() {
+    if (!catalogP) catalogP = fetch(at("moves.json")).then((r) => r.json()).then((list) => {
+      catalog = list.filter((m) => LIB_SERVED.has(m.id));
+      for (const m of catalog) libTier.set(m.id, m.tier);
+      return catalog;
+    }).catch(() => { catalogP = null; return []; });
+    return catalogP;
+  }
+  const getCatalog = () => catalog;
+  const libTierOf = (id) => libTier.get(id) || "groove";
+  function tiersFor(ids) {
+    const on = ids.map((id) => moveById(id) || { id, tier: libTierOf(id) });
+    const pick = (t) => on.filter((m) => m.tier === t).map((m) => m.id);
+    const all = on.map((m) => m.id);
+    const light = pick("light"), groove = pick("groove"), drive = pick("drive");
+    return { calm: ["idle"], light: light.length ? light : all, groove: groove.length ? groove : all, drive: drive.length ? drive : all };
+  }
+  return { moveUrl, loadCatalog, getCatalog, libTierOf, tiersFor };
 }

@@ -20,7 +20,7 @@ import {
   DASH, DIVS, MAX_VIS, MAX_IMG, clampDash, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers, shownLayers,
 } from "/_rt/takt.js";
 import { DANCE_CAST, DANCE_LOOKS, MAX_DANCERS, addDancer, setDancer, removeDancer, turnToward, avatarUrl, castUrl, isCast } from "/_rt/dance.js";
-import { MOVES, DEFAULT_MOVES, loadCatalog, getCatalog } from "/_rt/moves.js";
+import { MOVES, DEFAULT_MOVES, createMoves } from "/_rt/moves.js";
 import { makeGenerator, fetchMyChars, nameFrom } from "/_rt/genchar.js";
 import { adminPanel, session } from "/_rt/auth.js";
 import { logBands } from "/_rt/shyp.js";
@@ -740,6 +740,7 @@ function LayerRow({ t, l, d, open, top, bottom }) {
   </li>`;
 }
 
+const { loadCatalog, getCatalog } = createMoves("/afterdark/");
 const TIER_TINT = { light: "#8B5CF6", groove: "#39FF6A", drive: "#FF3EB5" };
 const SHOW_MAX = 400;
 const lower = (s) => String(s || "").toLowerCase();

@@ -127,12 +127,12 @@ double tap on any control returns it to neutral. The mapping is `rt/takt.js` (`r
 Up to 100 dancers stand on the board, each a layer with a place, a size and a turn, drawn as cut white paper on the
 field (or as shadows), dancing on takt's beat.
 
-The dances are afterdark's, shared through `rt/moves.js`: the 36 curated moves, the library catalogue
-(`/afterdark/moves.json`, 136 marked as dances, the rest behind «Інші рухи») with search, Top and All dances. The board
-keeps the chosen set (`moves`, starred nine by default); each phrase every character takes the next move from it,
-loads it and the following phrase's move ahead, and keeps its current move until the new clip is in. A clip the farm
-does not serve is dropped from the set at once. Measured 2026-12-06: `/geo/mx/move` on the VPS holds 102 clips, and of
-the catalogue's 136 library dances it serves 5 — the rest were never fetched.
+The dances are afterdark's, shared through `rt/moves.js`: the 36 curated moves plus the library moves the farm serves
+(`LIB_SERVED`), with search, Top and All dances. `createMoves(base)` resolves clips and `moves.json` against the folder
+that holds them, so afterdark finds its own files wherever it is served. The board keeps the chosen set (`moves`,
+the starred fourteen by default); each phrase every character takes the next move from it, loads it and the following
+phrase's move ahead, and keeps its current move until the new clip is in. Measured 2026-12-06: of the catalogue's
+136 library dances `/geo/mx/move` serves 5 (plus one non-dance move); only those are listed.
 
 - **Motion** — the afterdark engine: rigged GLB characters (the 11 bundled ones and the `/geo/mx` library) and
   Mixamo moves, each clip retimed `timeScale = bpm / clipBpm` and phase-locked to `beatPhase`; the move changes on a

@@ -12,7 +12,9 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { castUrl, clipBeats, clipTime, phraseMove, danceBeat, packDancers, MAX_DANCERS, DANCER_FLOATS, TILE_ASPECT, PHRASE_BEATS } from "./dance.js";
-import { DEFAULT_MOVES, moveUrl } from "./moves.js";
+import { DEFAULT_MOVES, createMoves } from "./moves.js";
+
+const { moveUrl } = createMoves("/afterdark/");
 
 const DRACO_PATH = "https://www.gstatic.com/draco/versioned/decoders/1.5.7/";
 const TILE_H = 256, TILE_W = TILE_H * TILE_ASPECT, COLS = 8, ROWS = 2, TILES = COLS * ROWS;

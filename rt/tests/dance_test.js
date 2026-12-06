@@ -3,7 +3,9 @@ import {
   MAX_DANCERS, PHRASE_BEATS, DANCE_CAST, DANCER_FLOATS, MIN_DANCER, clipBeats, clipTime, phraseMove, clampDancer,
   clampDancers, addDancer, setDancer, removeDancer, castOf, formation, turnToward, packDancers, castUrl, danceBeat, clampMoves, MAX_MOVES,
 } from "../dance.js";
-import { DEFAULT_MOVES as DANCE_MOVES, MOVES, moveUrl } from "../moves.js";
+import { DEFAULT_MOVES as DANCE_MOVES, MOVES, createMoves } from "../moves.js";
+
+const { moveUrl } = createMoves("/afterdark/");
 
 Deno.test("dance: a clip's beats come from its length at 125 bpm, at least one", () => {
   assertEquals(clipBeats(3.84), 8);
@@ -87,16 +89,19 @@ Deno.test("dance: above 150 bpm the dancers count half time, below they keep the
   assertEquals(danceBeat(-1, 0, 160), { index: -1, phase: 0.5 });
 });
 
-Deno.test("dance: bodies and curated moves come from afterdark's assets, library moves from the farm's library", () => {
+Deno.test("dance: bodies and curated moves come from afterdark's assets, served library moves from the farm's library", () => {
   assertEquals(castUrl("eve"), "/afterdark/assets/eve.glb");
   assertEquals(moveUrl(MOVES[0].id), `/afterdark/assets/move-${MOVES[0].id}.glb`);
-  assertEquals(moveUrl("109280901"), "/geo/mx/move/109280901.glb");
+  assertEquals(createMoves("https://x.test/a").moveUrl(MOVES[0].id), `https://x.test/a/assets/move-${MOVES[0].id}.glb`);
+  assertEquals(moveUrl("122110901"), "/geo/mx/move/122110901.glb");
+  assertEquals(moveUrl("109280901"), null);
   assertEquals(moveUrl("../x"), null);
 });
 
-Deno.test("dance: the chosen moves keep only move ids, once each, at most MAX_MOVES; none chosen is the starred set", () => {
-  assertEquals(clampMoves(["108850901", "108850901", "nope", 7, "109280901"]), ["108850901", "109280901"]);
+Deno.test("dance: the chosen moves keep only moves with a clip, once each; none chosen is the starred set", () => {
+  assertEquals(clampMoves(["108850901", "108850901", "nope", 7, "109280901", "122110901"]), ["108850901", "122110901"]);
+  assertEquals(clampMoves(["109280901"]), DANCE_MOVES);
   assertEquals(clampMoves([]), DANCE_MOVES);
   assertEquals(clampMoves("x"), DANCE_MOVES);
-  assertEquals(clampMoves(Array.from({ length: 5000 }, (_, i) => String(100000000 + i))).length, MAX_MOVES);
+  assert(clampMoves([...MOVES.map((m) => m.id), "122110901"]).length <= MAX_MOVES);
 });
