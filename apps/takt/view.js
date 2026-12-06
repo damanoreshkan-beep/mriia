@@ -405,7 +405,7 @@ export function taktStations({ t }) {
 const grade = (patch) => $grade.set(clampGrade({ ...$grade.get(), ...patch }));
 const HUES = [0, 60, 120, 180, 240, 300, 360].map((h) => `hsl(${h} 100% 55%)`);
 const SPECTRUM = `conic-gradient(${HUES.join(",")})`, SPECTRUM_LINE = `linear-gradient(90deg,${HUES.join(",")})`;
-const CTL_WIDE = "size-[min(32vh,21vw)] min-w-40 min-h-40", CTL_PHONE = "size-[min(11.5rem,46vw)]";
+const CTL_WIDE = "size-[min(32vh,21vw)] min-w-40 min-h-40", CTL_PHONE = "size-[min(10rem,40vw)]";
 const PUCK = "absolute rounded-full bg-base-content shadow-[0_0_0_4px_var(--color-base-100)] pointer-events-none";
 
 function useDrag(onDown, onMove, onReset) {
@@ -496,7 +496,7 @@ function TintWheel({ t, g, ctl }) {
   const r = (tint.angle - 90) * Math.PI / 180, d = tint.amount * 50;
   return html`<div class="flex flex-col items-center gap-2">
     <div data-tint-wheel role="slider" tabindex="0" aria-label=${T(t, "cTone")} aria-valuetext=${`${Math.round(tint.angle)}°, ${Math.round(tint.amount * 100)}%`} ...${drag}
-      class=${`${ctl} relative rounded-full touch-none select-none`} style=${`background:radial-gradient(circle,var(--color-base-content) 0,transparent 70%),${SPECTRUM}`}>
+      class=${`${ctl} relative rounded-full touch-none select-none`} style=${`background:radial-gradient(circle,#fff 0,transparent 70%),${SPECTRUM}`}>
       <span class="absolute inset-x-0 top-1/2 border-t border-base-100/40 pointer-events-none"></span>
       <span class="absolute inset-y-0 left-1/2 border-l border-base-100/40 pointer-events-none"></span>
       <span class="absolute size-[15%] -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none shadow-[0_0_0_4px_var(--color-base-100),inset_0_0_0_4px_var(--color-base-100)]" style=${`left:${50 + d * Math.cos(r)}%;top:${50 + d * Math.sin(r)}%`}></span>
@@ -516,22 +516,27 @@ function Colors({ t, wide }) {
   const pal = paletteOf(g), span = hueSpan(g), ctl = wide ? CTL_WIDE : CTL_PHONE;
   const hsl = (h) => `hsl(${h} 100% 55%)`;
   const swatch = (p) => p.id === "full" ? SPECTRUM_LINE : `linear-gradient(90deg,${hsl(p.hueFrom)},${hsl(p.hueFrom + hueWidth(p.hueFrom, p.hueTo) * 360)})`;
-  return html`<div data-colors class="flex flex-col gap-[var(--ms-gap)] min-h-0">
-    <div class=${`flex flex-wrap items-start gap-[calc(var(--ms-gap)*2)] ${wide ? "justify-between" : "justify-center"}`}>
-      <${HueRing} t=${t} g=${g} ctl=${ctl} />
-      <div class="flex items-start gap-3">
-        <${LightPad} t=${t} g=${g} ctl=${ctl} />
-        <${Fader} t=${t} ctl=${ctl} id="sat" label="cSat" value=${g.sat} range=${GRADE_RANGE.sat} track=${`linear-gradient(to top,rgba(128,128,128,.5),${hsl(span.from + span.width / 2)})`} onSet=${(v) => grade({ sat: v })} rest=${1} />
-        <${Fader} t=${t} ctl=${ctl} id="gamma" label="cShadows" value=${g.gamma} range=${GRADE_RANGE.gamma} log track="linear-gradient(to top,#000,rgba(160,160,160,.6))" onSet=${(v) => grade({ gamma: v })} rest=${1} />
-      </div>
-      <${TintWheel} t=${t} g=${g} ctl=${ctl} />
-    </div>
-    <div role="group" aria-label=${T(t, "cPalettes")} class=${wide ? "grid grid-cols-6 gap-2" : RAIL}>
-      ${PALETTES.map((p) => html`<button key=${p.id} type="button" data-palette=${p.id} aria-pressed=${String(pal === p.id)} onClick=${() => { haptic.tick(); $grade.set(applyPalette($grade.get(), p)); }}
-        class=${`ms-press h-[var(--takt-tap)] ${wide ? "" : "w-32 shrink-0"} rounded-2xl px-3 font-bold text-black/85 ${pal === p.id ? "outline outline-3 outline-base-content" : ""}`} style=${`background:${swatch(p)}`}>${T(t, p.key)}</button>`)}
-    </div>
-    ${wide ? null : html`<${ResetGrade} t=${t} className="self-start" />`}
+  const ring = html`<${HueRing} t=${t} g=${g} ctl=${ctl} />`, tone = html`<${TintWheel} t=${t} g=${g} ctl=${ctl} />`;
+  const light = html`<div class="flex items-start gap-3">
+    <${LightPad} t=${t} g=${g} ctl=${ctl} />
+    <${Fader} t=${t} ctl=${ctl} id="sat" label="cSat" value=${g.sat} range=${GRADE_RANGE.sat} track=${`linear-gradient(to top,rgba(128,128,128,.5),${hsl(span.from + span.width / 2)})`} onSet=${(v) => grade({ sat: v })} rest=${1} />
+    <${Fader} t=${t} ctl=${ctl} id="gamma" label="cShadows" value=${g.gamma} range=${GRADE_RANGE.gamma} log track="linear-gradient(to top,#000,rgba(160,160,160,.6))" onSet=${(v) => grade({ gamma: v })} rest=${1} />
   </div>`;
+  const palettes = html`<div role="group" aria-label=${T(t, "cPalettes")} class=${wide ? "grid grid-cols-6 gap-2" : RAIL}>
+    ${PALETTES.map((p) => html`<button key=${p.id} type="button" data-palette=${p.id} aria-pressed=${String(pal === p.id)} onClick=${() => { haptic.tick(); $grade.set(applyPalette($grade.get(), p)); }}
+      class=${`ms-press h-[var(--takt-tap)] ${wide ? "" : "w-32 shrink-0"} rounded-2xl px-3 font-bold text-black/85 ${pal === p.id ? "outline outline-3 outline-base-content" : ""}`} style=${`background:${swatch(p)}`}>${T(t, p.key)}</button>`)}
+  </div>`;
+  return wide
+    ? html`<div data-colors class="flex flex-col gap-[var(--ms-gap)] min-h-0">
+        <div class="flex flex-wrap items-start justify-between gap-[calc(var(--ms-gap)*2)]">${ring}${light}${tone}</div>
+        ${palettes}
+      </div>`
+    : html`<div data-colors class="flex flex-col gap-[var(--ms-gap)] min-h-0">
+        ${palettes}
+        <div class="flex items-start justify-center gap-[calc(var(--ms-gap)*2)]">${ring}${tone}</div>
+        <div class="flex justify-center">${light}</div>
+        <${ResetGrade} t=${t} className="self-start" />
+      </div>`;
 }
 
 const VISUAL_ICON = {
