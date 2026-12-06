@@ -8,13 +8,14 @@ import { T } from "/_rt/i18n.js";
 import { haptic, wakeLock } from "/_rt/sensors.js";
 import { holdAudio } from "/_rt/mediasession.js";
 import { gate } from "/_rt/gate.js";
+import { VPS_PROXY } from "/_rt/feed.js";
 import { Panel, Segmented, Slider, Transport } from "/_rt/ui.js";
 import { GlStage } from "/_rt/glstage.js";
 import { retryDelay, progressCheck } from "/_rt/tide.js";
 import { bassEnergy, stepPulse, idleGroove } from "/_rt/afterdark.js";
 import { spectralFlux, stepBeat } from "/_rt/afterbeat.js";
 import {
-  createScore, stepScore, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, packGrade, VISUALS, EVERY, setRules, visualIndex,
+  createScore, stepScore, clampStations, stationIn, GATE_STATIONS, GRADE, GRADE_RANGE, clampGrade, packGrade, VISUALS, EVERY, setRules, visualIndex,
   hueWidth, ringAngle, hueSpan, setHueSpan, dragHueEnd, rotateHue, tintGains, tintOf, toUnit, fromUnit, PALETTES, applyPalette, paletteOf,
   DASH, DIVS, MAX_VIS, MAX_IMG, clampDash, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers, shownLayers,
 } from "/_rt/takt.js";
@@ -37,7 +38,16 @@ const $playing = atom(false);
 const $state = atom("idle");
 const $bpm = atom(0);
 const $hidden = atom(false);
-const $station = persistentAtom("takt:station", STATIONS[0].id);
+const $station = persistentAtom("takt:station", "techno");
+const $stations = persistentAtom("takt:stations", gate ? GATE_STATIONS : [], { encode: JSON.stringify, decode: (s) => { try { return clampStations(JSON.parse(s)); } catch { return []; } } });
+if (gate) $stations.set(GATE_STATIONS);
+else if (typeof fetch !== "undefined") {
+  fetch(`${VPS_PROXY}/stations?app=takt`).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    const list = clampStations(j?.stations);
+    if (list.length) $stations.set(list);
+  }).catch(() => {});
+}
+const curStation = () => stationIn($stations.get(), $station.get());
 const $grade = persistentAtom("takt:grade", { ...GRADE }, { encode: JSON.stringify, decode: decodeGrade });
 const $rec = atom({ state: "", left: CLIP_MAX });
 const CLIP_DEFAULT = { size: "2160", fps: 120 };
@@ -149,8 +159,8 @@ function attach(a) {
 }
 
 function hold() {
-  const st = stationById($station.get());
-  if (!np) np = holdAudio({ title: "Takt", artist: st.credit, onPlay: () => { if (!$playing.get()) start(); }, onPause: () => stop(), resumeCtx: () => ctx?.resume() });
+  const st = curStation();
+  if (!np) np = holdAudio({ title: "Takt", artist: st?.credit || "Takt", onPlay: () => { if (!$playing.get()) start(); }, onPause: () => stop(), resumeCtx: () => ctx?.resume() });
   np.setPlaying("Takt");
 }
 
@@ -158,6 +168,12 @@ function play({ reconnect = false } = {}) {
   if (gate || typeof Audio === "undefined") { $playing.set(true); $state.set("live"); hold(); return; }
   if (!reconnect) attempt = 0;
   clearTimeout(retryTimer); clearTimeout(connectTimer);
+  const st = curStation();
+  if (!st) {
+    $playing.set(true); $state.set("connecting");
+    const off = $stations.listen((l) => { if (!l.length) return; off(); if ($playing.get() && !el) play({}); });
+    return;
+  }
   const old = el;
   if (old) { try { old.pause(); old.removeAttribute("src"); old.load(); } catch { } }
   const a = document.createElement("audio");
@@ -173,7 +189,7 @@ function play({ reconnect = false } = {}) {
   a.onerror = () => { if (el === a) lost(a); };
   connectTimer = setTimeout(() => { if (el === a && !hadAudio) lost(a); }, 12000);
   attach(a);
-  a.src = stationById($station.get()).url;
+  a.src = st.url;
   const p = a.play();
   if (p && p.catch) p.catch((err) => { if (el !== a) return; if (err && err.name === "NotAllowedError") { stop(); return; } lost(a); });
   $playing.set(true);
@@ -422,16 +438,17 @@ export function takt({ S, t, toast }) {
 }
 
 export function taktStations({ t }) {
-  const cur = useStore($station);
+  const list = useStore($stations);
+  const cur = stationIn(list, useStore($station))?.id;
   const playing = useStore($playing);
   return html`<div class="h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
     <div role="radiogroup" aria-label=${T(t, "tabStations")} class="grid grid-cols-2 gap-[var(--ms-gap)]">
-      ${STATIONS.map((s) => {
+      ${list.map((s) => {
         const on = s.id === cur;
         return html`<button key=${s.id} role="radio" aria-checked=${String(on)} data-station=${s.id} onClick=${() => pick(s.id)}
           class=${`ms-press relative rounded-[var(--ms-r)] p-3 flex flex-col items-start gap-2 text-left min-w-0 ${on ? "bg-primary text-primary-content" : "sf-raised sf-e2"}`}>
           ${s.logo
-            ? html`<img src=${new URL(`assets/st-${s.logo}`, import.meta.url).href} alt="" width="56" height="56" decoding="async" class="size-14 rounded-xl object-contain bg-[#0b0b0d] p-1" />`
+            ? html`<img src=${new URL(s.logo, location.origin).href} alt="" width="56" height="56" decoding="async" class="size-14 rounded-xl object-contain bg-[#0b0b0d] p-1" />`
             : html`<span aria-hidden="true" class=${`size-14 rounded-xl grid place-items-center font-mono font-bold text-lg ${on ? "bg-primary-content/15" : "bg-base-content/10"}`}>${s.name.slice(0, 2).toUpperCase()}</span>`}
           ${on && playing ? html`<iconify-icon icon="lucide:audio-waveform" class="absolute top-3 right-3 text-xl"></iconify-icon>` : null}
           <span class="flex flex-col min-w-0 w-full">

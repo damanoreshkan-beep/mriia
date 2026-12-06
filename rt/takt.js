@@ -154,19 +154,21 @@ export function stepScore(s, { beatIndex = 0, beatPhase = 0, bpm = 126, energy =
   };
 }
 
-export const STATIONS = [
-  { id: "techno", name: "RauteMusik Techno", genre: "gTechno", credit: "RauteMusik.FM · Techno", logo: "techno.svg", url: "https://streams.rautemusik.fm/techno/mp3-192" },
-  { id: "hardtekk", name: "HardTEKK Radio", genre: "gHardtekk", credit: "laut.fm · HardTEKK Radio", logo: "hardtekk.jpg", url: "https://hardtekk-radio.stream.laut.fm/hardtekk-radio" },
-  { id: "hardtechno", name: "Loca FM Hard Techno", genre: "gHardTechno", credit: "Loca FM · Hard Techno", logo: "loca-hard-techno.png", url: "https://s2.we4stream.com/listen/loca_hard_techno/live" },
-  { id: "schranz", name: "Schranz", genre: "gSchranz", credit: "laut.fm · Schranz", logo: "schranz.png", url: "https://schranz.stream.laut.fm/schranz" },
+export const MAX_STATIONS = 64;
+/** The station list as the edge's /feed/stations sent it, kept only where playable: an id, a name, an https stream. Pure. */
+export const clampStations = (raw) =>
+  (Array.isArray(raw) ? raw : [])
+    .filter((s) => s && typeof s.id === "string" && s.id && typeof s.name === "string" && s.name && typeof s.url === "string" && s.url.startsWith("https://"))
+    .slice(0, MAX_STATIONS)
+    .map((s) => ({ id: s.id, name: s.name, genre: typeof s.genre === "string" ? s.genre : "", credit: typeof s.credit === "string" && s.credit ? s.credit : s.name, logo: typeof s.logo === "string" && s.logo ? s.logo : null, url: s.url }));
+/** The station `id` in `list`, else the first one, else null (no list yet). Pure. */
+export const stationIn = (list, id) => list.find((s) => s.id === id) || list[0] || null;
+/** The list the gate plays instead of the edge's (no network under the gate). */
+export const GATE_STATIONS = clampStations([
+  { id: "techno", name: "RauteMusik Techno", genre: "gTechno", credit: "RauteMusik.FM · Techno", logo: "/takt/assets/st-techno.svg", url: "https://streams.rautemusik.fm/techno/mp3-192" },
+  { id: "hardtekk", name: "HardTEKK Radio", genre: "gHardtekk", credit: "laut.fm · HardTEKK Radio", logo: "/takt/assets/st-hardtekk.jpg", url: "https://hardtekk-radio.stream.laut.fm/hardtekk-radio" },
   { id: "acid", name: "Dark Singularity", genre: "gAcid", credit: "laut.fm · Dark Singularity Radio", logo: null, url: "https://darksingularityradio.stream.laut.fm/dark_singularity_radio" },
-  { id: "darkmind", name: "Darkmind Radio", genre: "gDark", credit: "laut.fm · Darkmind Radio", logo: "darkmind.png", url: "https://darkmindradio.stream.laut.fm/darkmindradio" },
-  { id: "tekknosucht", name: "Tekknosucht", genre: "gHardtekk", credit: "laut.fm · Tekknosucht", logo: "tekknosucht.webp", url: "https://tekknosucht.stream.laut.fm/tekknosucht" },
-  { id: "minimal", name: "Technolovers Minimal", genre: "gMinimal", credit: "Technolovers.fm · Minimal", logo: "technolovers-minimal.webp", url: "https://stream.technolovers.fm/minimal" },
-  { id: "psy", name: "Bluffphonica", genre: "gPsy", credit: "laut.fm · Bluffphonica", logo: "bluffphonica.webp", url: "https://bluffphonica.stream.laut.fm/bluffphonica" },
-  { id: "dnb", name: "DnBzone", genre: "gDnb", credit: "laut.fm · DnBzone", logo: "dnbzone.webp", url: "https://dnbzone.stream.laut.fm/dnbzone" },
-];
-export const stationById = (id) => STATIONS.find((s) => s.id === id) || STATIONS[0];
+]);
 
 export const GRADE = { hueFrom: 0, hueTo: 360, sat: 1, bright: 1, contrast: 1, gamma: 1, r: 1, g: 1, b: 1 };
 export const GRADE_RANGE = {

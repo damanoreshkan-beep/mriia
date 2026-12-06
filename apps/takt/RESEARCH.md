@@ -79,10 +79,22 @@ The stream credit is the profile's source link. Kit fix that this app surfaced: 
 `!text-base-content`, which the browser build never emits — invisible in the gate, store shots and `see`.
 
 ## Stations
-`rt/takt.js` `STATIONS` is data: id, name, genre key, the credit the media session shows, the stream. The choice persists
+The stations live in the edge's Postgres, table `radio_station` (app, id, pos, name, genre key, the credit the media
+session shows, logo path, stream, shown), served by `GET /feed/stations?app=takt`; a station is added, reordered or
+hidden there without a release of the app. The app keeps the last list it read (`takt:stations`) so it starts offline,
+and `clampStations` drops any row without an https stream. The gate plays `GATE_STATIONS` instead. The choice persists
 (`takt:station`); changing it on air restarts the element on the new URL. A station belongs here only if its stream
 answers CORS for the farm origin — without it Web Audio §1.22.4 feeds the graph silence, so the field loses the beat
 and the clip loses its sound.
+
+Phonk, jumpstyle, hardbass and rave come from laut.fm, found by its station search (`api.laut.fm/search/stations`) and
+radio-browser tags. Each was read in the VPS Chromium behind a VPN slot: a cross-origin `fetch` of the stream answered
+200 `audio/mpeg` with bytes, and `api.laut.fm/station/<id>/last_songs` showed what it plays. Latenight Radio carries
+$UICIDEBOY$ with Night Lovell and Sewerperson; Phonk plays Kordhell and DVRST; Hard FM is hardstyle, hardcore and
+jumpstyle; Rebels Of Hardbass is hardbass and hardstyle; Ravery is hard rave techno; Rave Satellite is the early-90s
+rave of Brainchild, Cygnus X and Resistance D. Stations named for a genre but playing pop (Hardbassgut, Gaggenau,
+Jumpstyle Sound Radio) were left out. laut.fm's image host sends no CORS header, so the logos are the station images
+as the browser drew them, cut to 256 px.
 
 ## The stream does not choke
 `stalled` fires on a mobile link's short gap while the element keeps playing from its buffer, and `playing` does not

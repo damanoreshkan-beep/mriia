@@ -125,11 +125,11 @@ export default [
     },
   },
   {
-    name: "станції: десять карток з лого, одна обрана, вибір переходить", run: async (h) => {
+    name: "станції: картки зі списку, лого і монограма, одна обрана, вибір переходить", run: async (h) => {
       await h.click('[data-tab="stations"]');
-      h.expect(await h.until('document.querySelectorAll("[data-station]").length === 10'), "не десять станцій");
+      h.expect(await h.until('document.querySelectorAll("[data-station]").length === 3'), "не три станції списку гейту");
       h.expect((await h.count('[data-station][aria-checked="true"]')) === 1, "обрана не одна");
-      h.expect(await h.until('[...document.querySelectorAll("[data-station] img")].length === 9 && [...document.querySelectorAll("[data-station] img")].every((i) => i.complete && i.naturalWidth > 0)'), "лого не завантажились");
+      h.expect(await h.until('[...document.querySelectorAll("[data-station] img")].length === 2 && [...document.querySelectorAll("[data-station] img")].every((i) => i.complete && i.naturalWidth > 0)'), "лого не завантажились");
       await h.click('[data-station="hardtekk"]');
       h.expect(await h.until('document.querySelector("[data-station=hardtekk]")?.getAttribute("aria-checked") === "true"'), "хардтек не обрався");
       await h.click('[data-station="techno"]');

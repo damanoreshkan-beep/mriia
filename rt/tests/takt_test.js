@@ -1,13 +1,25 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade, VISUALS, EVERY, RULES, clampRules, poolOf, setRules, visualIndex, DASH, DIVS, MAX_IMG, MIN_SIDE, clampDash, shownLayers, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers, ringAngle, hueSpan, setHueSpan, dragHueEnd, rotateHue, tintGains, tintOf, toUnit, fromUnit, PALETTES, applyPalette, paletteOf } from "../takt.js";
+import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, clampStations, stationIn, GATE_STATIONS, MAX_STATIONS, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade, VISUALS, EVERY, RULES, clampRules, poolOf, setRules, visualIndex, DASH, DIVS, MAX_IMG, MIN_SIDE, clampDash, shownLayers, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers, ringAngle, hueSpan, setHueSpan, dragHueEnd, rotateHue, tintGains, tintOf, toUnit, fromUnit, PALETTES, applyPalette, paletteOf } from "../takt.js";
 import { addDancer } from "../dance.js";
 
-Deno.test("takt: ten stations, each with a credit and an https stream; an unknown id falls back to the first", () => {
-  assertEquals(STATIONS.length, 10);
-  assertEquals(new Set(STATIONS.map((s) => s.id)).size, 10);
-  for (const s of STATIONS) { assert(s.url.startsWith("https://"), s.id); assert(s.credit.length > 0, s.id); }
-  assertEquals(stationById("hardtekk").id, "hardtekk");
-  assertEquals(stationById("nope").id, STATIONS[0].id);
+Deno.test("takt: the edge's station list keeps only playable rows; an unknown id falls back to the first, an empty list to null", () => {
+  const list = clampStations([
+    { id: "phonk", name: "Phonk", genre: "gPhonk", credit: "", logo: "/takt/assets/st-phonk.webp", url: "https://phonk.stream.laut.fm/phonk" },
+    { id: "plain", name: "Plain", url: "http://plain.example/live" },
+    { id: "", name: "No id", url: "https://x.example/" },
+    { id: "bare", name: "Bare", url: "https://bare.example/live", logo: 7 },
+    null,
+  ]);
+  assertEquals(list.map((s) => s.id), ["phonk", "bare"]);
+  assertEquals(list[0].credit, "Phonk");
+  assertEquals(list[1].logo, null);
+  assertEquals(list[1].genre, "");
+  assertEquals(clampStations({ stations: [] }), []);
+  assertEquals(clampStations(Array.from({ length: 99 }, (_, i) => ({ id: `s${i}`, name: "S", url: "https://s.example/" }))).length, MAX_STATIONS);
+  assertEquals(stationIn(list, "bare").id, "bare");
+  assertEquals(stationIn(list, "nope").id, "phonk");
+  assertEquals(stationIn([], "phonk"), null);
+  assert(GATE_STATIONS.length >= 2 && GATE_STATIONS.every((s) => s.url.startsWith("https://")));
 });
 
 Deno.test("takt: the neutral grade leaves the field as it was", () => {
