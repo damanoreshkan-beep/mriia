@@ -163,10 +163,10 @@ export const clampStations = (raw) =>
     .map((s) => ({ id: s.id, name: s.name, genre: typeof s.genre === "string" ? s.genre : "", credit: typeof s.credit === "string" && s.credit ? s.credit : s.name, logo: typeof s.logo === "string" && s.logo ? s.logo : null, url: s.url }));
 /** The station `id` in `list`, else the first one, else null (no list yet). Pure. */
 export const stationIn = (list, id) => list.find((s) => s.id === id) || list[0] || null;
-/** The list the gate plays instead of the edge's (no network under the gate). */
+/** The list the gate plays instead of the edge's (no network under the gate); a logo resolves against the app's own URL. */
 export const GATE_STATIONS = clampStations([
-  { id: "techno", name: "RauteMusik Techno", genre: "gTechno", credit: "RauteMusik.FM · Techno", logo: "/takt/assets/st-techno.svg", url: "https://streams.rautemusik.fm/techno/mp3-192" },
-  { id: "hardtekk", name: "HardTEKK Radio", genre: "gHardtekk", credit: "laut.fm · HardTEKK Radio", logo: "/takt/assets/st-hardtekk.jpg", url: "https://hardtekk-radio.stream.laut.fm/hardtekk-radio" },
+  { id: "techno", name: "RauteMusik Techno", genre: "gTechno", credit: "RauteMusik.FM · Techno", logo: "assets/st-techno.svg", url: "https://streams.rautemusik.fm/techno/mp3-192" },
+  { id: "hardtekk", name: "HardTEKK Radio", genre: "gHardtekk", credit: "laut.fm · HardTEKK Radio", logo: "assets/st-hardtekk.jpg", url: "https://hardtekk-radio.stream.laut.fm/hardtekk-radio" },
   { id: "acid", name: "Dark Singularity", genre: "gAcid", credit: "laut.fm · Dark Singularity Radio", logo: null, url: "https://darksingularityradio.stream.laut.fm/dark_singularity_radio" },
 ]);
 
