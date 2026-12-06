@@ -55,11 +55,6 @@ export function store({ S }) {
   const nameOf = (a) => a.titles?.[locale] || a.title;
   const taglineOf = (a) => a.taglines?.[locale] || a.tagline || "";
   const subtitleOf = (a) => { const s = taglineOf(a); const m = /^(.{12,90}?[.!?—])\s/.exec(s + " "); return m ? m[1].replace(/[—.]$/, "") : s; };
-  const byName = (x, y) => nameOf(x).localeCompare(nameOf(y), locale);
-  const [q, setQ] = useState("");
-  const searchOpen = useStore(S.searchOpen);
-  const fieldRef = useRef(null);
-  useEffect(() => { if (searchOpen) fieldRef.current?.focus?.(); else setQ(""); }, [searchOpen]);
   const [seen, setSeen] = useState(null);
   const [fresh, setFresh] = useState(null);
   useEffect(() => {
@@ -76,9 +71,7 @@ export function store({ S }) {
   const installed = (a) => !!seen && a.id in seen;
   const remember = (a) => { SEEN.put(a.id, { v: a.version }).catch(() => {}); setSeen((s) => ({ ...(s || {}), [a.id]: a.version })); };
   const launch = (a) => { remember(a); try { window.open(appUrl(a.id), "_blank", "noopener"); } catch { location.assign(appUrl(a.id)); } };
-  const tag = (b) => b === "new" ? html`<span class=${`${LABEL} inline-flex items-center gap-1 shrink-0`}>${DOT()}${T(t, "newBadge")}</span>` : b === "upd" ? html`<span class=${`${LABEL} inline-flex items-center gap-1 shrink-0`}>${DOT(true)}${T(t, "updBadge")}</span>` : null;
   const tap = (a) => launch(a);
-  const pill = (a, extra = "") => html`<button class=${`btn btn-xs rounded-full px-3.5 min-h-7 h-7 bg-base-300 border-0 text-base-content font-bold shrink-0 ms-press ${extra}`} aria-label=${`${T(t, "openApp")} — ${nameOf(a)}`} onClick=${(e) => { e.stopPropagation(); launch(a); }}>${installed(a) ? Icon("lucide:external-link", "text-sm") : T(t, "openApp")}</button>`;
 
   const markOf = (a) => { const b = badgeOf(a); return b === "upd" ? MARK.updated : b === "new" || isNewborn(a) ? MARK.new : MARK.none; };
   const sloganOf = (a) => t?.["slogan_" + a.id] || "";
@@ -104,47 +97,13 @@ export function store({ S }) {
     const el = headRef.current; if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => setHeadH(el.offsetHeight || 0)); ro.observe(el); setHeadH(el.offsetHeight || 0);
     return () => ro.disconnect();
-  }, [searchOpen]);
+  }, []);
 
-  const Row = (a) => { const b = badgeOf(a); return html`<div data-app=${a.id} key=${a.id} class="flex items-center gap-3 py-2">
-    <button aria-label=${nameOf(a)} onClick=${() => tap(a)} class="flex items-center gap-3 flex-1 min-w-0 text-left ms-press">
-      ${Tile(a, "w-[3.25rem] h-[3.25rem]")}
-      <div class="min-w-0 flex-1 flex flex-col gap-0.5">
-        <span class="font-semibold text-[0.9rem] leading-tight truncate flex items-center gap-2">${nameOf(a)}${b ? tag(b) : null}${PICKS.includes(a) ? Icon("lucide:sparkles", "text-[0.8em] shrink-0", "color:var(--app-accent)") : null}</span>
-        <span class="text-[0.78rem] text-muted leading-snug truncate">${subtitleOf(a)} · ${T(t, catKey(a.category))}</span>
-      </div>
-    </button>
-    ${pill(a)}
-  </div>`; };
-  const rows = (items) => html`<div class="flex flex-col [&>div+div]:border-t [&>div+div]:border-base-300/40">${items.map(Row)}</div>`;
-  const noResults = html`<div class="flex flex-col items-center text-muted py-16 gap-2 text-center px-6">${Icon("lucide:search-x", "text-4xl")}<span>${T(t, "noResults")}</span></div>`;
   const dateLine = new Intl.DateTimeFormat(locale === "uk" ? "uk-UA" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
-  const query = q.trim().toLowerCase();
-  const found = query ? apps.filter((a) => (nameOf(a) + " " + taglineOf(a)).toLowerCase().includes(query)).sort(byName) : null;
-  const onType = (e) => { setQ(e.target.value); if (e.target.value && !S.searchOpen.get()) S.searchOpen.set(true); };
-  const headRow = searchOpen
-    ? html`<div data-search-open class="flex items-center gap-2 min-h-[var(--ms-ctl)] px-0.5">
-        ${Icon("lucide:search", "text-lg text-muted shrink-0")}
-        <textarea id="store-filter" ref=${fieldRef} rows="1" data-line enterkeyhint="search" value=${q} onInput=${onType} placeholder=${T(t, "search")} aria-label=${T(t, "search")} autocomplete="off"
-          class="grow min-w-0 bg-transparent text-base leading-6 py-1.5 border-0 px-0 outline-none appearance-none focus:outline-none focus:ring-0 shadow-none placeholder:text-muted"></textarea>
-        <span id="store-status" class=${`${LABEL} tabular-nums shrink-0`}>${found ? found.length : apps.length}</span>
-        <button id="search-close" class="btn btn-ghost btn-sm btn-circle shrink-0" aria-label=${T(t, "close")} onClick=${() => S.searchOpen.set(false)}>${Icon("lucide:x", "text-xl")}</button>
-      </div>`
-    : html`<div class="flex items-end justify-between gap-3 px-0.5">
-        <div class="flex flex-col gap-0.5 min-w-0">
-          <div class=${`${LABEL} text-muted`}>${dateLine}</div>
-          <h2 class="text-[2rem] font-bold leading-none tracking-tight">${T(t, "today")}</h2>
-        </div>
-        <textarea id="store-filter" rows="1" data-line enterkeyhint="search" class="input hidden" tabindex="-1" aria-hidden="true" value=${q} onInput=${onType}></textarea>
-        <button id="search-btn" class="btn btn-ghost btn-sm btn-circle shrink-0 mb-0.5" aria-label=${T(t, "search")} onClick=${() => S.searchOpen.set(true)}>${Icon("lucide:search", "text-xl")}</button>
-      </div>`;
-
-  if (found) {
-    return html`<div class="flex flex-col gap-4" data-store-mode="search" data-store-search=${searchOpen ? "open" : "folded"} data-store-found=${found.length}>${headRow}
-      <div class="ms-stagger flex flex-col" key=${query}>${found.length ? rows(found) : noResults}</div>
-      <${Forms} />
+  const headRow = html`<div class="flex flex-col gap-0.5 min-w-0 px-0.5">
+      <div class=${`${LABEL} text-muted`}>${dateLine}</div>
+      <h2 class="text-[2rem] font-bold leading-none tracking-tight">${T(t, "today")}</h2>
     </div>`;
-  }
 
   const open = bloom ? bloom.app : null;
   const openGroup = open ? GROUPS[GROUP_OF.get(open.id) || 0] : null;
@@ -161,8 +120,8 @@ export function store({ S }) {
     </div>
   </div>` : null;
 
-  return html`<div class="flex flex-col gap-4" data-store-mode="today" data-store-search=${searchOpen ? "open" : "folded"} data-store-used=${USED.length} data-store-lead=${LEAD ? LEAD.id : null} data-store-focus=${focus ? focus.id : null}>
-    <div ref=${headRef} class="relative z-10 pointer-events-none [&_button]:pointer-events-auto [&_textarea]:pointer-events-auto">${headRow}</div>
+  return html`<div class="flex flex-col gap-4" data-store-mode="today" data-store-used=${USED.length} data-store-lead=${LEAD ? LEAD.id : null} data-store-focus=${focus ? focus.id : null}>
+    <div ref=${headRef} class="relative z-10 pointer-events-none [&_button]:pointer-events-auto">${headRow}</div>
     <${Comb} items=${items} groups=${groups} cell=${cellOf} top=${headH + 32} onOpen=${(it) => { const a = byId.get(it.id); if (a) tap(a); }} onFocus=${(it) => setFocus(byId.get(it.id) || null)}
       onBloom=${(it, at) => { const a = it ? byId.get(it.id) : null; if (a) { setShotIx(0); setBloom({ app: a, at }); } else setBloom(null); }} />
     ${caption}

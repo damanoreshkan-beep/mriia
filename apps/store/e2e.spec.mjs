@@ -3,31 +3,32 @@ const machine = async (h) => { for (let i = 0; i < 40; i++) { if ((await h.attr(
 
 export default [
   {
-    name: "стор: соти + пошук; перший візит не позначає нічого як нове", run: async (h) => {
+    name: "стор: соти + літери; перший візит не позначає нічого як нове", run: async (h) => {
       await ready(h); await h.wait(200);
       h.expect((await h.count("[data-app]")) >= 10, "замало комірок застосунків");
-      h.expect((await h.count(".input")) === 1, "немає поля пошуку");
+      h.expect((await h.count(".input, #search-btn, #store-filter")) === 0, "класичний пошук повернувся");
+      h.expect((await h.count("header [data-letters]")) === 1, "немає літер у кутку шапки");
       const badges = await h.count(".badge-primary");
       h.expect(badges === 0, `перший візит позначив ${badges} застосунків як нові — базова лінія не записалась`);
       h.expect(!/НОВЕ|NEW/.test(await h.text('[data-app="rave"]')), "бейдж НОВЕ на першому візиті");
     },
   },
   {
-    name: "пошук фільтрує соти в ряди з формами", run: async (h) => {
+    name: "літери: світяться лише живі, літера звужує соти, ⌫ повертає всі", run: async (h) => {
       await ready(h);
       const base = await h.count("[data-app]");
-      h.expect((await h.count("#search-btn")) === 1, "немає іконки пошуку в рядку «Сьогодні»");
-      h.expect((await h.count("[data-search-open]")) === 0, "поле пошуку розгорнуте до дотику");
-      await h.type("#store-filter", "рейв"); await h.wait(250);
-      const now = await h.count("[data-app]");
-      h.expect(now >= 1 && now < base, "пошук не звузив соти");
-      h.expect((await h.count("[data-search-open]")) === 1, "запит є, а поле згорнуте — нема як його стерти");
-      h.expect((await h.count('[data-store-mode="search"] .st-tile[data-form]')) === now, "ряд пошуку без форми застосунку");
-      h.expect((await h.count("[data-comb]")) === 0, "соти лишились під пошуком");
-      await h.type("#store-filter", ""); await h.wait(250);
-      h.expect((await h.count("[data-app]")) === base, "не відновилось після очищення");
-      await h.click("#search-close"); await h.wait(250);
-      h.expect((await h.count("[data-search-open]")) === 0, "× не згорнув поле");
+      h.expect((await h.count("[data-letters][data-open]")) === 0, "клавіатура розгорнута до дотику");
+      await h.click(".ms-letters-hit");
+      h.expect(await h.until('!!document.querySelector("[data-letters][data-open]")'), "дотик не розгорнув літери");
+      h.expect((await h.count(".ms-lk[aria-disabled]")) > 0, "світяться всі літери — мертвих немає");
+      h.expect((await h.count('.ms-lk[data-k="⌫"][aria-disabled]')) === 1, "стерти світиться без набраних літер");
+      await h.click('.ms-lk[data-lit]:not([data-k="⇄"])');
+      h.expect(await h.until(`document.querySelectorAll("[data-app]").length < ${base} && document.querySelectorAll("[data-app]").length > 0`), "літера не звузила соти");
+      h.expect((await h.count("header [data-prefix]")) === 1, "набрані літери не стоять на місці назви");
+      h.expect((await h.count("[data-comb]")) === 1, "соти зникли під літерами");
+      await h.click('.ms-lk[data-k="⌫"]');
+      h.expect(await h.until(`document.querySelectorAll("[data-app]").length === ${base}`), "⌫ не повернув усі соти");
+      h.expect((await h.count("header [data-prefix]")) === 0, "назва не повернулась");
     },
   },
   {

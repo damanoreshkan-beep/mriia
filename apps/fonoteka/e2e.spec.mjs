@@ -32,6 +32,20 @@ export default [
     },
   },
   {
+    name: "літери: у кутку шапки, літера звужує соти пісень, ⌫ повертає всі", run: async (h) => {
+      await ready(h);
+      const twin = 'document.querySelectorAll("[data-comb-twin] > *").length';
+      const base = await h.count("[data-comb-twin] > *");
+      h.expect((await h.count("header [data-letters]")) === 1, "немає літер у кутку шапки");
+      await h.click(".ms-letters-hit");
+      h.expect(await h.until('!!document.querySelector("[data-letters][data-open]")'), "дотик не розгорнув літери");
+      await h.click('.ms-lk[data-lit]:not([data-k="⇄"])');
+      h.expect(await h.until(`${twin} > 0 && ${twin} < ${base}`), "літера не звузила соти");
+      await h.click('.ms-lk[data-k="⌫"]');
+      h.expect(await h.until(`${twin} === ${base}`), "⌫ не повернув усі соти");
+    },
+  },
+  {
     name: "плеєр: тап на пісню грає її (aria-pressed, data-playing, назва в транспорті), play/pause, next по колу", run: async (h) => {
       await ready(h);
       await h.tap('[data-play="b2c3d4e5f6071829"]'); await h.wait(200);
