@@ -499,7 +499,7 @@ function TintWheel({ t, g, ctl }) {
       class=${`${ctl} relative rounded-full touch-none select-none`} style=${`background:radial-gradient(circle,#fff 0,transparent 70%),${SPECTRUM}`}>
       <span class="absolute inset-x-0 top-1/2 border-t border-base-100/40 pointer-events-none"></span>
       <span class="absolute inset-y-0 left-1/2 border-l border-base-100/40 pointer-events-none"></span>
-      <span class="absolute size-[15%] -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none shadow-[0_0_0_4px_var(--color-base-100),inset_0_0_0_4px_var(--color-base-100)]" style=${`left:${50 + d * Math.cos(r)}%;top:${50 + d * Math.sin(r)}%`}></span>
+      <span class="absolute size-[15%] -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none shadow-[0_0_0_3px_#fff,0_0_0_6px_#000,inset_0_0_0_3px_#000]" style=${`left:${50 + d * Math.cos(r)}%;top:${50 + d * Math.sin(r)}%`}></span>
     </div>
     <span class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-muted">${T(t, "cTone")}</span>
   </div>`;
@@ -524,7 +524,7 @@ function Colors({ t, wide }) {
   </div>`;
   const palettes = html`<div role="group" aria-label=${T(t, "cPalettes")} class=${`shrink-0 ${wide ? "grid grid-cols-6 gap-2" : RAIL}`}>
     ${PALETTES.map((p) => html`<button key=${p.id} type="button" data-palette=${p.id} aria-pressed=${String(pal === p.id)} onClick=${() => { haptic.tick(); $grade.set(applyPalette($grade.get(), p)); }}
-      class=${`ms-press h-[var(--takt-tap)] ${wide ? "" : "w-32 shrink-0"} rounded-2xl px-3 font-bold text-black/85 ${pal === p.id ? "outline outline-3 outline-base-content" : ""}`} style=${`background:${swatch(p)}`}>${T(t, p.key)}</button>`)}
+      class=${`ms-press h-[var(--takt-tap)] ${wide ? "" : "w-32 shrink-0"} rounded-2xl px-3 font-bold text-black/85 ${pal === p.id ? "outline-3 outline-offset-3 outline-base-content" : ""}`} style=${`background:${swatch(p)}`}>${T(t, p.key)}</button>`)}
   </div>`;
   return wide
     ? html`<div data-colors class="flex flex-col gap-[var(--ms-gap)] min-h-0">
