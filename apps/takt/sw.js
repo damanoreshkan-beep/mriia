@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "takt",
-  version: "bd054ab965",
+  version: "588c8f5de7",
   precache: [
     "./",
     "./i18n/en.json",
@@ -30,6 +30,8 @@ self.MS = {
     "/_rt/build.js",
     "/_rt/chrome.js",
     "/_rt/clip.js",
+    "/_rt/dance.js",
+    "/_rt/dancestage.js",
     "/_rt/dash.js",
     "/_rt/db.js",
     "/_rt/decor.css",
@@ -112,6 +114,7 @@ self.MS = {
     "https://esm.sh/nanostores@0.11.4",
     "https://esm.sh/preact@10.27.1",
     "https://esm.sh/preact@10.27.1/hooks",
+    "https://esm.sh/three@0.171.0",
     "https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap",
   ],
 };

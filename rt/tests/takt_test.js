@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { FAMILIES, PHRASE, PALETTE_EVERY, FADE_BEATS, ZOOM_PER_BEAT, r3, nextFamily, look, createScore, stepScore, lunge, STATIONS, stationById, GRADE, GRADE_RANGE, clampGrade, hueWidth, gradeVec, packGrade, VISUALS, EVERY, RULES, clampRules, poolOf, setRules, visualIndex, DASH, DIVS, MAX_IMG, MIN_SIDE, clampDash, shownLayers, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers, ringAngle, hueSpan, setHueSpan, dragHueEnd, rotateHue, tintGains, tintOf, toUnit, fromUnit, PALETTES, applyPalette, paletteOf } from "../takt.js";
+import { addDancer } from "../dance.js";
 
 Deno.test("takt: ten stations, each with a credit and an https stream; an unknown id falls back to the first", () => {
   assertEquals(STATIONS.length, 10);
@@ -278,4 +279,22 @@ Deno.test("takt colour: a palette sets the window and saturation, and is recogni
   assertEquals(paletteOf(g), "acid");
   assertEquals(paletteOf(GRADE), "full");
   assertEquals(paletteOf({ ...GRADE, sat: 0.5 }), "");
+});
+
+Deno.test("takt dancers: the dance layer comes with the first dancer, goes with the last, and packs as kind 3 over the stage", () => {
+  assertEquals(clampDash({}).dancers, []);
+  assertEquals(clampDash({}).look, "paper");
+  assert(!clampDash({}).layers.some((l) => l.kind === "dance"));
+  const one = clampDash({ ...DASH, dancers: addDancer([], "eve"), look: "shadow" });
+  assertEquals(one.look, "shadow");
+  assertEquals(one.layers.filter((l) => l.kind === "dance").length, 1);
+  assert(listedLayers(one).some((l) => l.id === "dance"));
+  assert(listedLayers(clampDash({ ...one, mode: "pick" })).some((l) => l.id === "dance"));
+  const out = new Uint8Array(256);
+  const n = packLayers(out, one, { x: 0.2, y: 0, w: 0.6, h: 1 });
+  assertEquals(n, 2);
+  assertEquals(out[16], 3);
+  assertEquals([out[18] | (out[19] << 8), out[22] | (out[23] << 8)], [0, 65535]);
+  assert(!clampDash({ ...one, dancers: [] }).layers.some((l) => l.kind === "dance"));
+  assertEquals(clampDash({ ...one, look: "neon" }).look, "paper");
 });

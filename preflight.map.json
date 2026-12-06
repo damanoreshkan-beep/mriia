@@ -47,6 +47,8 @@
     "/_rt/coinsheet.js": "./rt/coinsheet.js",
     "/_rt/country.js": "./rt/country.js",
     "/_rt/ctcss.js": "./rt/ctcss.js",
+    "/_rt/dance.js": "./rt/dance.js",
+    "/_rt/dancestage.js": "./rt/dancestage.js",
     "/_rt/demod.js": "./rt/demod.js",
     "/_rt/df.js": "./rt/df.js",
     "/_rt/earn.js": "./rt/earn.js",

@@ -109,6 +109,22 @@ export default [
     },
   },
   {
+    name: "танцюристи: кнопка додає шар, одинадцять облич додають ще, вигляд перемикається, «Прибрати всіх» знімає шар", run: async (h) => {
+      await h.click('[data-tab="dash"]');
+      await h.click("[data-add-dancer]");
+      h.expect(await h.until('!!document.querySelector("[data-layer=dance]") && JSON.parse(localStorage.getItem("takt:dash")).dancers.length === 1'), "шар танцюристів не з'явився");
+      h.expect(await h.until('!!document.querySelector("[data-layer=dance] [data-layer-cfg]")'), "налаштування танцюристів не відкрились");
+      h.expect((await h.count("[data-cast]")) === 11, "не одинадцять персонажів");
+      await h.click('[data-cast="eve"]');
+      h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).dancers.length === 2'), "обличчя не додало танцюриста");
+      await h.click('[data-dlook="shadow"]');
+      h.expect(await h.until('JSON.parse(localStorage.getItem("takt:dash")).look === "shadow"'), "вигляд не став тінями");
+      await h.click('[data-lremove="dance"]');
+      h.expect(await h.until('!document.querySelector("[data-layer=dance]") && JSON.parse(localStorage.getItem("takt:dash")).dancers.length === 0'), "танцюристи не прибрались");
+      await h.click('[data-tab="air"]');
+    },
+  },
+  {
     name: "станції: десять карток з лого, одна обрана, вибір переходить", run: async (h) => {
       await h.click('[data-tab="stations"]');
       h.expect(await h.until('document.querySelectorAll("[data-station]").length === 10'), "не десять станцій");

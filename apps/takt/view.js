@@ -18,6 +18,7 @@ import {
   hueWidth, ringAngle, hueSpan, setHueSpan, dragHueEnd, rotateHue, tintGains, tintOf, toUnit, fromUnit, PALETTES, applyPalette, paletteOf,
   DASH, DIVS, MAX_VIS, MAX_IMG, clampDash, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers, shownLayers,
 } from "/_rt/takt.js";
+import { DANCE_CAST, DANCE_LOOKS, MAX_DANCERS, addDancer, setDancer, removeDancer, turnToward, avatarUrl } from "/_rt/dance.js";
 import { logBands } from "/_rt/shyp.js";
 import { CLIP_FPS, CLIP_MAX, CLIP_SIZES, clipName, cropNineSixteen, recordClip, saveClip, shareClip, tiktokClip } from "/_rt/clip.js";
 import { mp4Stats } from "/_rt/mp4.js";
@@ -90,6 +91,24 @@ function frameRect() {
   const w = typeof innerWidth === "number" ? innerWidth : 360, h = typeof innerHeight === "number" ? innerHeight : 640;
   const c = cropNineSixteen(w, h);
   return { x: c.sx / w, y: c.sy / h, w: c.sw / w, h: c.sh / h };
+}
+
+const $danceSheet = atom(null);
+let danceStage = null;
+function syncDance(d) {
+  if (danceStage || !d.dancers.length || typeof document === "undefined") return;
+  danceStage = import("/_rt/dancestage.js").then(({ createDanceStage }) => createDanceStage({
+    getEnv: () => env,
+    getBoard: () => { const x = $dash.get(); return { dancers: x.dancers, look: x.look, frame: frameRect() }; },
+    onSheet: (s) => $danceSheet.set(s),
+  })).catch(() => { danceStage = null; });
+}
+$dash.subscribe(syncDance);
+const frameAspect = () => { const f = frameRect(), w = typeof innerWidth === "number" ? innerWidth : 360, h = typeof innerHeight === "number" ? innerHeight : 640; return (f.w * w) / (f.h * h); };
+let nextCast = 0;
+function addDancerOf(cast) {
+  const id = cast || DANCE_CAST[nextCast++ % DANCE_CAST.length].id;
+  dash((x) => clampDash({ ...x, dancers: addDancer(x.dancers, id, frameAspect()) }));
 }
 
 function attach(a) {
@@ -292,7 +311,10 @@ const points = () => env.points;
 const bufFn = () => ({ data: pix, w: W, h: 3, ch: 1, gen });
 if (typeof globalThis !== "undefined") globalThis.__takt = env;
 
-const Field = () => html`<${GlStage} shader=${new URL("takt.frag", import.meta.url)} seed=${0.37} vary=${vary} ink=${ink} points=${points} buf=${bufFn} cam=${atlas.sheet} zClass="z-0" />`;
+function Field() {
+  const sheet = useStore($danceSheet);
+  return html`<${GlStage} shader=${new URL("takt.frag", import.meta.url)} seed=${0.37} vary=${vary} ink=${ink} points=${points} buf=${bufFn} cam=${atlas.sheet} tex2=${sheet} zClass="z-0" />`;
+}
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 function Phone({ canvas, label }) {
@@ -619,12 +641,14 @@ function Tiles({ t, d, grid }) {
   </div>`;
 }
 
-const layerIcon = (l) => (l.kind === "img" ? "lucide:image" : l.fam === "auto" ? "lucide:shuffle" : VISUAL_ICON[l.fam]);
+const layerIcon = (l) => (l.kind === "dance" ? "lucide:person-standing" : l.kind === "img" ? "lucide:image" : l.fam === "auto" ? "lucide:shuffle" : VISUAL_ICON[l.fam]);
 function layerName(t, l, d) {
+  if (l.kind === "dance") return T(t, "lDancers", { n: d.dancers.length });
   if (l.kind === "img") return T(t, "lPic", { n: d.layers.filter((x) => x.kind === "img").findIndex((x) => x.id === l.id) + 1 });
   return l.fam === "auto" ? T(t, "lAuto") : T(t, VISUALS[visualIndex(l.fam)].label);
 }
 function dropLayer(l) {
+  if (l.kind === "dance") { $sel.set(""); dash((x) => clampDash({ ...x, dancers: [] })); return; }
   if (l.kind === "img") delPic(l.id).catch(() => {});
   if ($sel.get() === l.id) $sel.set("");
   dash((x) => removeLayer(x, l.id));
@@ -649,7 +673,14 @@ function LayerRow({ t, l, d, open, top, bottom }) {
       <button type="button" data-layer-down=${l.id} disabled=${bottom} aria-label=${T(t, "lDown", { name })} title=${T(t, "lDown", { name })}
         onClick=${() => dash((x) => raise(x, l.id, -1))} class=${IB}><iconify-icon icon="lucide:arrow-down" class="text-2xl"></iconify-icon></button>
     </div>
-    ${open ? html`<div data-layer-cfg class="flex flex-col gap-[var(--ms-gap)] px-2 pb-2">
+    ${open && l.kind === "dance" ? html`<div data-layer-cfg class="flex flex-col gap-[var(--ms-gap)] px-2 pb-2">
+      <${Slider} id="op-dance" attr="data-lop" label=${T(t, "lOpacity")} value=${l.op} min=${0} max=${1} step=${0.01} onInput=${(v) => set({ op: v })} />
+      <${Segmented} label=${T(t, "dLook")} attr="data-dlook" value=${d.look} onChange=${(id) => dash((x) => clampDash({ ...x, look: id }))}
+        items=${DANCE_LOOKS.map((id) => ({ id, label: T(t, id === "paper" ? "dPaper" : "dShadow"), icon: id === "paper" ? "lucide:scroll" : "lucide:moon" }))} />
+      <${CastPicker} t=${t} d=${d} />
+      <button type="button" data-lremove="dance" onClick=${() => dropLayer(l)} class=${`btn btn-ghost text-error self-start ${BIG}`}>
+        <iconify-icon icon="lucide:trash-2" class="text-xl"></iconify-icon>${T(t, "dClear")}</button>
+    </div>` : open ? html`<div data-layer-cfg class="flex flex-col gap-[var(--ms-gap)] px-2 pb-2">
       <${Slider} id=${`op-${l.id}`} attr="data-lop" label=${T(t, "lOpacity")} value=${l.op} min=${0} max=${1} step=${0.01} onInput=${(v) => set({ op: v })} />
       <div class="flex flex-col gap-1">
         <span class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-muted">${T(t, "lBeat")}</span>
@@ -667,6 +698,23 @@ function LayerRow({ t, l, d, open, top, bottom }) {
       </div>
     </div>` : null}
   </li>`;
+}
+
+function CastPicker({ t, d }) {
+  const full = d.dancers.length >= MAX_DANCERS;
+  return html`<div class="flex flex-col gap-1">
+    <span class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-muted">${T(t, full ? "danceFull" : "dCast", { n: MAX_DANCERS })}</span>
+    <div role="group" aria-label=${T(t, "dCast", { n: MAX_DANCERS })} class="grid grid-cols-[repeat(auto-fill,minmax(var(--takt-tap),1fr))] gap-2">
+      ${DANCE_CAST.map((c) => {
+        const n = d.dancers.filter((x) => x.cast === c.id).length;
+        return html`<button key=${c.id} type="button" data-cast=${c.id} disabled=${full} aria-label=${T(t, "dAddOne", { name: c.name })} title=${T(t, "dAddOne", { name: c.name })}
+          onClick=${() => addDancerOf(c.id)} class="ms-press relative aspect-square min-h-[var(--takt-tap)] rounded-2xl overflow-hidden sf-inset disabled:opacity-40">
+          <img src=${avatarUrl(c.id)} alt="" loading="lazy" class="size-full object-cover" />
+          ${n ? html`<span class="absolute top-1 right-1 min-w-6 h-6 px-1.5 rounded-full bg-base-content text-base-100 text-xs font-bold grid place-items-center tabular-nums">${n}</span>` : null}
+        </button>`;
+      })}
+    </div>
+  </div>`;
 }
 
 function Layers({ t, d }) {
@@ -713,9 +761,46 @@ function Editor({ t, d, toast }) {
   const vw = innerWidth, vh = innerHeight, fr = frameRect();
   const shown = shownLayers(d);
   const cur = shown.find((l) => l.id === sel);
+  const danceOn = shown.some((l) => l.kind === "dance");
+  const dSel = sel.startsWith("d:") ? d.dancers.find((x) => x.id === sel.slice(2)) : null;
   const pct = ([x0, y0, x1, y1]) => `left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%`;
+  const centre = (z) => ({ x: (fr.x + (z.x + z.w / 2) * fr.w) * vw, y: (fr.y + (z.y + z.h / 2) * fr.h) * vh });
+  const hitDancer = (px, py) => {
+    if (!danceOn) return null;
+    const front = [...d.dancers].sort((p, q) => (q.y + q.h) - (p.y + p.h));
+    return front.find((z) => {
+      const c = centre(z), a = -z.rot * Math.PI / 180, dx = px - c.x, dy = py - c.y;
+      const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+      return Math.abs(lx) <= (z.w * fr.w * vw) / 2 && Math.abs(ly) <= (z.h * fr.h * vh) / 2;
+    }) || null;
+  };
+  const setD = (id, patch) => $dash.set(clampDash({ ...$dash.get(), dancers: setDancer($dash.get().dancers, id, patch) }));
+  const dragDancer = (g, e) => {
+    const z = g.dancer, dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (g.handle === "rot") { const c = centre(z); setD(z.id, { rot: turnToward(c.x, c.y, e.clientX, e.clientY) }); return; }
+    if (g.handle) {
+      const a = -z.rot * Math.PI / 180, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+      const w = Math.max(0.03, z.w + (2 * (g.handle.includes("l") ? -lx : lx)) / (fr.w * vw));
+      const h = Math.max(0.06, z.h + (2 * (g.handle.includes("t") ? -ly : ly)) / (fr.h * vh));
+      setD(z.id, { w, h, x: z.x + z.w / 2 - w / 2, y: z.y + z.h / 2 - h / 2 });
+      return;
+    }
+    setD(z.id, { x: z.x + dx / (fr.w * vw), y: z.y + dy / (fr.h * vh) });
+  };
   const down = (e) => {
     const handle = e.target.closest?.("[data-handle]")?.dataset.handle || "";
+    if (handle && dSel) {
+      drag.current = { x: e.clientX, y: e.clientY, handle, dancer: dSel, moved: false };
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { }
+      return;
+    }
+    const z = handle ? null : hitDancer(e.clientX, e.clientY);
+    if (z) {
+      if ($sel.get() !== `d:${z.id}`) { haptic.tick(); $sel.set(`d:${z.id}`); }
+      drag.current = { x: e.clientX, y: e.clientY, handle: "", dancer: z, moved: false };
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { }
+      return;
+    }
     const ux = e.clientX / vw, uy = e.clientY / vh;
     const hits = [...shown].reverse().filter((l) => { const [x0, y0, x1, y1] = stageRect(l, fr); return ux >= x0 && ux <= x1 && uy >= y0 && uy <= y1; });
     const id = handle ? $sel.get() : hits.some((l) => l.id === $sel.get()) ? $sel.get() : hits[0]?.id || "";
@@ -724,6 +809,12 @@ function Editor({ t, d, toast }) {
   };
   const move = (e) => {
     const g = drag.current;
+    if (g?.dancer) {
+      if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return;
+      g.moved = true;
+      dragDancer(g, e);
+      return;
+    }
     if (!g || !g.start || g.start.full) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (!g.moved && Math.hypot(dx, dy) < 6) return;
@@ -735,7 +826,7 @@ function Editor({ t, d, toast }) {
   const up = () => {
     const g = drag.current;
     drag.current = null;
-    if (!g || g.moved) return;
+    if (!g || g.moved || g.dancer) return;
     const now = performance.now(), cur = $sel.get();
     if (g.id && g.id === cur && last.current && last.current.id === cur && now - last.current.at < 320) {
       const l = $dash.get().layers.find((x) => x.id === cur);
@@ -759,11 +850,23 @@ function Editor({ t, d, toast }) {
         ${on && !l.full ? ["tl", "tr", "bl", "br"].map((c) => html`<i key=${c} data-handle=${c} class=${`takt-handle takt-${c}`}></i>`) : null}
       </div>`;
     })}
+    ${danceOn ? d.dancers.map((z) => {
+      const on = dSel?.id === z.id;
+      return html`<div key=${z.id} data-ldancer=${z.id} data-sel=${on ? "yes" : "no"} class=${`takt-lrect ${on ? "is-sel" : ""}`}
+        style=${`${pct([fr.x + z.x * fr.w, fr.y + z.y * fr.h, fr.x + (z.x + z.w) * fr.w, fr.y + (z.y + z.h) * fr.h])};transform:rotate(${z.rot}deg)`}>
+        ${on ? ["tl", "tr", "bl", "br"].map((c) => html`<i key=${c} data-handle=${c} class=${`takt-handle takt-${c}`}></i>`) : null}
+        ${on ? html`<i data-handle="rot" aria-hidden="true" class="absolute left-1/2 -top-14 -translate-x-1/2 size-10 rounded-full bg-white shadow-[0_0_0_2px_rgba(0,0,0,.5)] grid place-items-center pointer-events-auto">
+          <iconify-icon icon="lucide:rotate-cw" class="text-xl text-black"></iconify-icon></i>` : null}
+      </div>`;
+    }) : null}
     <div data-layout-bar class="takt-bar" onPointerDown=${stop} onPointerUp=${stop}>
       <button type="button" data-bar-up disabled=${!cur} aria-label=${T(t, "barUp")} title=${T(t, "barUp")} onClick=${() => cur && dash((x) => raise(x, cur.id, 1))} class=${IB}><iconify-icon icon="lucide:arrow-up" class="text-2xl"></iconify-icon></button>
       <button type="button" data-bar-down disabled=${!cur} aria-label=${T(t, "barDown")} title=${T(t, "barDown")} onClick=${() => cur && dash((x) => raise(x, cur.id, -1))} class=${IB}><iconify-icon icon="lucide:arrow-down" class="text-2xl"></iconify-icon></button>
       <button type="button" data-bar-full disabled=${!cur} aria-label=${T(t, cur?.full ? "lToWindow" : "lToFull")} title=${T(t, cur?.full ? "lToWindow" : "lToFull")} onClick=${() => cur && dash((x) => setLayer(x, cur.id, { full: !cur.full }))} class=${IB}>
         <iconify-icon icon=${cur?.full ? "lucide:minimize-2" : "lucide:maximize-2"} class="text-2xl"></iconify-icon></button>
+      ${dSel ? html`<button type="button" data-bar-flip aria-label=${T(t, "barFlip")} title=${T(t, "barFlip")} onClick=${() => { haptic.tick(); setD(dSel.id, { flip: !dSel.flip }); }} class=${IB}><iconify-icon icon="lucide:flip-horizontal-2" class="text-2xl"></iconify-icon></button>
+        <button type="button" data-bar-del aria-label=${T(t, "barDel")} title=${T(t, "barDel")} onClick=${() => { haptic.tick(); $sel.set(""); dash((x) => clampDash({ ...x, dancers: removeDancer(x.dancers, dSel.id) })); }} class=${IB}><iconify-icon icon="lucide:trash-2" class="text-2xl"></iconify-icon></button>` : null}
+      <button type="button" data-bar-dancer disabled=${d.dancers.length >= MAX_DANCERS} aria-label=${T(t, "danceAdd")} title=${T(t, "danceAdd")} onClick=${() => addDancerOf()} class=${IB}><iconify-icon icon="lucide:person-standing" class="text-2xl"></iconify-icon></button>
       <button type="button" data-bar-add disabled=${d.layers.filter((l) => l.kind === "img").length >= MAX_IMG} aria-label=${T(t, "picAdd")} title=${T(t, "picAdd")} onClick=${add.open} class=${IB}><iconify-icon icon="lucide:image-plus" class="text-2xl"></iconify-icon></button>
       <button type="button" data-layout-done onClick=${() => { haptic.tick(); $edit.set(false); }} class=${`btn btn-primary ${BIG}`}>${T(t, "done")}</button>
       ${add.input}
@@ -793,9 +896,14 @@ export function taktDash({ t, toast }) {
       { id: "colors", label: T(t, "secColors"), icon: "lucide:palette" }, { id: "clip", label: T(t, "secClip"), icon: "lucide:clapperboard" }]} />`;
   const layout = html`<button type="button" data-layout-open onClick=${() => { haptic.tick(); $edit.set(true); }} class=${`btn shrink-0 ${BIG}`}>
     <iconify-icon icon="lucide:move" class="text-xl"></iconify-icon>${T(t, "layout")}</button>`;
+  const fullDance = d.dancers.length >= MAX_DANCERS;
   const layers = html`<${Layers} t=${t} d=${d} />
-    <button type="button" data-add-pic disabled=${imgs >= MAX_IMG} onClick=${add.open} class=${`btn self-start ${BIG}`}>
-      <iconify-icon icon="lucide:image-plus" class="text-xl"></iconify-icon>${T(t, imgs >= MAX_IMG ? "picFull" : "picAdd")}</button>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" data-add-pic disabled=${imgs >= MAX_IMG} onClick=${add.open} class=${`btn ${BIG}`}>
+        <iconify-icon icon="lucide:image-plus" class="text-xl"></iconify-icon>${T(t, imgs >= MAX_IMG ? "picFull" : "picAdd")}</button>
+      <button type="button" data-add-dancer disabled=${fullDance} onClick=${() => { addDancerOf(); $sel.set("dance"); }} class=${`btn ${BIG}`}>
+        <iconify-icon icon="lucide:person-standing" class="text-xl"></iconify-icon>${T(t, fullDance ? "danceFull" : "danceAdd", { n: MAX_DANCERS })}</button>
+    </div>
     ${add.input}`;
   const main = sec === "clip" ? html`<${ClipQuality} t=${t} />` : sec === "colors" ? html`<${Colors} t=${t} />` : html`<div data-dash-layers class="flex flex-col gap-[var(--ms-gap)]">
     <${Segmented} label=${T(t, "secVisuals")} attr="data-vmode" value=${d.mode} onChange=${setMode}

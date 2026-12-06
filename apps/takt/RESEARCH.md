@@ -105,3 +105,29 @@ Nine controls ride the free tail of `points` (index 23, 24–31): the hue range 
 `from + fract(h)·width` (width wraps past 360°, 0 = one hue), then saturation around Rec. 709 luma, contrast around
 0.5, brightness × RGB gains, gamma last. Neutral is the field as it was. The grade is applied before dither, so the
 clip carries it. Persisted as `takt:grade`, clamped on read.
+The nine values are set by gestures, not sliders: a hue ring (drag the arc to turn the window, an end to widen it),
+a light pad (contrast across, brightness up), saturation and shadow-gamma faders (gamma on a log scale), a tone wheel
+that tints the three gains toward the puck's colour, and six palettes that set the window and saturation at once. A
+double tap on any control returns it to neutral. The mapping is `rt/takt.js` (`ringAngle`, `dragHueEnd`,
+`tintGains`, `fromUnit`…) with its tests.
+
+## Dancers
+Up to 100 dancers stand on the board, each a layer with a place, a size and a turn, drawn as cut white paper on the
+field (or as shadows), dancing on takt's beat.
+
+- **Motion** — the afterdark engine: rigged GLB characters (the 11 bundled ones and the `/geo/mx` library) and
+  Mixamo moves, each clip retimed `timeScale = bpm / clipBpm` and phase-locked to `beatPhase`; the move changes on a
+  phrase (16 beats). takt already runs the same `afterbeat` tracker, so `bpm`, `beatPhase`, `beatIndex` and
+  `confidence` come for free.
+- **Cost** — dancers that share a character dance in step, so a frame poses each distinct character once, not each
+  dancer: three.js renders the K distinct poses into tiles of an offscreen render target (K ≤ the characters on the
+  board), then one instanced draw places the 100 sprites with their transforms. K skinned draws plus one instanced
+  draw, whatever the count.
+- **Look** — paper: an all-white material, a raking side light and a soft drop shadow under each sprite, the depth
+  of the figure squashed toward the plane so it reads as a bas-relief. Shadow: the same sprite as a soft dark
+  silhouette.
+- **Into the field** — the dancer canvas reaches `takt.frag` as a tile sheet on a GlStage texture unit, sampled once
+  per pixel and composited before the grade, so the clip records the dancers and the colours tint them.
+- Three.js loads only when the first dancer is added.
+- **Made characters** — `rt/genchar.js` makes a rigged body from a photo or words and is paid from the farm wallet
+  at the app's catalogue price; takt has no price in the edge catalogue yet.

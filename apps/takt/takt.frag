@@ -6,6 +6,7 @@ uniform vec4 ink; uniform vec4 vary; uniform vec4 env;
 uniform vec4 points[8]; uniform float pointCount;
 uniform usampler2D buf; uniform vec2 bufSize;
 uniform sampler2D cam; uniform vec2 camAspect;
+uniform sampler2D tex2; uniform vec2 tex2Aspect;
 const float TAU = 6.2831853;
 const float PI = 3.14159265;
 float ASPECT = 1.0;
@@ -201,6 +202,13 @@ void main(){
     vec2 q = (uv - (c - hs))/(2.0*hs);
     if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue;
     float ra = (hs.x*res.x)/(hs.y*res.y);
+    if (kind == 3) {
+      if (tex2Aspect.y < 0.5) continue;
+      vec4 t = textureLod(tex2, uv, 0.0);
+      float a = t.a*op;
+      dark = mix(dark, t.rgb, a); paper = mix(paper, t.rgb, a);
+      continue;
+    }
     if (kind == 2) {
       float ia = L16(o + 14)*10.0;
       if (ra > ia) q.y = 0.5 + (q.y - 0.5)*ia/ra; else q.x = 0.5 + (q.x - 0.5)*ra/ia;

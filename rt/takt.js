@@ -1,3 +1,5 @@
+import { clampDancers, DANCE_LOOKS } from "./dance.js";
+
 export const VISUALS = [
   { id: "flow", kind: 0, label: "vFlow" },
   { id: "cells", kind: 1, label: "vCells" },
@@ -254,9 +256,12 @@ export const LAYER_BYTES = 16;
 const num = (v, lo, hi, d) => { const n = Number(v); return v !== null && v !== "" && Number.isFinite(n) ? clamp(n, lo, hi) : d; };
 
 export const AUTO_LAYER = { id: "auto", kind: "vis", fam: "auto", full: true, x: 0, y: 0, w: 1, h: 1, op: 1, div: 1, react: 1, pulse: 0, aspect: 1, hidden: false };
-export const DASH = { mode: "mix", pool: [...RULES.pool], every: PHRASE, layers: [AUTO_LAYER] };
+export const DASH = { mode: "mix", pool: [...RULES.pool], every: PHRASE, layers: [AUTO_LAYER], dancers: [], look: "paper" };
+
+export const DANCE_LAYER = { id: "dance", kind: "dance", fam: null, full: true, x: 0, y: 0, w: 1, h: 1, op: 1, div: 1, react: 1, pulse: 0, aspect: 1, hidden: false };
 
 export function clampLayer(l = {}) {
+  if (l.kind === "dance") return { ...DANCE_LAYER, op: num(l.op, 0, 1, 1), hidden: !!l.hidden };
   const kind = l.kind === "img" ? "img" : "vis";
   const auto = kind === "vis" && (l.fam === "auto" || l.id === "auto");
   const fam = kind === "img" ? null : auto ? "auto" : visualIndex(l.fam) >= 0 ? l.fam : VISUALS[0].id;
@@ -283,11 +288,15 @@ export function clampDash(d = {}) {
     seen.add(l.id); layers.push(l);
   }
   if (!seen.has("auto")) layers.unshift({ ...AUTO_LAYER });
-  return { mode: d.mode === "pick" ? "pick" : "mix", pool: r.pool, every: r.every, layers };
+  const dancers = clampDancers(d.dancers);
+  const kept = dancers.length ? layers : layers.filter((l) => l.kind !== "dance");
+  if (dancers.length && !seen.has("dance")) kept.push({ ...DANCE_LAYER });
+  return { mode: d.mode === "pick" ? "pick" : "mix", pool: r.pool, every: r.every, layers: kept, dancers, look: DANCE_LOOKS.includes(d.look) ? d.look : DANCE_LOOKS[0] };
 }
 
-export const shownLayers = (d) => d.layers.filter((l) => !l.hidden && (l.kind === "img" || (d.mode === "mix" ? l.fam === "auto" : l.fam !== "auto")));
-export const listedLayers = (d) => d.layers.filter((l) => l.kind === "img" || (d.mode === "mix" ? l.fam === "auto" : l.fam !== "auto"));
+const ownLayer = (l) => l.kind === "img" || l.kind === "dance";
+export const shownLayers = (d) => d.layers.filter((l) => !l.hidden && (ownLayer(l) || (d.mode === "mix" ? l.fam === "auto" : l.fam !== "auto")));
+export const listedLayers = (d) => d.layers.filter((l) => ownLayer(l) || (d.mode === "mix" ? l.fam === "auto" : l.fam !== "auto"));
 export const picks = (d) => d.layers.filter((l) => l.kind === "vis" && l.fam !== "auto").map((l) => l.fam);
 
 export function togglePick(d, fam) {
@@ -352,7 +361,7 @@ export function packLayers(out, d, frame, slotOf = () => -1) {
     const slot = l.kind === "img" ? slotOf(l.id) : -1;
     if (l.kind === "img" && slot < 0) continue;
     const o = n * LAYER_BYTES, [x0, y0, x1, y1] = stageRect(l, frame);
-    out[o] = l.kind === "img" ? 2 : 1;
+    out[o] = l.kind === "dance" ? 3 : l.kind === "img" ? 2 : 1;
     out[o + 1] = l.kind === "img" ? slot : l.fam === "auto" ? 255 : visualIndex(l.fam);
     u16(out, o + 2, x0); u16(out, o + 4, y0); u16(out, o + 6, x1); u16(out, o + 8, y1);
     out[o + 10] = Math.round(l.op * 255);
