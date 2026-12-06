@@ -119,14 +119,14 @@ export function fixMp4Duration(b) {
 }
 
 /**
- * Divides the time scale and duration of mvhd and every mdhd by `round(fps / 30)` (2 at 60 fps, 4 at 120 fps),
- * leaving the samples untouched, so TikTok's transcoder reads a 30 fps file and keeps every frame.
+ * Divides the time scale and duration of mvhd and every mdhd by `ceil(fps / 31)` (2 from 32 to 62 fps, 4 at 120 fps),
+ * leaving the samples untouched, so TikTok's transcoder reads at most 30 fps and keeps every frame.
  * @param {Uint8Array} b file bytes, patched in place
  * @param {number} fps the measured frame rate
  * @returns {number} the divider applied, 1 when nothing changed
  */
 export function tiktokFps(b, fps) {
-  const div = fps >= 90 ? 4 : fps >= 45 ? 2 : 1;
+  const div = Math.max(1, Math.ceil(fps / 31));
   if (div === 1) return 1;
   for (const x of mp4Boxes(b).filter((x) => x.type === "mvhd" || x.type === "mdhd")) {
     const h = headerTimes(b, x);

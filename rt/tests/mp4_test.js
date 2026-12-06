@@ -49,7 +49,7 @@ Deno.test("mp4: a header that says one second is rewritten to the real minute", 
   assertAlmostEquals(durOf(b, "tkhd") / 1000, 60, 0.01);
 });
 
-Deno.test("mp4: the TikTok patch divides time scales by 4 at 120 fps and by 2 at 60, frames untouched", () => {
+Deno.test("mp4: the TikTok patch divides time scales by 4 at 120 fps and by 2 from 40 to 60, frames untouched", () => {
   const b = fixMp4Duration(clip({ seconds: 2, fps: 120 }));
   const before = mp4Boxes(b).filter((x) => x.type === "mdat").length;
   assertEquals(tiktokFps(b, 119.6), 4);
@@ -57,6 +57,8 @@ Deno.test("mp4: the TikTok patch divides time scales by 4 at 120 fps and by 2 at
   assertEquals(tsOf(b, "mdhd"), 22500);
   assertEquals(mp4Boxes(b).filter((x) => x.type === "mdat").length, before);
   assertEquals(tiktokFps(fixMp4Duration(clip({ seconds: 1, fps: 60 })), 60), 2);
+  assertEquals(tiktokFps(fixMp4Duration(clip({ seconds: 1, fps: 60 })), 46.1), 2);
+  assertEquals(tiktokFps(fixMp4Duration(clip({ seconds: 1, fps: 40 })), 40), 2);
   assertEquals(tiktokFps(fixMp4Duration(clip({ seconds: 1, fps: 30 })), 30), 1);
 });
 
