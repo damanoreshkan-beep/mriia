@@ -6,7 +6,7 @@ import { gate } from "/_rt/gate.js";
 import { charOf } from "/_rt/genchar.js";
 import { makeWallet } from "/_rt/wallet.js";
 import { CHARACTERS, registerChars } from "./characters.js";
-import { DEFAULT_MOVES, MOVE_IDS, isMoveId } from "./dances.js";
+import { DEFAULT_MOVES, MOVE_IDS, isMoveId } from "/_rt/moves.js";
 
 export const GEN_PRICE = 1000;
 export const wallet = makeWallet("afterdark", { gateBalance: 1250 });

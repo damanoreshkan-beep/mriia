@@ -1,4 +1,4 @@
-import { clampDancers, DANCE_LOOKS } from "./dance.js";
+import { clampDancers, clampMoves, DANCE_LOOKS } from "./dance.js";
 
 export const VISUALS = [
   { id: "flow", kind: 0, label: "vFlow" },
@@ -258,7 +258,7 @@ export const LAYER_BYTES = 16;
 const num = (v, lo, hi, d) => { const n = Number(v); return v !== null && v !== "" && Number.isFinite(n) ? clamp(n, lo, hi) : d; };
 
 export const AUTO_LAYER = { id: "auto", kind: "vis", fam: "auto", full: true, x: 0, y: 0, w: 1, h: 1, op: 1, div: 1, react: 1, pulse: 0, aspect: 1, hidden: false };
-export const DASH = { mode: "mix", pool: [...RULES.pool], every: PHRASE, layers: [AUTO_LAYER], dancers: [], look: "paper" };
+export const DASH = { mode: "mix", pool: [...RULES.pool], every: PHRASE, layers: [AUTO_LAYER], dancers: [], look: "paper", moves: clampMoves([]) };
 
 export const DANCE_LAYER = { id: "dance", kind: "dance", fam: null, full: true, x: 0, y: 0, w: 1, h: 1, op: 1, div: 1, react: 1, pulse: 0, aspect: 1, hidden: false };
 
@@ -293,7 +293,7 @@ export function clampDash(d = {}) {
   const dancers = clampDancers(d.dancers);
   const kept = dancers.length ? layers : layers.filter((l) => l.kind !== "dance");
   if (dancers.length && !seen.has("dance")) kept.push({ ...DANCE_LAYER });
-  return { mode: d.mode === "pick" ? "pick" : "mix", pool: r.pool, every: r.every, layers: kept, dancers, look: DANCE_LOOKS.includes(d.look) ? d.look : DANCE_LOOKS[0] };
+  return { mode: d.mode === "pick" ? "pick" : "mix", pool: r.pool, every: r.every, layers: kept, dancers, look: DANCE_LOOKS.includes(d.look) ? d.look : DANCE_LOOKS[0], moves: clampMoves(d.moves) };
 }
 
 const ownLayer = (l) => l.kind === "img" || l.kind === "dance";

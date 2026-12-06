@@ -20,6 +20,7 @@ import {
   DASH, DIVS, MAX_VIS, MAX_IMG, clampDash, listedLayers, picks, togglePick, addImage, removeLayer, setLayer, raise, moveRect, resizeRect, stageRect, packLayers, shownLayers,
 } from "/_rt/takt.js";
 import { DANCE_CAST, DANCE_LOOKS, MAX_DANCERS, addDancer, setDancer, removeDancer, turnToward, avatarUrl, castUrl, isCast } from "/_rt/dance.js";
+import { MOVES, DEFAULT_MOVES, loadCatalog, getCatalog } from "/_rt/moves.js";
 import { makeGenerator, fetchMyChars, nameFrom } from "/_rt/genchar.js";
 import { adminPanel, session } from "/_rt/auth.js";
 import { logBands } from "/_rt/shyp.js";
@@ -115,7 +116,7 @@ function syncDance(d) {
   if (danceStage || !d.dancers.length || typeof document === "undefined") return;
   danceStage = import("/_rt/dancestage.js").then(({ createDanceStage }) => createDanceStage({
     getEnv: () => env,
-    getBoard: () => { const x = $dash.get(); return { dancers: x.dancers, look: x.look, frame: frameRect() }; },
+    getBoard: () => { const x = $dash.get(); return { dancers: x.dancers, look: x.look, moves: x.moves, frame: frameRect() }; },
     glbOf,
     onSheet: (s) => $danceSheet.set(s),
   })).catch(() => { danceStage = null; });
@@ -716,6 +717,7 @@ function LayerRow({ t, l, d, open, top, bottom }) {
       <${Segmented} label=${T(t, "dLook")} attr="data-dlook" value=${d.look} onChange=${(id) => dash((x) => clampDash({ ...x, look: id }))}
         items=${DANCE_LOOKS.map((id) => ({ id, label: T(t, id === "paper" ? "dPaper" : "dShadow"), icon: id === "paper" ? "lucide:scroll" : "lucide:moon" }))} />
       <${CastPicker} t=${t} d=${d} />
+      <${MovePicker} t=${t} d=${d} />
       <button type="button" data-lremove="dance" onClick=${() => dropLayer(l)} class=${`btn btn-ghost text-error self-start ${BIG}`}>
         <iconify-icon icon="lucide:trash-2" class="text-xl"></iconify-icon>${T(t, "dClear")}</button>
     </div>` : open ? html`<div data-layer-cfg class="flex flex-col gap-[var(--ms-gap)] px-2 pb-2">
@@ -736,6 +738,61 @@ function LayerRow({ t, l, d, open, top, bottom }) {
       </div>
     </div>` : null}
   </li>`;
+}
+
+const TIER_TINT = { light: "#8B5CF6", groove: "#39FF6A", drive: "#FF3EB5" };
+const SHOW_MAX = 400;
+const lower = (s) => String(s || "").toLowerCase();
+const setMoves = (ids) => dash((x) => clampDash({ ...x, moves: ids }));
+const toggleMove = (id) => dash((x) => {
+  const on = x.moves.includes(id);
+  if (on && x.moves.length === 1) return x;
+  return clampDash({ ...x, moves: on ? x.moves.filter((m) => m !== id) : [...x.moves, id] });
+});
+const moveChip = (on) => `ms-press btn rounded-full h-auto min-h-[var(--takt-tap)] py-2 pl-3 pr-4 gap-2 normal-case font-normal text-left max-w-full ${on ? "btn-primary" : "btn-ghost border border-base-content/15"}`;
+function MoveChip({ m, on }) {
+  const tint = TIER_TINT[m.tier] || TIER_TINT.groove;
+  return html`<button type="button" data-move=${m.id} aria-pressed=${String(on)} title=${m.name} onClick=${() => { haptic.tick(); toggleMove(m.id); }} class=${moveChip(on)}>
+    <span class="size-2.5 rounded-full shrink-0" style=${`background:${tint};box-shadow:${on ? `0 0 6px ${tint}` : "none"}`}></span>
+    <span class="text-sm leading-tight min-w-0 [overflow-wrap:anywhere]">${m.name}</span>
+  </button>`;
+}
+function MovePicker({ t, d }) {
+  const [catalog, setCatalog] = useState(getCatalog());
+  const [q, setQ] = useState("");
+  const [more, setMore] = useState(false);
+  useEffect(() => { if (!catalog) loadCatalog().then(setCatalog); }, []);
+  const chosen = new Set(d.moves);
+  const ql = lower(q.trim());
+  const hit = (m) => !ql || lower(m.name).includes(ql) || lower(m.title).includes(ql);
+  const libDances = (catalog || []).filter((m) => m.dance), libRest = (catalog || []).filter((m) => !m.dance);
+  const curated = MOVES.filter(hit), dances = libDances.filter(hit);
+  const rest = more || ql ? libRest.filter(hit) : [];
+  const allDanceIds = [...MOVES.map((m) => m.id), ...libDances.map((m) => m.id)];
+  const isStars = d.moves.length === DEFAULT_MOVES.length && DEFAULT_MOVES.every((id) => chosen.has(id));
+  const allOn = allDanceIds.length > 0 && allDanceIds.every((id) => chosen.has(id));
+  return html`<div data-move-picker class="flex flex-col gap-2 pt-2">
+    <span class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-muted">${T(t, "dMoves", { n: d.moves.length })}</span>
+    <div class="flex flex-wrap gap-2 items-center">
+      <button type="button" data-stars aria-pressed=${String(isStars)} onClick=${() => { haptic.tick(); setMoves(DEFAULT_MOVES.slice()); }} class=${moveChip(isStars)}>
+        <iconify-icon icon="lucide:star" class="text-lg"></iconify-icon>${T(t, "dStars")}</button>
+      <button type="button" data-all-moves aria-pressed=${String(allOn)} onClick=${() => { haptic.tick(); setMoves(allOn ? DEFAULT_MOVES.slice() : allDanceIds); }} class=${moveChip(allOn)}>
+        <iconify-icon icon="lucide:sparkles" class="text-lg"></iconify-icon>${T(t, "dAllDances")}</button>
+      <textarea rows="1" data-line enterkeyhint="search" data-move-search value=${q} placeholder=${T(t, "dSearch")} aria-label=${T(t, "dSearch")} onInput=${(e) => setQ(e.currentTarget.value)}
+        class="textarea textarea-bordered bg-base-100 flex-1 min-w-48 min-h-[var(--takt-tap)] text-base leading-snug"></textarea>
+    </div>
+    <div data-move-list class="flex flex-wrap gap-2">
+      ${curated.map((m) => html`<${MoveChip} key=${m.id} m=${m} on=${chosen.has(m.id)} />`)}
+      ${dances.map((m) => html`<${MoveChip} key=${m.id} m=${m} on=${chosen.has(m.id)} />`)}
+    </div>
+    ${!catalog ? html`<p class="text-sm text-muted">${T(t, "dLoadingLib")}</p>`
+      : more || ql ? html`
+        <span class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-muted pt-2">${T(t, "dMore", { n: rest.length })}</span>
+        <div data-more-list class="flex flex-wrap gap-2">${rest.slice(0, SHOW_MAX).map((m) => html`<${MoveChip} key=${m.id} m=${m} on=${chosen.has(m.id)} />`)}</div>
+        ${rest.length > SHOW_MAX ? html`<p class="text-sm text-muted">${T(t, "dNarrow")}</p>` : null}`
+      : html`<button type="button" data-more-moves onClick=${() => setMore(true)} class=${`btn btn-ghost self-start ${BIG}`}>
+          <iconify-icon icon="lucide:chevrons-down" class="text-xl"></iconify-icon>${T(t, "dMore", { n: libRest.length })}</button>`}
+  </div>`;
 }
 
 function CastPicker({ t, d }) {

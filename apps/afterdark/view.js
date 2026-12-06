@@ -15,7 +15,7 @@ import { retryDelay, progressCheck } from "/_rt/tide.js";
 import { VPS_PROXY } from "/_rt/feed.js";
 import { bassEnergy, stepPulse, idleGroove, integratePhase } from "/_rt/afterdark.js";
 import { spectralFlux, createBeatState, stepBeat, BPM_REF } from "/_rt/afterbeat.js";
-import { MOVE_IDS, loadCatalog } from "./dances.js";
+import { MOVE_IDS, loadCatalog } from "/_rt/moves.js";
 import { $cast, $moves, getCast, getMoves } from "./state.js";
 export { castView } from "./cast.js";
 import { readPalette, isDay, SLOTS } from "./palette.js";

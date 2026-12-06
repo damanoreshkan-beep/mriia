@@ -8,8 +8,18 @@
  * @module
  */
 
+import { DEFAULT_MOVES, isMoveId } from "./moves.js";
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const frac = (x) => x - Math.floor(x);
+
+/** The most moves a board chooses from. */
+export const MAX_MOVES = 3000;
+/** The chosen moves: move ids only, once each, at most MAX_MOVES; nothing chosen is the starred set. Pure. */
+export function clampMoves(raw) {
+  const ids = [...new Set((Array.isArray(raw) ? raw : []).filter((id) => typeof id === "string" && isMoveId(id)))].slice(0, MAX_MOVES);
+  return ids.length ? ids : DEFAULT_MOVES.slice();
+}
 const num = (v, lo, hi, d) => { const n = Number(v); return v !== null && v !== "" && v !== undefined && Number.isFinite(n) ? clamp(n, lo, hi) : d; };
 
 /** The most dancers a board holds. */
@@ -34,16 +44,11 @@ export const DANCE_CAST = [
   { id: "louise", name: "Louise" }, { id: "kachujin", name: "Kachujin" }, { id: "jolleen", name: "Jolleen" },
   { id: "pirate", name: "Pirate" }, { id: "akai", name: "Akai" },
 ];
-/** The bundled moves a board cycles through, phrase by phrase. */
-export const DANCE_MOVES = ["108850901", "108860901", "125680901", "108880901", "108890901", "108780901", "108780902", "101960906", "128660902", "109560901", "108710901", "108720901", "109070901"];
-
 const ASSETS = "/afterdark/assets/";
 /** The GLB of a bundled character. */
 export const castUrl = (id) => `${ASSETS}${id}.glb`;
 /** The face of a bundled character. */
 export const avatarUrl = (id) => `${ASSETS}av-${id}.png`;
-/** The GLB of a bundled move. */
-export const moveUrl = (id) => `${ASSETS}move-${id}.glb`;
 /** True for a bundled character id. */
 export const isCast = (id) => DANCE_CAST.some((c) => c.id === id);
 

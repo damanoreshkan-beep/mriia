@@ -6,7 +6,7 @@ import { Segmented, Sheet } from "/_rt/ui.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { CHARACTERS, avatarUrl } from "./characters.js";
-import { MOVES, DEFAULT_MOVES, loadCatalog, getCatalog } from "./dances.js";
+import { MOVES, DEFAULT_MOVES, loadCatalog, getCatalog } from "/_rt/moves.js";
 import { CoinSheet } from "/_rt/coinsheet.js";
 import { Pixels } from "/_rt/skeleton.js";
 import { ORGANIC, shapeOf, pathOf } from "/_rt/shape.js";

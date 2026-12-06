@@ -1,3 +1,4 @@
+/** The curated moves shipped with afterdark: `{ id, name, tier, star? }`. */
 export const MOVES = [
   { id: "108850901", name: "Robot v1",        tier: "drive",  star: true },
   { id: "108860901", name: "Robot v2",        tier: "drive",  star: true },
@@ -37,26 +38,36 @@ export const MOVES = [
   { id: "128660901", name: "Maraschino",      tier: "light" },
 ];
 
+/** Every curated move id, in order. */
 export const MOVE_IDS = MOVES.map((m) => m.id);
+/** The starred moves: the set a new stage dances. */
 export const DEFAULT_MOVES = MOVES.filter((m) => m.star).map((m) => m.id);
+/** A curated move by id, or null. Pure. */
 export const moveById = (id) => MOVES.find((m) => m.id === id) || null;
-export const LIB_URL = "/geo/mx";   
+/** Where the library's clips are served on the farm. */
+export const LIB_URL = "/geo/mx";
 const BUNDLED = new Set(MOVE_IDS);
+/** True for anything shaped like a move id. Pure. */
 export const isMoveId = (id) => /^\d{6,}$/.test(String(id));
-export const moveUrl = (id) => (BUNDLED.has(id) ? new URL(`assets/move-${id}.glb`, import.meta.url).href : (isMoveId(id) ? `${LIB_URL}/move/${id}.glb` : null));
+/** The GLB of a move: a curated one ships with afterdark, a library one comes from LIB_URL; null for a non-id. */
+export const moveUrl = (id) => (BUNDLED.has(id) ? `/afterdark/assets/move-${id}.glb` : (isMoveId(id) ? `${LIB_URL}/move/${id}.glb` : null));
 let catalog = null, catalogP = null;
 const libTier = new Map();
+/** The library catalogue (`/afterdark/moves.json`) without the curated moves, fetched once: `[{ id, name, title, dance, tier }]`. */
 export function loadCatalog() {
-  if (!catalogP) catalogP = fetch(new URL("moves.json", import.meta.url)).then((r) => r.json()).then((list) => {
+  if (!catalogP) catalogP = fetch("/afterdark/moves.json").then((r) => r.json()).then((list) => {
     catalog = list.filter((m) => !BUNDLED.has(m.id));
     for (const m of catalog) libTier.set(m.id, m.tier);
     return catalog;
   }).catch(() => { catalogP = null; return []; });
   return catalogP;
 }
+/** The catalogue once loaded, else null. */
 export const getCatalog = () => catalog;
+/** A library move's energy tier (light / groove / drive), groove until the catalogue says. */
 export const libTierOf = (id) => libTier.get(id) || "groove";
 
+/** The chosen moves split by energy tier; an empty tier borrows the whole set. Pure over the loaded catalogue. */
 export function tiersFor(ids) {
   const on = ids.map((id) => moveById(id) || { id, tier: libTierOf(id) });
   const pick = (t) => on.filter((m) => m.tier === t).map((m) => m.id);

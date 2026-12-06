@@ -11,7 +11,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
-import { castUrl, moveUrl, DANCE_MOVES, clipBeats, clipTime, phraseMove, danceBeat, packDancers, MAX_DANCERS, DANCER_FLOATS, TILE_ASPECT } from "./dance.js";
+import { castUrl, clipBeats, clipTime, phraseMove, danceBeat, packDancers, MAX_DANCERS, DANCER_FLOATS, TILE_ASPECT, PHRASE_BEATS } from "./dance.js";
+import { DEFAULT_MOVES, moveUrl } from "./moves.js";
 
 const DRACO_PATH = "https://www.gstatic.com/draco/versioned/decoders/1.5.7/";
 const TILE_H = 256, TILE_W = TILE_H * TILE_ASPECT, COLS = 8, ROWS = 2, TILES = COLS * ROWS;
@@ -95,14 +96,25 @@ export function createDanceStage({ getEnv, getBoard, glbOf = castUrl, onSheet = 
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const hipsOf = (obj) => { let h = null; obj.traverse((o) => { if (!h && /hips$/i.test(o.name)) h = o; }); return h ? { y: h.position.y, prefix: h.name.replace(/hips$/i, "") } : { y: 0, prefix: "" }; };
 
-  const moves = new Map(), loadingMoves = new Set();
+  const moves = new Map(), loadingMoves = new Set(), failedMoves = new Set();
   const loadMove = (id) => {
-    if (moves.has(id) || loadingMoves.has(id)) return;
+    if (!id || moves.has(id) || loadingMoves.has(id) || failedMoves.has(id)) return;
+    const url = moveUrl(id);
+    if (!url) { failedMoves.add(id); return; }
     loadingMoves.add(id);
-    loader.loadAsync(moveUrl(id)).then((g) => {
+    loader.loadAsync(url).then((g) => {
       const clip = g.animations[0];
       if (!dead && clip) moves.set(id, { clip, hips: hipsOf(g.scene), beats: clipBeats(clip.duration) });
-    }).catch(() => {}).finally(() => loadingMoves.delete(id));
+      else failedMoves.add(id);
+    }).catch(() => failedMoves.add(id)).finally(() => loadingMoves.delete(id));
+  };
+  const choose = (chosen, beatIndex, salt, current) => {
+    const want = phraseMove(chosen, beatIndex, salt);
+    loadMove(want);
+    loadMove(phraseMove(chosen, beatIndex + PHRASE_BEATS, salt));
+    if (moves.has(want)) return want;
+    if (current && moves.has(current)) return current;
+    return chosen.find((m) => moves.has(m)) || [...moves.keys()][0] || null;
   };
 
   const fitClip = (src, cast) => {
@@ -171,7 +183,7 @@ export function createDanceStage({ getEnv, getBoard, glbOf = castUrl, onSheet = 
   const pack = new Float32Array(MAX_DANCERS * DANCER_FLOATS);
   const order = [];
   let dead = false, raf = 0;
-  for (const id of DANCE_MOVES) loadMove(id);
+  loadMove(DEFAULT_MOVES[0]);
 
   function frame() {
     if (dead) return;
@@ -187,7 +199,9 @@ export function createDanceStage({ getEnv, getBoard, glbOf = castUrl, onSheet = 
     for (const e of casts.values()) if (e.root && !e.root.userData.looked) { e.root.traverse((o) => { if (o.isMesh) o.material = look === "shadow" ? shadowMat : paperMat; }); e.root.userData.looked = true; }
     setLook(b.look === "shadow" ? "shadow" : "paper");
 
-    const env = getEnv() || {}, ready = [...moves.keys()];
+    const env = getEnv() || {};
+    const picked = (Array.isArray(b.moves) && b.moves.length ? b.moves : DEFAULT_MOVES).filter((m) => !failedMoves.has(m));
+    const chosen = picked.length ? picked : DEFAULT_MOVES;
     const { index: beatIndex, phase: beatPhase } = danceBeat(env.beatIndex, env.beatPhase, env.bpm);
     renderer.setRenderTarget(atlas);
     renderer.setClearColor(0x000000, 0);
@@ -196,7 +210,7 @@ export function createDanceStage({ getEnv, getBoard, glbOf = castUrl, onSheet = 
     for (const id of wanted) {
       const e = casts.get(id);
       if (!e?.root) { if (e) e.tile = -1; continue; }
-      const mid = phraseMove(ready, beatIndex, wanted.indexOf(id));
+      const mid = choose(chosen, beatIndex, wanted.indexOf(id), e.move);
       const src = mid && moves.get(mid);
       if (src) {
         let a = e.actions.get(mid);
