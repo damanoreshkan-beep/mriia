@@ -12,8 +12,9 @@ export default [
   {
     name: "дзвінок: з панелі курсів", run: async (h) => {
       await load(h);
-      await h.click("#watch-btn"); await h.wait(400);
-      h.expect((await h.count('[data-watch="uah"]')) === 1, "немає картки сповіщень");
+      h.expect(await h.until('!!document.querySelector("#watch-btn")'), "немає дзвіночка в шапці");
+      await h.click("#watch-btn");
+      h.expect(await h.until(`document.querySelectorAll('[data-watch="uah"]').length === 1`), "немає картки сповіщень");
       h.expect((await h.count("[data-watch-value]")) === 1, "немає поля порогу");
       await h.back(); await h.wait(250);
     },
