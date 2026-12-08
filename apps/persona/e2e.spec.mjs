@@ -93,10 +93,10 @@ export default [
   {
     name: "присутність: де є WebGL, поле малюється саме ним (не тихий відкат)", run: async (h) => {
       h.expect(await openFirst(h), "розмова не відкрилася");
-      h.expect((await h.count("[data-stage]")) === 1, "немає полотна присутності");
-      for (let i = 0; i < 30; i++) { if ((await h.attr("[data-stage]", "data-render")) === "webgl") break; await h.wait(200); }
-      const has = await h.attr("[data-stage]", "data-haswebgl");
-      if (has === "yes") h.expect((await h.attr("[data-stage]", "data-render")) === "webgl", `WebGL є, а поле не малюється: err=${await h.attr("[data-stage]", "data-err")}`);
+      h.expect((await h.count("[data-chat] [data-stage]")) === 1, "немає полотна присутності");
+      for (let i = 0; i < 30; i++) { if ((await h.attr("[data-chat] [data-stage]", "data-render")) === "webgl") break; await h.wait(200); }
+      const has = await h.attr("[data-chat] [data-stage]", "data-haswebgl");
+      if (has === "yes") h.expect((await h.attr("[data-chat] [data-stage]", "data-render")) === "webgl", `WebGL є, а поле не малюється: err=${await h.attr("[data-chat] [data-stage]", "data-err")}`);
     },
   },
 ];
