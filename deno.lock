@@ -1556,7 +1556,7 @@
     "https://esm.sh/three@0.171.0/es2022/examples/jsm/loaders/DRACOLoader.mjs": "1994532c84a39e3f22515d2c7fc9de6f5650d99d34f3289da3cd2b87be5457cc",
     "https://esm.sh/three@0.171.0/es2022/examples/jsm/loaders/KTX2Loader.mjs": "2b407cf391a10c35a72fe81cf50900b72eae4e31e56d264ff66404b7fdc673ee",
     "https://esm.sh/three@0.171.0/es2022/three.mjs": "ec00dfc59369a4464baeac06d9cee4327d4230af27509503a831afa60e2bbb4c",
-    "https://esm.sh/three@0.171.0/examples/jsm/controls/OrbitControls.js": "45ce8de319f41bdb25562b210f8ffa9929227872c787c0e034ada6bd3c772c1f",
+    "https://esm.sh/three@0.171.0/examples/jsm/controls/OrbitControls.js": "a91c2b4a221a2aa4356954012ff7a73fe5a391d6c178a15d2b6b59f1f2d8e71f",
     "https://esm.sh/three@0.171.0/examples/jsm/environments/RoomEnvironment.js": "cdc1b7a7a3ef29252404f483343943421c4b7b1c48c466a5426516295a58d059",
     "https://esm.sh/three@0.171.0/examples/jsm/libs/meshopt_decoder.module.js": "f22376467787f2c35a85b78c95529528b2b06b77ac8f962fb8abd895be01e484",
     "https://esm.sh/three@0.171.0/examples/jsm/loaders/DRACOLoader.js": "9932c43b19922cc9d3b13d6116c6c9277fd15cf59a4c5563f9905d8d0c1970c4",
