@@ -6,7 +6,7 @@
     "jsr:@deno-library/progress@^1.5.1": "1.5.1",
     "jsr:@deno/cache-dir@0.22.2": "0.22.2",
     "jsr:@deno/graph@0.86": "0.86.9",
-    "jsr:@microspec/core@1": "1.2.221",
+    "jsr:@microspec/core@1": "1.2.225",
     "jsr:@std/assert@*": "1.0.19",
     "jsr:@std/assert@1": "1.0.19",
     "jsr:@std/async@1": "1.4.0",
@@ -38,8 +38,8 @@
     "npm:@jsquash/png@3.0.1": "3.0.1",
     "npm:@jsquash/resize@2.1.0": "2.1.0",
     "npm:@jsquash/webp@1.4.0": "1.4.0",
-    "npm:@jsr/microspec__core@1": "1.2.221",
-    "npm:@jsr/microspec__core@1.2.221": "1.2.221",
+    "npm:@jsr/microspec__core@1": "1.2.225",
+    "npm:@jsr/microspec__core@1.2.225": "1.2.225",
     "npm:@nanostores/persistent@0.10.2": "0.10.2_nanostores@0.11.4",
     "npm:@nanostores/preact@0.5.2": "0.5.2_nanostores@0.11.4_preact@10.27.1",
     "npm:@resvg/resvg-wasm@2.6.2": "2.6.2",
@@ -831,8 +831,8 @@
         "npm:wabt"
       ]
     },
-    "@microspec/core@1.2.221": {
-      "integrity": "712b5fb356b890c1fb7397709004f2e199daad791445c53fcd32ef1ef84983a9",
+    "@microspec/core@1.2.225": {
+      "integrity": "3c826872d08a7785d6dfede01e4cad59b5391f2cce6bf2b94ddff8e72624ecfd",
       "dependencies": [
         "jsr:@astral/astral",
         "jsr:@b-fuze/deno-dom",
@@ -1006,8 +1006,8 @@
       ],
       "tarball": "https://npm.jsr.io/~/11/@jsr/denosaurs__plug/1.0.3.tgz"
     },
-    "@jsr/microspec__core@1.2.221": {
-      "integrity": "sha512-P+B+IcOwQMt7kGywXUqlZxUKL3w+FbOI/xAs9ua6l4fPl0aidOF9nDBCtGm529DdO2+l4A5/AwSTGnNafOHXyQ==",
+    "@jsr/microspec__core@1.2.225": {
+      "integrity": "sha512-ar0aId02spLijoXWxEl7qAKBSOhGChdCP66Vbd/TDk5BuEN+ZZzX/QBC8RbY/BQv2vLGxUGQSuH7gY5IEa6chg==",
       "dependencies": [
         "@jsquash/png",
         "@jsquash/webp",
@@ -1030,7 +1030,7 @@
         "topojson-client",
         "wabt"
       ],
-      "tarball": "https://npm.jsr.io/~/11/@jsr/microspec__core/1.2.221.tgz"
+      "tarball": "https://npm.jsr.io/~/11/@jsr/microspec__core/1.2.225.tgz"
     },
     "@jsr/std__assert@0.213.1": {
       "integrity": "sha512-mbq7QHPHeAJiJJlwmjNI0uoZlvIU2rG89df8ceeJB1pgE5b54DkiNhjQmmfBft0/fYO8/d933rBYwcNzuLxhXA==",

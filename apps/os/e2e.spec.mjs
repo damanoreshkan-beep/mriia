@@ -55,6 +55,19 @@ export default [
     },
   },
   {
+    name: "mesh: creating the BLE mesh bridge shows the mesh ID and the peers", run: async (h) => {
+      await h.click('[data-tab="home"]');
+      await h.until(`!!document.querySelector('[data-go="audit"]')`);
+      await h.click('[data-go="audit"]');
+      await h.until(`!!document.querySelector('#mesh-toggle') && !document.querySelector('#mesh-toggle').disabled`);
+      await h.click("#mesh-toggle");
+      await h.until(`document.querySelector('[data-audit]').textContent.includes('anon4f2a')`);
+      h.expect((await h.count("#bridge-copy")) === 1, "немає кнопки копіювання токена mesh");
+      await h.back();
+      await h.until(`!!document.querySelector('[data-tiles]')`);
+    },
+  },
+  {
     name: "permissions: every capability is a tile, and a tile carries its state", run: async (h) => {
       await h.click('[data-tab="home"]'); await h.wait(200);
       await h.click('[data-go="perms"]'); await h.wait(300);
