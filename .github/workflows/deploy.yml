@@ -31,6 +31,12 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Cache deno deps (DENO_DIR, keyed on the lockfile)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/deno
+          key: deno-${{ hashFiles('deno.lock') }}
+          restore-keys: deno-
       - name: The core, as a package
         # flagged, once: this farm consumes its own fresh publishes inside the registry's quarantine window
         run: deno install --minimum-dependency-age 0
