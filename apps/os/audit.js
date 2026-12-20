@@ -12,10 +12,7 @@ const PORT = CONFIG.bridgePort;
 
 export function Audit({ t, toast }) {
   const [srv, setSrv] = useState(null);
-  const [set, setSet] = useState(null);
   const [report, setReport] = useState(null);
-  const [bright, setBright] = useState(50);
-  const [vol, setVol] = useState(50);
   const [busy, setBusy] = useState(false);
   const [overlay, setOverlay] = useState(null);
   const [mesh, setMesh] = useState(null);
@@ -33,7 +30,6 @@ export function Audit({ t, toast }) {
           shell.call("mesh.bridge", { on: true }).then((b) => setMesh((was) => ({ ...was, token: b.token })), () => {});
         }
       }, () => setMesh(null))),
-      offered("control.settings", probe("control.settings", (s) => { setSet(s); setBright(s.brightness ?? 50); }, () => {})),
       offered("control.overlay", probe("control.overlay", (v) => setOverlay(v.granted), () => {})),
     ], { discard: true }));
   };
@@ -89,13 +85,6 @@ export function Audit({ t, toast }) {
   };
   const askOverlay = async () => { try { await shell.call("control.overlay", { ask: true }); } catch (e) { toast?.(String(e?.code || e)); } };
 
-  const setBrightness = async (v) => {
-    setBright(v);
-    try { await shell.call("control.brightness", { percent: v }); } catch (e) { toast?.(e?.code === "needsSettings" ? T(t, "bridgeGrant") : String(e?.code || e)); }
-  };
-  const setVolume = async (v) => { setVol(v); try { await shell.call("control.volume", { stream: "music", percent: v }); } catch (e) { toast?.(String(e?.code || e)); } };
-  const torch = async (on) => { try { await shell.call("control.torch", { on }); } catch (e) { toast?.(String(e?.code || e)); } };
-
   return html`<div class="flex flex-col gap-[var(--ms-gap)] pt-1">
     <${Panel} title=${T(t, "bridgeTitle")}>
       <div data-audit class="flex flex-col">
@@ -123,27 +112,6 @@ export function Audit({ t, toast }) {
       ${overlay === false ? html`<button id="bridge-overlay" class="btn btn-sm rounded-full w-full gap-2 mt-2" onClick=${askOverlay}>
         ${Icon("lucide:app-window")}<span>${T(t, "bridgeOverlayAsk")}</span>
       </button>` : null}
-    <//>
-
-    <${Panel} title=${T(t, "ctrlTitle")}>
-      <label class="flex flex-col gap-1.5 py-2">
-        <span class="text-xs uppercase tracking-wider text-muted">${T(t, "ctrlBrightness")} · ${bright}%</span>
-        <input type="range" min="0" max="100" value=${bright} disabled=${!shell.has("control.brightness")}
-          onChange=${(e) => setBrightness(Number(e.target.value))} class="range range-primary range-sm" />
-      </label>
-      <label class="flex flex-col gap-1.5 py-2">
-        <span class="text-xs uppercase tracking-wider text-muted">${T(t, "ctrlVolume")} · ${vol}%</span>
-        <input type="range" min="0" max="100" value=${vol} disabled=${!shell.has("control.volume")}
-          onChange=${(e) => setVolume(Number(e.target.value))} class="range range-primary range-sm" />
-      </label>
-      <div class="flex gap-2 pt-1">
-        <button class="btn btn-sm rounded-full flex-1 gap-2" disabled=${!shell.has("control.torch")} onClick=${() => torch(true)}>
-          ${Icon("lucide:flashlight")}<span>${T(t, "ctrlTorchOn")}</span>
-        </button>
-        <button class="btn btn-sm rounded-full flex-1 gap-2" disabled=${!shell.has("control.torch")} onClick=${() => torch(false)}>
-          ${Icon("lucide:flashlight-off")}<span>${T(t, "ctrlTorchOff")}</span>
-        </button>
-      </div>
     <//>
 
     <${Panel} title=${T(t, "auditTitle")}>
