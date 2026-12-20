@@ -85,7 +85,7 @@ const SPEC = compact({ id: WEATHER.id, category: WEATHER.category, tabs: [{ id: 
   hero: { value: NOW.hero.value, unit: NOW.hero.unit, caption: NOW.hero.caption, metrics: NOW.hero.metrics.slice(0, 2) } }] })
   .replace(/("(?:[^"\\]|\\.)*")(\s*:)?|([{}[\],])/g, (m, str, colon, p) => str ? `<span class="${colon ? "k" : "s"}">${esc(str)}</span>${colon ?? ""}` : `<span class="p">${p}</span>`);
 const TECH = [["core", "jsr", "https://jsr.io/@microspec/core"], ["deno", "deno", "https://deno.com"], ["webgl", "webgl", ""], ["wasm", "webassembly", ""],
-  ["android", "android", ""], ["mesh", "bluetooth", ""]];
+  ["android", "android", ""]];
 
 function page(lang) {
   const L = LOCALES[lang];

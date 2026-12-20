@@ -61,8 +61,6 @@
   "tech_wasm": "The engines for sound, radio and the honeycomb, compiled to bytes.",
   "tech_android_t": "Android bridge",
   "tech_android": "Any app can become an APK. Then the page gets vibration, the torch, files, Bluetooth and the lock screen.",
-  "tech_mesh_t": "BLE mesh",
-  "tech_mesh": "Phones talk to each other with no internet and no pairing.",
   "codeMriia": "Mriia on GitHub",
   "codeCore": "The core on GitHub"
 }
