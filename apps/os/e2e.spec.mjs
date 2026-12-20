@@ -9,9 +9,24 @@ export default [
       for (const want of [/gate device/i, /android/i, /%/, /bridge \d+/]) {
         h.expect(want.test(state), `панель пристрою без ${want}: ${state.slice(0, 200)}`);
       }
+      await h.click("[data-home] summary");
+      h.expect(await h.until('document.querySelectorAll("[data-go][data-form]").length === 8'), "немає восьми форм");
       h.expect((await h.count("[data-tiles] [data-go]")) === 8, "очікував вісім плиток входу");
       h.expect((await h.count('[data-go="gear"]')) === 1, "немає плитки пристроїв");
       h.expect((await h.count("[data-go][data-store]")) === 1, "немає плитки магазину");
+    },
+  },
+  {
+    name: "lite retains every destination and opens scenes", run: async (h) => {
+      await h.click("[data-lite]");
+      h.expect(await h.until('document.querySelectorAll("[data-comb=lite] [data-go]").length === 8'), "неповні соти");
+      h.expect((await h.count("[data-machine]")) === 0, "активна графіка у легкому режимі");
+      await h.click("[data-go=scenes]");
+      h.expect(await h.until('!!document.querySelector("[data-scenes-count]")'), "сцени недоступні");
+      await h.back();
+      h.expect(await h.until('!!document.querySelector("[data-comb=lite]")'), "скинувся режим");
+      await h.click("[data-lite]");
+      h.expect(await h.until('!!document.querySelector("[data-comb]:not([data-comb=lite])")'), "не повернулися соти");
     },
   },
   {

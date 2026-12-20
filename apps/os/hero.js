@@ -1,6 +1,5 @@
 import { html } from "htm/preact";
 import { useRef, useEffect } from "preact/hooks";
-import { GlStage } from "/_rt/glstage.js";
 import { T } from "/_rt/i18n.js";
 import { ROSTER, STATE } from "./devices.js";
 
@@ -30,26 +29,9 @@ function readTokens() {
 }
 const reduceMotion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 
-export function HeroAura({ alive = 0.6 } = {}) {
-  const acc = useRef([0.85, 0.71, 0.29]);
-  useEffect(() => {
-    const read = () => { acc.current = readTokens().accent.map((c) => c / 255); };
-    read();
-    if (typeof MutationObserver !== "function") return;
-    const mo = new MutationObserver(read);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
-    const id = setInterval(read, 1000);
-    return () => { mo.disconnect(); clearInterval(id); };
-  }, []);
-  const ink = () => [acc.current[0], acc.current[1], acc.current[2], 1];
-  const vary = () => [alive, 0, 0, 0];
-  return html`<${GlStage} shader=${new URL("hero-aura.frag", import.meta.url)} seed=${0.42}
-    zClass="z-0" ink=${ink} vary=${vary} />`;
-}
-
 const rgba = (c, a) => `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
 
-export function DeviceConstellation({ devices, t }) {
+export function DeviceConstellation({ devices, t, lite }) {
   const wrap = useRef();
   const cv = useRef();
   const st = useRef({ raf: 0, dead: false, tok: null, dpr: 1, w: 0, h: 0 }).current;
@@ -62,7 +44,7 @@ export function DeviceConstellation({ devices, t }) {
     let g0; try { g0 = ctx.createLinearGradient ? ctx.createLinearGradient(0, 0, 1, 1) : null; } catch { g0 = null; }
     if (!g0 || typeof g0.addColorStop !== "function") return;
     st.dead = false; st.tok = readTokens();
-    const still = reduceMotion();
+    const still = lite || reduceMotion() || !devices.some((d) => d.state === STATE.ACTIVE);
 
     const measure = () => {
       const r = box.getBoundingClientRect();
@@ -152,7 +134,7 @@ export function DeviceConstellation({ devices, t }) {
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
 
     return () => { st.dead = true; cancelAnimationFrame(st.raf); ro.disconnect(); mo.disconnect(); };
-  }, [devices]);
+  }, [devices, lite]);
 
   const label = (devices || []).map((d) => `${d.name || d.id}: ${T(t, "dv_" + d.state)}`).join(", ");
   return html`<div ref=${wrap} data-hero class="relative w-full" style="height:clamp(8.5rem,32vw,11rem)">

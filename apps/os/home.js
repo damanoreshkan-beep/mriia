@@ -1,5 +1,6 @@
 import { html } from "htm/preact";
-import { Fragment } from "preact";
+import { Overview } from "./overview.js";
+import { pathOf, shapeOf } from "/_rt/shape.js";
 import { useState, useEffect } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { atom } from "nanostores";
@@ -9,7 +10,7 @@ import { gate } from "/_rt/gate.js";
 import { shell } from "/_rt/shell.js";
 import { buildApk, apkFilename } from "/_rt/apk.js";
 import { PERMISSIONS, GROUPS, permLabels, permState, permRequest, refreshHeld } from "/_rt/permissions.js";
-import { HeroAura, DeviceConstellation } from "./hero.js";
+import { DeviceConstellation } from "./hero.js";
 import { ROSTER, STATE, classify as classifyDevices, demoStates } from "./devices.js";
 import { Icon, LABEL, CAPTION, Field } from "./ui.js";
 import { Console } from "./console.js";
@@ -25,6 +26,16 @@ import { tried, probe as probeOnce, offered } from "./probe.js";
 const probe = (action, land, lost) => offered(action, probeOnce(action, land, lost));
 
 const TILE_DOT = { granted: "bg-success", partial: "bg-warning", denied: "bg-error", needsApp: "bg-base-content/30", staleApp: "bg-warning", prompt: "", unsupported: "", unknown: "" };
+
+function Petal({ id, icon, dim, dot }) {
+  return html`<span class="relative grid place-items-center w-3/4 max-w-20 aspect-square">
+    <svg aria-hidden="true" viewBox="0 0 1 1" class="absolute inset-0 w-full h-full text-primary">
+      <path d=${pathOf(shapeOf(id))} fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".5" stroke-width=".014" />
+    </svg>
+    ${Icon(icon, dim ? "text-2xl text-muted" : "text-2xl text-base-content")}
+    ${dot ? html`<span class=${`absolute top-0 right-0 size-2.5 rounded-full ring-2 ring-base-100 ${dot}`} aria-hidden="true"></span>` : null}
+  </span>`;
+}
 
 function Launcher({ S, loc, t, toast }) {
   const L = permLabels(loc);
@@ -61,11 +72,9 @@ function Launcher({ S, loc, t, toast }) {
   const ordered = GROUPS.flatMap((g) => keys.filter((k) => PERMISSIONS[k].group === g));
 
   return html`<${Panel} title=${L.title}>
-    <div data-launcher class="grid grid-cols-4 @min-[520px]:grid-cols-6 gap-x-3 gap-y-4 pt-2">
+    <div data-launcher class="ms-comb pt-2"><div class="ms-comb-cells">
       <a data-store href="../store/" class="flex flex-col items-center gap-1.5 min-w-0">
-        <span class="grid place-items-center aspect-square w-full rounded-[var(--ms-r-in)] sf-raised sf-e2">
-          ${Icon("lucide:layout-grid", "text-2xl text-primary")}
-        </span>
+        <${Petal} id="os:store" icon="lucide:layout-grid" />
         <span class=${`${CAPTION} text-base-content/80`}>${T(t, "storeTile")}</span>
       </a>
       ${ordered.map((k) => {
@@ -74,14 +83,11 @@ function Launcher({ S, loc, t, toast }) {
         return html`<button key=${k} data-perm=${k} data-state=${st} onClick=${() => tap(k)}
             class="flex flex-col items-center gap-1.5 min-w-0 transition-opacity"
             aria-label=${`${L[k]} — ${L[st] || st}`}>
-          <span class=${`relative grid place-items-center aspect-square w-full rounded-[var(--ms-r-in)] sf-raised sf-e2 ${dim ? "opacity-45" : ""}`}>
-            ${Icon(PERMISSIONS[k].icon, "text-2xl text-base-content")}
-            ${TILE_DOT[st] ? html`<span class=${`absolute -top-1 -right-1 size-2.5 rounded-full ring-2 ring-base-100 ${TILE_DOT[st]}`} aria-hidden="true"></span>` : null}
-          </span>
+          <${Petal} id=${k} icon=${PERMISSIONS[k].icon} dim=${dim} dot=${TILE_DOT[st]} />
           <span class=${`${CAPTION} ${dim ? "text-muted" : "text-base-content/80"}`}>${L[k]}</span>
         </button>`;
       })}
-    </div>
+    </div></div>
   <//>`;
 }
 
@@ -147,6 +153,8 @@ export function home({ S, t, toast }) {
   const [usb, setUsb] = useState(null);
   const [alarms, setAlarms] = useState(null);
   const [srv, setSrv] = useState(null);
+  const prefs = useStore(S.toggles);
+  const lite = prefs.osLite ?? (!gate && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true);
   const [expanded, setExpanded] = useState(false);
   const [upd, setUpd] = useState(false);
 
@@ -168,8 +176,10 @@ export function home({ S, t, toast }) {
       const want = new URLSearchParams(location.search).get("home");
       if (want && ["perms", "console", "station", "ports", "audit", "gear", "scenes"].includes(want)) { $home.set(want); S.stack.set([want]); }
     }
-    const id = setInterval(read, HOME_MS);
-    return () => { clearInterval(id); $home.set(null); if (S.stack.get().length) S.stack.set([]); };
+    const refresh = () => { if (!document.hidden && !$home.get()) read(); };
+    const id = setInterval(refresh, HOME_MS);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", refresh); $home.set(null); if (S.stack.get().length) S.stack.set([]); };
   }, []);
 
   useEffect(() => S.stack.listen((v) => { if (!(v?.length) && $home.get()) $home.set(null); }), []);
@@ -215,34 +225,18 @@ export function home({ S, t, toast }) {
   ].filter(Boolean).join("  ·  ") || "—";
   const netSub = net?.connected ? [`${net.rssi} dBm`, band(net.freq), net.ip].filter(Boolean).join(" · ") : "";
 
-  const TILES = [
-    ["store", "lucide:layout-grid", T(t, "storeTile"), null],
-    ["gear", "lucide:usb", T(t, "tileGear"), () => open("gear")],
-    ["station", "lucide:server", T(t, "tileStation"), () => open("station")],
-    ["ports", "lucide:plug", T(t, "tilePorts"), () => open("ports")],
-    ["scenes", "lucide:clapperboard", T(t, "tileScenes"), () => open("scenes")],
-    ["perms", "lucide:shield-check", T(t, "tilePerms"), () => open("perms")],
-    ["console", "lucide:terminal", T(t, "tileConsole"), () => open("console")],
-    ["audit", "lucide:shield-alert", T(t, "tileAudit"), () => open("audit")],
-  ];
-
   const dvMap = gate ? demoStates() : classifyDevices({ present: shell.present, usb: usb || [], ble });
   const dv = ROSTER.map((d) => ({ ...d, state: dvMap.get(d.id) || STATE.ABSENT }));
-  const aliveN = dv.filter((d) => d.state === STATE.CONNECTED || d.state === STATE.ACTIVE).length;
-  const alive = 0.4 + 0.6 * (dv.length ? aliveN / dv.length : 0);
 
-  return html`<${Fragment}>
-    <${HeroAura} alive=${alive} />
-    <div data-home data-screen="home" data-bridge-on=${shell.present ? "1" : "0"} class="relative z-10 flex flex-col gap-[var(--ms-gap)] pt-1">
-      <header class="flex flex-col gap-2 px-1 py-2">
-        <h2 class="text-2xl font-semibold tracking-tight break-words">${info?.model || T(t, "myDevice")}</h2>
-        <div class="flex items-center gap-4 text-sm">
-          ${net ? html`<span class="flex items-center gap-2 min-w-0">
-            ${Icon("lucide:wifi", "text-lg shrink-0 text-primary")}
-            <span class="truncate">${net.connected && !net.ssid ? "Wi-Fi" : netLine}</span>
-          </span>` : null}
-        </div>
-      </header>
+  return html`<div data-home data-screen="home" data-bridge-on=${shell.present ? "1" : "0"}>
+    <${Overview} t=${t} open=${open} lite=${lite} expanded=${expanded}>
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-xl font-semibold tracking-tight truncate">${info?.model || T(t, "myDevice")}</h2>
+        <button data-lite aria-pressed=${lite} onClick=${() => S.toggles.set({ ...prefs, osLite: !lite })}
+          class=${`btn btn-sm rounded-full gap-1 shrink-0 ${lite ? "btn-primary" : "btn-ghost"}`}>
+          ${Icon("lucide:leaf")}${T(t, "liteMode")}
+        </button>
+      </div>
       ${!shell.present ? html`<div class=${`${CAPTION} text-muted text-center -mt-1`}>${T(t, "devNeedApp")}</div>` : null}
     ${shell.updateAvailable ? html`<${Panel} data-update>
       <div class="flex items-center gap-3">
@@ -255,52 +249,34 @@ export function home({ S, t, toast }) {
       </div>
     <//>` : null}
 
-    <div data-tiles class="flex flex-col gap-4">
-      <div class="grid grid-cols-2 @min-[680px]:grid-cols-4 gap-3">
-        ${[["scenes", "hintScenes"], ["gear", "hintGear"], ["perms", "hintPerms"], ["store", "hintStore"]].map(([id, hint]) => {
-          const [, icon, label, onClick] = TILES.find(([key]) => key === id);
-          const Tag = onClick ? "button" : "a";
-          return html`<${Tag} key=${id} data-go=${id} data-store=${onClick ? null : "true"} href=${onClick ? null : "../store/"} onClick=${onClick}
-            class="sf-raised sf-e2 rounded-[var(--ms-r-in)] flex flex-col items-start text-left p-4 min-w-0">
-            ${Icon(icon, id === "scenes" || id === "store" ? "text-3xl text-primary" : "text-3xl text-warning")}
-            <span class="mt-4 font-semibold">${label}</span>
-            <span class="text-sm text-muted leading-tight mt-1">${T(t, hint)}</span>
-          <//>`;
-        })}
-      </div>
-      <section>
-        <h3 class="text-sm text-muted px-1 mb-2">${T(t, "toolsTitle")}</h3>
-        <div class="grid grid-cols-2 @min-[520px]:grid-cols-4 gap-2">
-          ${TILES.filter(([id]) => ["station", "ports", "console", "audit"].includes(id)).map(([id, icon, label, onClick]) => html`
-            <button key=${id} data-go=${id} onClick=${onClick} class="flex items-center gap-3 text-sm py-3 px-2">
-              ${Icon(icon, "text-xl text-muted")}${label}
-            </button>`)}
-        </div>
-      </section>
-    </div>
-    <details onToggle=${(e) => setExpanded(e.currentTarget.open)}>
-      <summary class="cursor-pointer py-3 px-1 font-medium">${T(t, "deviceDetails")}</summary>
-      ${expanded ? html`<${DeviceConstellation} devices=${dv} t=${t} />` : null}
-    <${Panel}>
-      <div data-state class="flex flex-col">
-        <${Field} label=${T(t, "secDevice")} value=${info?.model || "—"}
-          sub=${info ? `Android ${info.release || "?"} · SDK ${info.sdk ?? "?"}` : ""} />
-        <${Field} label=${T(t, "secBattery")} value=${battLine} mono
-          tone=${batt && batt.level <= 15 && !batt.charging ? "bad" : batt?.charging ? "ok" : ""} />
-        <${Field} label=${T(t, "secNetwork")} value=${netLine} sub=${netSub} />
-        <${Field} label=${T(t, "secRadio")} value=${radioLine} mono />
-        <${Field} label=${T(t, "secStorage")} value=${roots == null ? "—" : roots.length ? roots.map((r) => r.name).join(" · ") : T(t, "secNoFolder")} />
-        <${Field} label=${T(t, "secStation")} value=${srv?.running ? (srv.url || T(t, "srvOn")) : T(t, "srvOff")} mono
-          tone=${srv?.running ? "ok" : ""} />
-        <${Field} label=${T(t, "secAlarms")} value=${alarms == null ? "—" : String(alarms.length)} mono
-          sub=${alarms?.length ? new Date(Math.min(...alarms.map((a) => a.at))).toLocaleString(loc, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : ""} />
-        <${Field} label=${T(t, "secBridge")} value=${shell.present ? `bridge ${shell.version}` : T(t, "bridgeOff")} mono
-          tone=${shell.present ? "ok" : "bad"}
-          sub=${info?.missing?.length ? `missing ${info.missing.join(" ")}` : ""} />
-      </div>
-    <//>
 
-    </details>
-  </div>
-  <//>`;
+      <details onToggle=${(e) => setExpanded(e.currentTarget.open)}>
+        <summary class="cursor-pointer py-2 text-sm font-medium">
+          ${T(t, "deviceDetails")}
+          ${net ? html`<span class="inline-flex max-w-[48%] align-middle items-center gap-1 ml-2 text-muted">
+            ${Icon("lucide:wifi", "text-base shrink-0")}<span class="truncate">${net.connected && !net.ssid ? "Wi-Fi" : netLine}</span>
+          </span>` : null}
+        </summary>
+        ${expanded ? html`<${DeviceConstellation} devices=${dv} t=${t} lite=${lite} />` : null}
+        <${Panel}>
+          <div data-state class="flex flex-col">
+            <${Field} label=${T(t, "secDevice")} value=${info?.model || "—"}
+              sub=${info ? `Android ${info.release || "?"} · SDK ${info.sdk ?? "?"}` : ""} />
+            <${Field} label=${T(t, "secBattery")} value=${battLine} mono
+              tone=${batt && batt.level <= 15 && !batt.charging ? "bad" : batt?.charging ? "ok" : ""} />
+            <${Field} label=${T(t, "secNetwork")} value=${netLine} sub=${netSub} />
+            <${Field} label=${T(t, "secRadio")} value=${radioLine} mono />
+            <${Field} label=${T(t, "secStorage")} value=${roots == null ? "—" : roots.length ? roots.map((r) => r.name).join(" · ") : T(t, "secNoFolder")} />
+            <${Field} label=${T(t, "secStation")} value=${srv?.running ? (srv.url || T(t, "srvOn")) : T(t, "srvOff")} mono
+              tone=${srv?.running ? "ok" : ""} />
+            <${Field} label=${T(t, "secAlarms")} value=${alarms == null ? "—" : String(alarms.length)} mono
+              sub=${alarms?.length ? new Date(Math.min(...alarms.map((a) => a.at))).toLocaleString(loc, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : ""} />
+            <${Field} label=${T(t, "secBridge")} value=${shell.present ? `bridge ${shell.version}` : T(t, "bridgeOff")} mono
+              tone=${shell.present ? "ok" : "bad"}
+              sub=${info?.missing?.length ? `missing ${info.missing.join(" ")}` : ""} />
+          </div>
+        <//>
+      </details>
+    <//>
+  </div>`;
 }

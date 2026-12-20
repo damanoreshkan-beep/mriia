@@ -1,11 +1,24 @@
 # os — the phone, read through the shell bridge
 
-Four tool tabs over the Android shell's catalogue: **home** (the device panel: one measured fact per line,
-and the four places worth going — station · ports · permissions · console, one level down), **radar** (BLE,
-Wi-Fi and cells on one circle, LAN hosts below), **files** (the SAF explorer), **alarms** (the capability the
-web cannot have). The gate mocks the bridge from the same catalogue, so every screen renders populated.
+## Overview
 
-## Design refresh 2026-09-04
+The store supplies the precedent for Comb, its accessible twin and the scrolling fallback.
+The scene launcher leads because starting a saved scene is a single frequent action.
+The report and the launcher share the same space so that the field never intercepts a scroll through the report.
+
+| State | Visible content | Action | Short windows |
+| --- | --- | --- | --- |
+| Home | Device summary and eight organic cells | Tap a form or drag the field | Keep one line for the model and let the field pan |
+| Letter filter | Matching cells | Tap a result or clear the prefix | Keep the core keyboard |
+| Details | Constellation and labelled readings | Collapse to return | Scroll as one document |
+| Browser | Install hint and available navigation | Open a section | Keep the hint in flow |
+| Outdated bridge | Update panel above the launcher | Install, disabled while busy | Keep the action reachable |
+| Lite | Static flower lattice and letter filter, no GPU stage | Toggle saved mode | Same actions and report, no continuous animation |
+| No WebGL | Same actions and silhouettes on the CSS lattice | Tap or use the keyboard | Scroll rows |
+| Permissions | Scrollable lattice with status dots and accessible labels | Request or inspect access | Use the narrower lattice |
+| Section | Selected tool | Back to the launcher | Keep the dock |
+
+## Earlier layout
 
 State map of the main screen (`[data-home] data-screen=…`):
 
