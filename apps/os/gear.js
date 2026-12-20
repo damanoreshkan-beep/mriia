@@ -67,7 +67,8 @@ export function Gear({ t, toast }) {
     setBusy(row.id);
     try {
       if (row.known?.id === "ax56" && row.mode === "storage") {
-        await shell.call("usb.switch", { vid: row.vid, pid: row.pid });
+        await shell.call("usb.open", { vid: row.vid, pid: row.pid });
+        await shell.call("usb.switch", {});
         toast?.(T(t, "gearSwitched"));
       } else {
         await shell.call("usb.open", { vid: row.vid, pid: row.pid });
