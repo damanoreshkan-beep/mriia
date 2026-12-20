@@ -1,5 +1,5 @@
 import { html } from "htm/preact";
-import { useState, useEffect } from "preact/hooks";
+import { useState, useEffect, useRef } from "preact/hooks";
 import { T } from "/_rt/i18n.js";
 import { Panel } from "/_rt/ui.js";
 import { gate } from "/_rt/gate.js";
@@ -23,6 +23,38 @@ export function Gear({ t, toast }) {
   const [usb, setUsb] = useState(() => (gate ? GATE_USB : null));
   const [open, setOpen] = useState(() => new Set());
   const [busy, setBusy] = useState(null);
+  const [air, setAir] = useState(null);
+  const stopAir = useRef(null);
+  const macs = useRef(new Set());
+
+  useEffect(() => () => { try { stopAir.current?.(); } catch { } }, []);
+
+  const listen = async (row) => {
+    if (busy) return;
+    setBusy(row.id);
+    macs.current = new Set();
+    setAir({ state: "attach", frames: 0, clients: 0 });
+    try {
+      await shell.call("usb.open", { vid: row.vid, pid: row.pid });
+      const a = await shell.call("rf.attach", { channel: 6 });
+      setAir({ state: "on", ch: a.channel, frames: 0, clients: 0 });
+      stopAir.current = shell.subscribe("rf.frames", {}, (f) => {
+        if (f?.a2) macs.current.add(f.a2);
+        setAir((s) => ({ ...s, frames: (s?.frames || 0) + 1, clients: macs.current.size }));
+      }, (e) => setAir((s) => ({ ...s, state: "error", err: e?.detail || e?.code || ERR.failed })));
+    } catch (e) {
+      setAir({ state: "error", err: e?.detail || e?.code || ERR.failed });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const quiet = async () => {
+    try { stopAir.current?.(); } catch { }
+    stopAir.current = null;
+    try { await shell.call("rf.detach", {}); } catch { }
+    setAir(null);
+  };
 
   const list = () => {
     if (gate || !shell.has("usb.list")) return;
@@ -58,7 +90,13 @@ export function Gear({ t, toast }) {
     : T(t, "gearSeen");
   const action = (r) => !r.known || r.open ? null
     : r.known.id === "ax56" && r.mode === "storage" ? ["lucide:wifi", T(t, "gearToWifi")]
+    : r.known.id === "ax56" && r.mode === "wifi" ? (air?.state === "on" ? ["lucide:square", T(t, "gearQuiet")] : ["lucide:radio", T(t, "gearListen")])
     : ["lucide:plug-zap", T(t, "gearConnect")];
+  const run = (r) => r.known?.id === "ax56" && r.mode === "wifi" ? (air?.state === "on" ? quiet() : listen(r)) : act(r);
+  const airLine = !air ? null
+    : air.state === "attach" ? T(t, "gearAttaching")
+    : air.state === "error" ? air.err
+    : `${T(t, "gearFrames")} ${air.frames} · ${T(t, "gearClients")} ${air.clients} · ${T(t, "gearCh")} ${air.ch}`;
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)] pt-1">
     <${Panel}>
@@ -78,9 +116,10 @@ export function Gear({ t, toast }) {
             <div class="text-sm truncate">${r.name}</div>
             <div class=${`${LABEL} text-muted truncate`}>${status(r)}</div>
             <div class=${`${LABEL} text-muted font-mono`}>${hex(r.vid)}:${hex(r.pid)}</div>
+            ${r.known?.id === "ax56" && r.mode === "wifi" && airLine ? html`<div data-gear-air class=${`${LABEL} ${air.state === "error" ? "text-error" : "text-success"} break-words`}>${airLine}</div>` : null}
           </div>
           ${a ? html`<button class="btn btn-xs rounded-full btn-primary gap-1 shrink-0" disabled=${!!busy} data-gear-act=${r.known.id}
-              onClick=${() => act(r)}>${Icon(a[0])}<span>${a[1]}</span></button>` : null}
+              onClick=${() => run(r)}>${Icon(a[0])}<span>${a[1]}</span></button>` : null}
         </div>`;
       })}
     <//>
