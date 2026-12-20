@@ -24,6 +24,7 @@ export function Gear({ t, toast }) {
   const [open, setOpen] = useState(() => new Set());
   const [busy, setBusy] = useState(null);
   const [air, setAir] = useState(null);
+  const [ch, setCh] = useState("6");
   const stopAir = useRef(null);
   const macs = useRef(new Set());
 
@@ -36,7 +37,7 @@ export function Gear({ t, toast }) {
     setAir({ state: "attach", frames: 0, clients: 0 });
     try {
       await shell.call("usb.open", { vid: row.vid, pid: row.pid });
-      const a = await shell.call("rf.attach", { channel: 6 });
+      const a = await shell.call("rf.attach", { channel: Number(ch) || 6 });
       setAir({ state: "on", ch: a.channel, frames: 0, clients: 0 });
       stopAir.current = shell.subscribe("rf.frames", {}, (f) => {
         if (f?.a2) macs.current.add(f.a2);
@@ -119,6 +120,9 @@ export function Gear({ t, toast }) {
             <div class=${`${LABEL} text-muted font-mono`}>${hex(r.vid)}:${hex(r.pid)}</div>
             ${r.known?.id === "ax56" && r.mode === "wifi" && airLine ? html`<div data-gear-air class=${`${LABEL} ${air.state === "error" ? "text-error" : "text-success"} break-words`}>${airLine}</div>` : null}
           </div>
+          ${r.known?.id === "ax56" && r.mode === "wifi" && air?.state !== "on" ? html`<textarea rows="1" data-line inputmode="numeric" enterkeyhint="go" value=${ch}
+              aria-label=${T(t, "gearCh")} disabled=${!!busy} onInput=${(e) => setCh(e.currentTarget.value.replace(/[^0-9]/g, ""))}
+              class="textarea textarea-xs w-14 text-center rounded-2xl shrink-0 resize-none" />` : null}
           ${a ? html`<button class="btn btn-xs rounded-full btn-primary gap-1 shrink-0" disabled=${!!busy} data-gear-act=${r.known.id}
               onClick=${() => run(r)}>${Icon(a[0])}<span>${a[1]}</span></button>` : null}
         </div>`;
