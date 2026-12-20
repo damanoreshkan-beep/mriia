@@ -237,10 +237,6 @@ export function home({ S, t, toast }) {
       <header class="flex flex-col gap-2 px-1 py-2">
         <h2 class="text-2xl font-semibold tracking-tight break-words">${info?.model || T(t, "myDevice")}</h2>
         <div class="flex items-center gap-4 text-sm">
-          ${batt ? html`<span class="flex items-center gap-2 shrink-0">
-            ${Icon(batt.charging ? "lucide:battery-charging" : "lucide:battery", batt.level <= 15 && !batt.charging ? "text-xl text-error" : "text-xl text-primary")}
-            ${batt.level}%
-          </span>` : null}
           ${net ? html`<span class="flex items-center gap-2 min-w-0">
             ${Icon("lucide:wifi", "text-lg shrink-0 text-primary")}
             <span class="truncate">${net.connected && !net.ssid ? "Wi-Fi" : netLine}</span>

@@ -12,7 +12,7 @@
 
 ---
 
-**Screens** Device · Radar · Files · Alarms  ·  **Capabilities** —  ·  **Offline** yes  ·  **Installable** yes
+**Screens** Home · Radar · Files · Alarms  ·  **Capabilities** —  ·  **Offline** yes  ·  **Installable** yes
 
 ---
 
