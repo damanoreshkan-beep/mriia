@@ -147,6 +147,7 @@ export function home({ S, t, toast }) {
   const [usb, setUsb] = useState(null);
   const [alarms, setAlarms] = useState(null);
   const [srv, setSrv] = useState(null);
+  const [expanded, setExpanded] = useState(false);
   const [upd, setUpd] = useState(false);
 
   const read = async () => {
@@ -233,7 +234,19 @@ export function home({ S, t, toast }) {
   return html`<${Fragment}>
     <${HeroAura} alive=${alive} />
     <div data-home data-screen="home" data-bridge-on=${shell.present ? "1" : "0"} class="relative z-10 flex flex-col gap-[var(--ms-gap)] pt-1">
-      <${DeviceConstellation} devices=${dv} t=${t} />
+      <header class="flex flex-col gap-2 px-1 py-2">
+        <h2 class="text-2xl font-semibold tracking-tight break-words">${info?.model || T(t, "myDevice")}</h2>
+        <div class="flex items-center gap-4 text-sm">
+          ${batt ? html`<span class="flex items-center gap-2 shrink-0">
+            ${Icon(batt.charging ? "lucide:battery-charging" : "lucide:battery", batt.level <= 15 && !batt.charging ? "text-xl text-error" : "text-xl text-primary")}
+            ${batt.level}%
+          </span>` : null}
+          ${net ? html`<span class="flex items-center gap-2 min-w-0">
+            ${Icon("lucide:wifi", "text-lg shrink-0 text-primary")}
+            <span class="truncate">${net.connected && !net.ssid ? "Wi-Fi" : netLine}</span>
+          </span>` : null}
+        </div>
+      </header>
       ${!shell.present ? html`<div class=${`${CAPTION} text-muted text-center -mt-1`}>${T(t, "devNeedApp")}</div>` : null}
     ${shell.updateAvailable ? html`<${Panel} data-update>
       <div class="flex items-center gap-3">
@@ -246,6 +259,32 @@ export function home({ S, t, toast }) {
       </div>
     <//>` : null}
 
+    <div data-tiles class="flex flex-col gap-4">
+      <div class="grid grid-cols-2 @min-[680px]:grid-cols-4 gap-3">
+        ${[["scenes", "hintScenes"], ["gear", "hintGear"], ["perms", "hintPerms"], ["store", "hintStore"]].map(([id, hint]) => {
+          const [, icon, label, onClick] = TILES.find(([key]) => key === id);
+          const Tag = onClick ? "button" : "a";
+          return html`<${Tag} key=${id} data-go=${id} data-store=${onClick ? null : "true"} href=${onClick ? null : "../store/"} onClick=${onClick}
+            class="sf-raised sf-e2 rounded-[var(--ms-r-in)] flex flex-col items-start text-left p-4 min-w-0">
+            ${Icon(icon, id === "scenes" || id === "store" ? "text-3xl text-primary" : "text-3xl text-warning")}
+            <span class="mt-4 font-semibold">${label}</span>
+            <span class="text-sm text-muted leading-tight mt-1">${T(t, hint)}</span>
+          <//>`;
+        })}
+      </div>
+      <section>
+        <h3 class="text-sm text-muted px-1 mb-2">${T(t, "toolsTitle")}</h3>
+        <div class="grid grid-cols-2 @min-[520px]:grid-cols-4 gap-2">
+          ${TILES.filter(([id]) => ["station", "ports", "console", "audit"].includes(id)).map(([id, icon, label, onClick]) => html`
+            <button key=${id} data-go=${id} onClick=${onClick} class="flex items-center gap-3 text-sm py-3 px-2">
+              ${Icon(icon, "text-xl text-muted")}${label}
+            </button>`)}
+        </div>
+      </section>
+    </div>
+    <details onToggle=${(e) => setExpanded(e.currentTarget.open)}>
+      <summary class="cursor-pointer py-3 px-1 font-medium">${T(t, "deviceDetails")}</summary>
+      ${expanded ? html`<${DeviceConstellation} devices=${dv} t=${t} />` : null}
     <${Panel}>
       <div data-state class="flex flex-col">
         <${Field} label=${T(t, "secDevice")} value=${info?.model || "—"}
@@ -255,34 +294,17 @@ export function home({ S, t, toast }) {
         <${Field} label=${T(t, "secNetwork")} value=${netLine} sub=${netSub} />
         <${Field} label=${T(t, "secRadio")} value=${radioLine} mono />
         <${Field} label=${T(t, "secStorage")} value=${roots == null ? "—" : roots.length ? roots.map((r) => r.name).join(" · ") : T(t, "secNoFolder")} />
-        <!-- The address, and nothing else. "3 · 1" was hits and routes — the same two-bare-numbers defect
-             the bridge line had, and those belong to the station screen where they are labelled. -->
         <${Field} label=${T(t, "secStation")} value=${srv?.running ? (srv.url || T(t, "srvOn")) : T(t, "srvOff")} mono
           tone=${srv?.running ? "ok" : ""} />
         <${Field} label=${T(t, "secAlarms")} value=${alarms == null ? "—" : String(alarms.length)} mono
           sub=${alarms?.length ? new Date(Math.min(...alarms.map((a) => a.at))).toLocaleString(loc, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : ""} />
-        <!-- The bridge's own line carries only what is WRONG. "32 · —" said the catalogue has 32 actions
-             and none are missing, which is two facts nobody can read; the action count belongs to the
-             console, and a dash for "nothing is broken" is noise pretending to be data. -->
         <${Field} label=${T(t, "secBridge")} value=${shell.present ? `bridge ${shell.version}` : T(t, "bridgeOff")} mono
           tone=${shell.present ? "ok" : "bad"}
           sub=${info?.missing?.length ? `missing ${info.missing.join(" ")}` : ""} />
       </div>
     <//>
 
-    <div data-tiles class="grid grid-cols-4 gap-x-3 gap-y-4 px-1">
-      ${TILES.map(([id, icon, label, onClick]) => {
-        const inner = html`<${Fragment}>
-          <span class="grid place-items-center aspect-square w-full rounded-[var(--ms-r-in)] sf-raised sf-e2">
-            ${Icon(icon, "text-2xl text-base-content")}
-          </span>
-          <span class=${`${CAPTION} text-base-content/80`}>${label}</span>
-        <//>`;
-        return onClick
-          ? html`<button key=${id} data-go=${id} class="flex flex-col items-center gap-1.5 min-w-0" onClick=${onClick}>${inner}</button>`
-          : html`<a key=${id} data-go=${id} data-store href="../store/" class="flex flex-col items-center gap-1.5 min-w-0">${inner}</a>`;
-      })}
-    </div>
+    </details>
   </div>
   <//>`;
 }

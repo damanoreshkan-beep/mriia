@@ -1,7 +1,10 @@
 export default [
   {
     name: "home: the device reads itself, and every fact has a line", run: async (h) => {
-      await h.click('[data-tab="home"]'); await h.wait(400);
+      await h.click('[data-tab="home"]');
+      await h.until(`!!document.querySelector("[data-home] details:not([open])")`);
+      await h.click("[data-home] summary");
+      await h.until(`!!document.querySelector("[data-home] details[open] [data-hero]") && /gate device/i.test(document.querySelector("[data-state]").textContent)`);
       const state = await h.text("[data-state]");
       for (const want of [/gate device/i, /android/i, /%/, /bridge \d+/]) {
         h.expect(want.test(state), `панель пристрою без ${want}: ${state.slice(0, 200)}`);
