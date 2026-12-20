@@ -37,7 +37,7 @@ function artwork(form, glyph, tint, large) {
 const art = actions.map(([id, label, hint, glyph], i) => {
   const form = shapeOf(id === "console" ? id : "os:" + id);
   const tint = i % 2 ? "#65E6EB" : "#FFC462";
-  return { id, label, hint, form, color: i % 2 ? "secondary" : "accent", icon: artwork(form, glyph, tint, false), window: artwork(form, glyph, tint, true) };
+  return { id, label, hint, form, color: i % 2 ? "secondary" : "accent", icon: artwork(form, glyph, tint, false), largeIcon: artwork(form, glyph, tint, true) };
 });
 
 function Lite({ items, cell }) {
@@ -53,6 +53,7 @@ function Lite({ items, cell }) {
 
 export function Overview({ t, open, lite, children, expanded }) {
   const ref = useRef(null);
+  const [focus, setFocus] = useState(null);
   const [height, setHeight] = useState(0);
   useEffect(() => {
     const el = ref.current;
@@ -63,7 +64,7 @@ export function Overview({ t, open, lite, children, expanded }) {
     measure();
     return () => ro.disconnect();
   }, [expanded, lite]);
-  const items = art.map((it) => ({ ...it, name: T(t, it.label), subtitle: it.hint ? T(t, it.hint) : "" }));
+  const items = art.map((it) => ({ ...it, icon: !lite && focus === it.id ? it.largeIcon : it.icon, name: T(t, it.label), subtitle: it.hint ? T(t, it.hint) : "" }));
   const activate = (it) => it.id === "store" ? location.assign("../store/") : open(it.id);
   const cell = (it, i, mode) => {
     const store = it.id === "store";
@@ -79,7 +80,7 @@ export function Overview({ t, open, lite, children, expanded }) {
     <div ref=${ref} class=${expanded ? "relative z-10" : "relative z-10 pointer-events-none [&_button]:pointer-events-auto [&_summary]:pointer-events-auto"}>${children}</div>
     ${!expanded ? html`<div data-tiles class="pt-3">
       ${lite ? html`<${Lite} items=${items} cell=${cell} />`
-        : html`<${Comb} items=${items} cell=${cell} top=${height + 32} onOpen=${activate} />`}
+        : html`<${Comb} items=${items} cell=${cell} top=${height + 32} onOpen=${activate} onBloom=${(it) => setFocus(it?.id || null)} />`}
     </div>` : null}
   </div>`;
 }
