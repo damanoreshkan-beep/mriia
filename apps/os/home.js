@@ -154,7 +154,15 @@ export function home({ S, t, toast }) {
   const [alarms, setAlarms] = useState(null);
   const [srv, setSrv] = useState(null);
   const prefs = useStore(S.toggles);
-  const lite = prefs.osLite ?? (!gate && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true);
+  const [compact, setCompact] = useState(() => (globalThis.innerHeight || 832) < 500);
+  useEffect(() => {
+    const media = globalThis.matchMedia?.("(max-height: 499px)");
+    if (!media?.addEventListener) return;
+    const resize = () => setCompact(media.matches);
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
+  const lite = prefs.osLite ?? (compact || (!gate && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true));
   const [expanded, setExpanded] = useState(false);
   const [upd, setUpd] = useState(false);
 

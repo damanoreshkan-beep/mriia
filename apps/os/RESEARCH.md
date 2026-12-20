@@ -13,7 +13,7 @@ The report and the launcher share the same space so that the field never interce
 | Details | Constellation and labelled readings | Collapse to return | Scroll as one document |
 | Browser | Install hint and available navigation | Open a section | Keep the hint in flow |
 | Outdated bridge | Update panel above the launcher | Install, disabled while busy | Keep the action reachable |
-| Lite | Static flower lattice and letter filter, no GPU stage | Toggle saved mode | Same actions and report, no continuous animation |
+| Lite | Static flower lattice and letter filter, no GPU stage | Toggle saved mode | Default below 500 px unless overridden |
 | No WebGL | Same actions and silhouettes on the CSS lattice | Tap or use the keyboard | Scroll rows |
 | Permissions | Scrollable lattice with status dots and accessible labels | Request or inspect access | Use the narrower lattice |
 | Section | Selected tool | Back to the launcher | Keep the dock |
