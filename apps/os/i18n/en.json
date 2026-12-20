@@ -196,6 +196,7 @@
   "airDeauthConfirm": "Tap again",
   "airDeauthSent": "deauth sent",
   "scTitle": "Scenes",
+  "scSync": "Sync",
   "scNone": "No scenes saved",
   "scRun": "Run",
   "scDrop": "Delete",

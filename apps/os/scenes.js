@@ -6,7 +6,7 @@ import { gate } from "/_rt/gate.js";
 import { shell, ERR } from "/_rt/shell.js";
 import { Icon, LABEL } from "./ui.js";
 import { Effect } from "/_rt/fx.js";
-import { probe, offered } from "./probe.js";
+import { probe } from "./probe.js";
 
 const GATE_SCENES = [
   { id: "liza", name: "Ліза", desc: "No push to main", steps: Array(86) },
@@ -20,7 +20,7 @@ export function Scenes({ t, toast }) {
 
   const refresh = async () => {
     await Effect.runPromise(
-      offered("scene.list", probe("scene.list", (v) => setScenes(v.scenes || v.list || []), () => setScenes([]))),
+      probe("scene.list", (v) => setScenes(v.scenes || v.list || []), () => setScenes([])),
     );
   };
   useEffect(() => { if (!gate) refresh(); }, []);
@@ -41,6 +41,8 @@ export function Scenes({ t, toast }) {
         ${Icon("lucide:clapperboard", "text-base text-primary shrink-0")}
         <span class="font-semibold text-sm min-w-0 flex-1 truncate">${T(t, "scTitle")}</span>
         <span data-scenes-count class=${`${LABEL} text-muted tabular-nums shrink-0`}>${sc.length}</span>
+        <button data-scenes-sync aria-label=${T(t, "scSync")} class="btn btn-xs rounded-full btn-ghost shrink-0"
+            disabled=${!!busy} onClick=${refresh}>${Icon("lucide:refresh-cw")}</button>
       </div>
       ${scenes && !sc.length ? html`<div data-scenes-empty class="py-2 text-sm text-muted">${T(t, "scNone")}</div>` : null}
       ${sc.map((s) => html`<div key=${s.id} data-scene=${s.id}
