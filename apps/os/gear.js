@@ -76,7 +76,8 @@ export function Gear({ t, toast }) {
           ${Icon(KIND_ICON[r.known?.kind] || "lucide:hard-drive", `text-base shrink-0 ${r.open ? "text-success" : r.known ? "text-primary" : "text-muted"}`)}
           <div class="min-w-0 flex-1">
             <div class="text-sm truncate">${r.name}</div>
-            <div class=${`${LABEL} text-muted truncate`}>${status(r)} · <span class="font-mono">${hex(r.vid)}:${hex(r.pid)}</span></div>
+            <div class=${`${LABEL} text-muted truncate`}>${status(r)}</div>
+            <div class=${`${LABEL} text-muted font-mono`}>${hex(r.vid)}:${hex(r.pid)}</div>
           </div>
           ${a ? html`<button class="btn btn-xs rounded-full btn-primary gap-1 shrink-0" disabled=${!!busy} data-gear-act=${r.known.id}
               onClick=${() => act(r)}>${Icon(a[0])}<span>${a[1]}</span></button>` : null}
