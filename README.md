@@ -63,6 +63,15 @@ Every app is one `spec.json` and one `view.js` on two runtime halves.
 
 <img src="docs/diagrams/architecture.svg" width="880" alt="Mriia layers: apps over rt/ domain modules and WebUSB drivers, over the pinned microspec core, over the web platform, down to real radio hardware.">
 
+### Who uses what
+
+The core in the middle, every app around it, a line for each core module an app imports. The red ring is what still comes from esm.sh at build time.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/core-map-light.svg">
+  <img src="docs/diagrams/core-map-dark.svg" width="880" alt="A radial map: @microspec/core in the centre with the 65 modules apps import, 101 apps around it grouped by category, lines from each app to the core modules it uses and to the ten libraries still fetched from esm.sh.">
+</picture>
+
 ## How it ships
 
 Every push runs the browser-free gate DAG. A real Chromium then sweeps every affected app: axe in both themes, an eight-viewport matrix, the app's own e2e, offline precache, runtime errors. The built site passes a measured eye before rsync. The same contract draws the 99 icons, the store and the chrome.
