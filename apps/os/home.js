@@ -96,7 +96,7 @@ function Perms({ S, t, toast }) {
   return html`<div class="flex flex-col gap-[var(--ms-gap)] pt-1"><${Launcher} S=${S} loc=${loc} t=${t} toast=${toast} /></div>`;
 }
 
-function Station({ S, t, toast }) {
+function Station({ t, toast }) {
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -216,7 +216,7 @@ export function home({ S, t, toast }) {
   const sub = (body) => html`<div data-home data-screen=${screen}>${body}</div>`;
   if (screen === "perms") return sub(html`<${Perms} S=${S} t=${t} toast=${toast} />`);
   if (screen === "console") return sub(html`<${Console} S=${S} t=${t} toast=${toast} />`);
-  if (screen === "station") return sub(html`<${Station} S=${S} t=${t} toast=${toast} />`);
+  if (screen === "station") return sub(html`<${Station} t=${t} toast=${toast} />`);
   if (screen === "ports") return sub(html`<${Ports} S=${S} t=${t} toast=${toast} />`);
   if (screen === "gear") return sub(html`<${Gear} t=${t} toast=${toast} />`);
   if (screen === "scenes") return sub(html`<${Scenes} t=${t} toast=${toast} />`);

@@ -66,7 +66,7 @@ export function Overview({ t, open, lite, children, expanded }) {
   }, [expanded, lite]);
   const items = art.map((it) => ({ ...it, icon: !lite && focus === it.id ? it.largeIcon : it.icon, name: T(t, it.label), subtitle: it.hint ? T(t, it.hint) : "" }));
   const activate = (it) => it.id === "store" ? location.assign("../store/") : open(it.id);
-  const cell = (it, i, mode) => {
+  const cell = (it, _i, mode) => {
     const store = it.id === "store";
     const Tag = store ? "a" : "button";
     return html`<${Tag} key=${it.id} data-go=${it.id} data-form=${it.form} aria-label=${it.name}

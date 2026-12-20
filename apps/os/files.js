@@ -41,8 +41,6 @@ const ordered = (entries, loc) => [...entries].sort((a, b) =>
   a.dir === b.dir ? a.name.localeCompare(b.name, loc) : (a.dir ? -1 : 1));
 
 const bytesOf = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-const previewable = (mime) => (mime || "").startsWith("image/")
-  || (mime || "").startsWith("text/") || (mime || "").includes("json") || (mime || "").includes("xml");
 
 async function fsOpenFolder(S, root, trail) {
   setFs({ open: true, root, trail, preview: null, busy: true, error: "" });
