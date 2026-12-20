@@ -9,6 +9,9 @@ import { permLabels, refreshHeld, heldPermissions } from "/_rt/permissions.js";
 import { Icon, LABEL } from "./ui.js";
 import { Effect } from "/_rt/fx.js";
 import { probe, offered } from "./probe.js";
+import { identify } from "./devices.js";
+
+const HOP = [1, 6, 11, 36, 40, 44, 48, 149, 153, 157, 161];
 
 const SEEN_MS = 20_000;
 const WIFI_MS = 30_000;
@@ -52,6 +55,20 @@ export function radar({ S, t, toast }) {
   const [lanOn, setLanOn] = useState(false);
   const [lanErr, setLanErr] = useState(null);
   const lanRef = useRef(null);
+
+  const [usb, setUsb] = useState(null);
+  const [air, setAir] = useState(null);
+  const [aps, setAps] = useState([]);
+  const [airClients, setAirClients] = useState([]);
+  const [airCh, setAirCh] = useState("6");
+  const [auto, setAuto] = useState(false);
+  const [armed, setArmed] = useState(null);
+  const apRef = useRef(new Map());
+  const clRef = useRef(new Map());
+  const airRef = useRef(null);
+  const hopRef = useRef(null);
+  const hopIx = useRef(0);
+  const armRef = useRef(null);
 
   const [show, setShow] = useState({ ble: true, wifi: true, cell: true, lan: true });
   const toggle = (k) => setShow((s) => ({ ...s, [k]: !s[k] }));
@@ -134,6 +151,86 @@ export function radar({ S, t, toast }) {
     lanRef.current = null;
   };
   useEffect(() => {
+    if (gate || !shell.has("usb.list")) return;
+    shell.call("usb.list", {}).then((v) => setUsb(v.devices || []), () => setUsb(null));
+  }, []);
+  const ax = identify(usb).find((r) => r.known?.id === "ax56" && r.mode === "wifi");
+  const airCap = shell.has("rf.frames") && shell.has("rf.attach");
+
+  const onFrame = (f) => {
+    if (!f) return;
+    if (f.kind === "ap" && f.bssid) {
+      const prev = apRef.current.get(f.bssid) || { bssid: f.bssid };
+      apRef.current.set(f.bssid, { bssid: f.bssid, ssid: f.ssid || prev.ssid || "", ch: f.ch ?? prev.ch, rssi: Math.max(prev.rssi ?? -999, f.rssi ?? -999) });
+    } else if (f.kind === "client") {
+      const mac = f.a2 || f.a1;
+      if (mac) {
+        const prev = clRef.current.get(mac) || { mac };
+        clRef.current.set(mac, { mac, bssid: f.bssid || prev.bssid, ch: f.ch ?? prev.ch, rssi: Math.max(prev.rssi ?? -999, f.rssi ?? -999) });
+      }
+    }
+    setAir((s) => ({ ...(s || {}), on: true, frames: (s?.frames || 0) + 1 }));
+    setAps([...apRef.current.values()].sort((a, b) => (b.rssi ?? -999) - (a.rssi ?? -999)));
+    setAirClients([...clRef.current.values()]);
+  };
+
+  const airListen = async () => {
+    if (!ax || !airCap) return;
+    apRef.current = new Map(); clRef.current = new Map();
+    setAps([]); setAirClients([]);
+    setAir({ state: "attach", frames: 0 });
+    try {
+      await shell.call("usb.open", { vid: ax.vid, pid: ax.pid });
+      const a = await shell.call("rf.attach", { channel: Number(airCh) || 6 });
+      setAir({ state: "on", on: true, ch: a.channel, frames: 0 });
+      airRef.current = shell.subscribe("rf.frames", {}, onFrame, (e) => setAir((s) => ({ ...(s || {}), on: false, state: "error", err: e?.detail || e?.code || ERR.failed })));
+    } catch (e) {
+      setAir({ state: "error", err: e?.detail || e?.code || ERR.failed });
+    }
+  };
+  const airStop = async () => {
+    setAuto(false);
+    clearInterval(hopRef.current); hopRef.current = null;
+    try { airRef.current?.(); } catch { }
+    airRef.current = null;
+    try { await shell.call("rf.detach", {}); } catch { }
+    setAir((s) => (s ? { ...s, on: false, state: "off" } : null));
+  };
+  const retune = (v) => {
+    setAirCh(v);
+    if (air?.on && !auto && shell.has("rf.attach")) {
+      shell.call("rf.attach", { channel: Number(v) || 6 }).then((a) => setAir((s) => (s ? { ...s, ch: a.channel } : s)), () => {});
+    }
+  };
+  const toggleAuto = () => {
+    if (auto) { setAuto(false); clearInterval(hopRef.current); hopRef.current = null; return; }
+    if (!air?.on) return;
+    setAuto(true); hopIx.current = 0;
+    hopRef.current = setInterval(() => {
+      const c = HOP[hopIx.current % HOP.length];
+      hopIx.current++;
+      shell.call("rf.attach", { channel: c }).then((a) => setAir((s) => (s ? { ...s, ch: a.channel } : s)), () => {});
+    }, 1200);
+  };
+  const deauth = (key, bssid, client) => {
+    if (!shell.has("rf.deauth")) return;
+    if (armed === key) {
+      clearTimeout(armRef.current); setArmed(null);
+      shell.call("rf.deauth", { ap: bssid, ...(client ? { client } : {}) })
+        .then(() => toast?.(T(t, "airDeauthSent")), (e) => toast?.(e?.code || e?.detail || ERR.failed));
+      return;
+    }
+    setArmed(key);
+    clearTimeout(armRef.current);
+    armRef.current = setTimeout(() => setArmed(null), 3000);
+  };
+  useEffect(() => () => {
+    try { airRef.current?.(); } catch { }
+    clearInterval(hopRef.current);
+    clearTimeout(armRef.current);
+  }, []);
+
+  useEffect(() => {
     if (gate) {
       sweepRadios();
       setLanOn(true);
@@ -153,6 +250,21 @@ export function radar({ S, t, toast }) {
   }, []);
 
   const fresh = (d) => Math.max(0.25, 1 - (Date.now() - d.at) / SEEN_MS);
+
+  const airGroups = (() => {
+    const g = new Map();
+    for (const a of aps) g.set(a.bssid, { ap: a, clients: [] });
+    for (const c of airClients) {
+      const b = c.bssid || "?";
+      if (!g.has(b)) g.set(b, { ap: { bssid: b, ssid: "", ch: c.ch, rssi: c.rssi }, clients: [] });
+      g.get(b).clients.push(c);
+    }
+    return [...g.values()].sort((x, y) => (y.ap.rssi ?? -999) - (x.ap.rssi ?? -999));
+  })();
+  const airLine = !air ? null
+    : air.state === "attach" ? T(t, "gearAttaching")
+    : air.state === "error" ? air.err
+    : `${T(t, "airFrames")} ${air.frames || 0} · ${T(t, "airCh")} ${air.ch ?? "—"}`;
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)] pt-1">
     <${Panel}>
@@ -255,6 +367,52 @@ export function radar({ S, t, toast }) {
             : /scanFailed:4/.test(String(err)) ? T(t, "radarUnsupported")
             : err}</div>` : null}
     <//>
+
+    ${ax && airCap ? html`<${Panel}>
+      <div class="flex items-center gap-2 pb-1">
+        ${Icon("lucide:radio", "text-base text-primary shrink-0")}
+        <span class="font-semibold text-sm min-w-0 flex-1 truncate">${T(t, "airTitle")}</span>
+        <span data-air-count class=${`${LABEL} text-muted tabular-nums shrink-0`}>${aps.length}</span>
+      </div>
+      <div class="flex items-center gap-2 py-1">
+        <textarea rows="1" data-line data-air-ch inputmode="numeric" enterkeyhint="go" value=${airCh}
+            aria-label=${T(t, "airCh")} disabled=${air?.state === "attach"} onInput=${(e) => retune(e.currentTarget.value.replace(/[^0-9]/g, ""))}
+            class="textarea textarea-xs w-14 text-center rounded-2xl shrink-0 resize-none" />
+        <button data-air-auto aria-pressed=${auto} class=${`btn btn-xs rounded-full gap-1 shrink-0 ${auto ? "btn-primary" : "btn-outline"}`}
+            disabled=${!air?.on} onClick=${toggleAuto}>${Icon("lucide:shuffle")}<span>${T(t, "airAuto")}</span></button>
+        <button id="air-toggle" data-on=${!!air?.on} class=${`btn btn-xs rounded-full gap-1 flex-1 ${air?.on ? "" : "btn-primary"}`}
+            disabled=${air?.state === "attach"} onClick=${() => (air?.on ? airStop() : airListen())}>
+          ${Icon(air?.on ? "lucide:square" : "lucide:radio")}<span>${T(t, air?.on ? "radarStop" : "airListen")}</span>
+        </button>
+      </div>
+      ${airLine ? html`<div data-air-line class=${`${LABEL} ${air?.state === "error" ? "text-error" : "text-muted"} break-words pb-1`}>${airLine}</div>` : null}
+      ${air?.on && !airGroups.length ? html`<div data-air-state class="py-2 text-sm text-muted">${T(t, "airNone")}</div>` : null}
+      ${airGroups.map((g) => {
+        const apKey = g.ap.bssid;
+        return html`<div key=${apKey} class="border-b border-base-content/10 last:border-0">
+          <div data-air-ap=${apKey} class="flex items-center gap-3 py-2">
+            ${Icon("lucide:router", "text-base text-primary shrink-0")}
+            <div class="min-w-0 flex-1">
+              <div class="text-sm truncate">${g.ap.ssid || T(t, "radarHidden")}</div>
+              <div class=${`${LABEL} text-muted truncate font-mono`}>${[apKey, g.ap.ch ? `ch ${g.ap.ch}` : ""].filter(Boolean).join(" · ")}</div>
+            </div>
+            ${g.ap.rssi != null && g.ap.rssi > -999 ? html`<div class="font-mono text-sm tabular-nums shrink-0">${g.ap.rssi}<span class=${`${LABEL} text-muted`}>dBm</span></div>` : null}
+            ${shell.has("rf.deauth") ? html`<button data-air-deauth=${apKey} class=${`btn btn-xs rounded-full gap-1 shrink-0 ${armed === apKey ? "btn-error" : "btn-ghost text-error"}`}
+                onClick=${() => deauth(apKey, apKey)}>${Icon("lucide:zap-off")}<span>${T(t, armed === apKey ? "airDeauthConfirm" : "airDeauth")}</span></button>` : null}
+          </div>
+          ${g.clients.map((c) => {
+            const ck = `${apKey}/${c.mac}`;
+            return html`<div key=${ck} data-air-client=${c.mac} class="flex items-center gap-3 py-1.5 pl-6">
+              ${Icon("lucide:smartphone", "text-sm text-muted shrink-0")}
+              <div class=${`min-w-0 flex-1 font-mono ${LABEL} truncate`}>${c.mac}</div>
+              ${c.rssi != null && c.rssi > -999 ? html`<div class="font-mono text-sm tabular-nums shrink-0">${c.rssi}<span class=${`${LABEL} text-muted`}>dBm</span></div>` : null}
+              ${shell.has("rf.deauth") ? html`<button data-air-deauth=${ck} class=${`btn btn-xs rounded-full gap-1 shrink-0 ${armed === ck ? "btn-error" : "btn-ghost text-error"}`}
+                  onClick=${() => deauth(ck, apKey, c.mac)}>${Icon("lucide:zap-off")}<span>${T(t, armed === ck ? "airDeauthConfirm" : "airDeauth")}</span></button>` : null}
+            </div>`;
+          })}
+        </div>`;
+      })}
+    <//>` : null}
 
     <!-- ONE list for one radar. Sorted by signal across both radios, because "what is closest" is the
          question the screen answers and splitting it in two would make that unanswerable at a glance. -->

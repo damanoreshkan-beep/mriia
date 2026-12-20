@@ -1147,7 +1147,7 @@
     "bg": "#1f2430",
     "fg": "#f0b429",
     "href": "./rates/",
-    "version": "1.32",
+    "version": "1.33",
     "category": "money",
     "needs": []
   },
@@ -3307,7 +3307,7 @@
     "bg": "#0A0A0F",
     "fg": "#5EC8A8",
     "href": "./os/",
-    "version": "1.41",
+    "version": "1.42",
     "category": "tools",
     "needs": []
   },
