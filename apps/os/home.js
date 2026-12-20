@@ -14,6 +14,7 @@ import { ROSTER, STATE, classify as classifyDevices, demoStates } from "./device
 import { Icon, LABEL, CAPTION, Field } from "./ui.js";
 import { Console } from "./console.js";
 import { Ports } from "./ports.js";
+import { Gear } from "./gear.js";
 import { Audit } from "./audit.js";
 import { band } from "./radar.js";
 import { Effect } from "/_rt/fx.js";
@@ -163,7 +164,7 @@ export function home({ S, t, toast }) {
     read();
     if (gate) {
       const want = new URLSearchParams(location.search).get("home");
-      if (want && ["perms", "console", "station", "ports", "audit"].includes(want)) { $home.set(want); S.stack.set([want]); }
+      if (want && ["perms", "console", "station", "ports", "audit", "gear"].includes(want)) { $home.set(want); S.stack.set([want]); }
     }
     const id = setInterval(read, HOME_MS);
     return () => { clearInterval(id); $home.set(null); if (S.stack.get().length) S.stack.set([]); };
@@ -197,6 +198,7 @@ export function home({ S, t, toast }) {
   if (screen === "console") return sub(html`<${Console} S=${S} t=${t} toast=${toast} />`);
   if (screen === "station") return sub(html`<${Station} S=${S} t=${t} toast=${toast} />`);
   if (screen === "ports") return sub(html`<${Ports} S=${S} t=${t} toast=${toast} />`);
+  if (screen === "gear") return sub(html`<${Gear} t=${t} toast=${toast} />`);
   if (screen === "audit") return sub(html`<${Audit} t=${t} toast=${toast} />`);
 
   const battLine = !batt ? "—"
@@ -212,6 +214,7 @@ export function home({ S, t, toast }) {
 
   const TILES = [
     ["store", "lucide:layout-grid", T(t, "storeTile"), null],
+    ["gear", "lucide:usb", T(t, "tileGear"), () => open("gear")],
     ["station", "lucide:server", T(t, "tileStation"), () => open("station")],
     ["ports", "lucide:plug", T(t, "tilePorts"), () => open("ports")],
     ["perms", "lucide:shield-check", T(t, "tilePerms"), () => open("perms")],

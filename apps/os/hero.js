@@ -15,16 +15,16 @@ function toRgb(raw, fallback) {
   } catch { }
   return fallback;
 }
-const FALLBACK = { accent: [216, 180, 74], accent2: [98, 201, 126], ink: [235, 236, 240], bad: [240, 115, 111] };
+const FALLBACK = { accent: [216, 180, 74], ink: [235, 236, 240], bad: [240, 115, 111], good: [74, 222, 128] };
 function readTokens() {
   if (typeof getComputedStyle !== "function") return FALLBACK;
   try {
     const cs = getComputedStyle(document.documentElement);
     return {
       accent: toRgb(cs.getPropertyValue("--app-accent"), FALLBACK.accent),
-      accent2: toRgb(cs.getPropertyValue("--app-accent-2"), FALLBACK.accent2),
       ink: toRgb(cs.getPropertyValue("--color-base-content"), FALLBACK.ink),
       bad: toRgb(cs.getPropertyValue("--color-error"), FALLBACK.bad),
+      good: toRgb(cs.getPropertyValue("--color-success"), FALLBACK.good),
     };
   } catch { return FALLBACK; }
 }
@@ -77,7 +77,7 @@ export function DeviceConstellation({ devices, t }) {
     const draw = (ts) => {
       if (st.dead) return;
       const T0 = still ? 0 : ts / 1000;
-      const { accent, accent2, ink, bad } = st.tok;
+      const { accent, ink, bad, good } = st.tok;
       const w = st.w, h = st.h, dpr = st.dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
@@ -95,8 +95,8 @@ export function DeviceConstellation({ devices, t }) {
         const pres = d.state === STATE.PRESENT;
         if (!on && !pres) return;
         const g = ctx.createLinearGradient(cx, cy, x, y);
-        g.addColorStop(0, rgba(on ? accent2 : accent, on ? 0.55 : 0.18));
-        g.addColorStop(1, rgba(on ? accent2 : accent, on ? 0.12 : 0.05));
+        g.addColorStop(0, rgba(good, on ? 0.6 : 0.35));
+        g.addColorStop(1, rgba(good, on ? 0.15 : 0.08));
         ctx.strokeStyle = g; ctx.lineWidth = on ? 1.5 : 1;
         ctx.setLineDash(pres ? [2, 4] : d.state === STATE.ACTIVE ? [6, 6] : []);
         ctx.lineDashOffset = d.state === STATE.ACTIVE && !still ? -T0 * 40 : 0;
@@ -123,19 +123,20 @@ export function DeviceConstellation({ devices, t }) {
         const on = d.state === STATE.CONNECTED || d.state === STATE.ACTIVE;
         const err = d.state === STATE.ERROR;
         const pres = d.state === STATE.PRESENT;
-        const col = err ? bad : on ? accent2 : accent;
-        const alpha = on ? 1 : pres ? 0.65 : 0.3;
-        if (on) {
-          const gg = ctx.createRadialGradient(x, y, 1, x, y, 12);
-          gg.addColorStop(0, rgba(accent2, 0.5)); gg.addColorStop(1, rgba(accent2, 0));
-          ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill();
+        const col = err ? bad : on || pres ? good : accent;
+        const alpha = on || pres ? 1 : 0.3;
+        if (on || pres) {
+          const rr = on ? 14 : 10 + 3 * pulse;
+          const gg = ctx.createRadialGradient(x, y, 1, x, y, rr);
+          gg.addColorStop(0, rgba(good, on ? 0.6 : 0.45)); gg.addColorStop(1, rgba(good, 0));
+          ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill();
         }
         ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7);
-        if (on || err) { ctx.fillStyle = rgba(col, 1); ctx.fill(); }
+        if (on || pres || err) { ctx.fillStyle = rgba(col, 1); ctx.fill(); }
         else { ctx.strokeStyle = rgba(col, alpha); ctx.lineWidth = 1.5; ctx.stroke();
           ctx.fillStyle = rgba(col, 0.12); ctx.fill(); }
         const below = Math.sin(a) >= -0.2;
-        ctx.fillStyle = rgba(ink, on ? 0.8 : 0.45);
+        ctx.fillStyle = rgba(ink, on || pres ? 0.85 : 0.45);
         ctx.textAlign = "center"; ctx.textBaseline = below ? "top" : "bottom";
         ctx.fillText(d.short || d.name || d.id, x, y + (below ? 9 : -9));
       });
