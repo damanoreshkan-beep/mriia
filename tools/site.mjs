@@ -74,8 +74,15 @@ const uses = Object.fromEntries(apps.filter((a) => { try { return Deno.statSync(
 
 const WEATHER = JSON.parse(read("apps/weather/spec.json"));
 const NOW = WEATHER.tabs[0];
-const SPEC = JSON.stringify({ id: WEATHER.id, category: WEATHER.category, tabs: [{ id: NOW.id, type: NOW.type, icon: NOW.icon, needs: NOW.needs,
-  hero: { value: NOW.hero.value, unit: NOW.hero.unit, caption: NOW.hero.caption, metrics: NOW.hero.metrics.slice(0, 2) } }] }, null, 2)
+const compact = (v, pad = "") => {
+  const flat = JSON.stringify(v);
+  if (typeof v !== "object" || v === null || flat.length <= 64) return flat.replace(/":/g, '": ').replace(/,"/g, ', "');
+  const inner = pad + "  ";
+  const rows = Array.isArray(v) ? v.map((x) => inner + compact(x, inner)) : Object.entries(v).map(([k, x]) => `${inner}${JSON.stringify(k)}: ${compact(x, inner)}`);
+  return (Array.isArray(v) ? "[\n" : "{\n") + rows.join(",\n") + "\n" + pad + (Array.isArray(v) ? "]" : "}");
+};
+const SPEC = compact({ id: WEATHER.id, category: WEATHER.category, tabs: [{ id: NOW.id, type: NOW.type, icon: NOW.icon, needs: NOW.needs,
+  hero: { value: NOW.hero.value, unit: NOW.hero.unit, caption: NOW.hero.caption, metrics: NOW.hero.metrics.slice(0, 2) } }] })
   .replace(/("(?:[^"\\]|\\.)*")(\s*:)?|([{}[\],])/g, (m, str, colon, p) => str ? `<span class="${colon ? "k" : "s"}">${esc(str)}</span>${colon ?? ""}` : `<span class="p">${p}</span>`);
 const TECH = [["core", "jsr", "https://jsr.io/@microspec/core"], ["deno", "deno", "https://deno.com"], ["webgl", "webgl", ""], ["wasm", "webassembly", ""],
   ["android", "android", ""], ["mesh", "bluetooth", ""]];
