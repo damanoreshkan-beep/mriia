@@ -56,6 +56,30 @@ for (const base of CAPTURES) for (const f of outs(base)) Deno.copyFileSync(`${ro
 const icon = (name) => read(`site/icons/${name}.svg`).replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
 const need = (p) => { try { Deno.statSync(root + p); } catch { throw new Error(`no ${p} — retake the captures (see the header of this file)`); } };
 
+const RT = new Set([...Deno.readDirSync(root + "rt")].filter((e) => e.name.endsWith(".js")).map((e) => e.name.slice(0, -3)));
+const IMPORT = /(?:from\s*|import\s*\(\s*)["']([^"']+)["']/g;
+const PKG = /^(@[a-z0-9-]+\/)?[a-z0-9.-]+$/;
+const walk = (d) => [...Deno.readDirSync(root + d)].flatMap((e) =>
+  e.isDirectory ? walk(`${d}/${e.name}`) : /\.m?js$/.test(e.name) && e.name !== "sw.js" && !e.name.includes("e2e") ? [`${d}/${e.name}`] : []);
+const uses = Object.fromEntries(apps.filter((a) => { try { return Deno.statSync(`${root}apps/${a.id}`).isDirectory; } catch { return false; } }).map((a) => {
+  const core = new Set(), rt = new Set(), ext = new Set();
+  for (const f of walk(`apps/${a.id}`)) for (const [, s] of read(f).matchAll(IMPORT)) {
+    if (s.startsWith("/_rt/")) { const m = s.slice(5).split("?")[0].replace(/\.js$/, ""); (RT.has(m) ? rt : core).add(m); continue; }
+    if (s.startsWith(".") || s.startsWith("/") || s.includes(":")) continue;
+    const lib = s.split("/").slice(0, s.startsWith("@") ? 2 : 1).join("/");
+    if (PKG.test(lib)) ext.add(lib);
+  }
+  return [a.id, { cat: a.category, core: [...core].sort(), rt: [...rt].sort(), ext: [...ext].sort() }];
+}));
+
+const WEATHER = JSON.parse(read("apps/weather/spec.json"));
+const NOW = WEATHER.tabs[0];
+const SPEC = JSON.stringify({ id: WEATHER.id, category: WEATHER.category, tabs: [{ id: NOW.id, type: NOW.type, icon: NOW.icon, needs: NOW.needs,
+  hero: { value: NOW.hero.value, unit: NOW.hero.unit, caption: NOW.hero.caption, metrics: NOW.hero.metrics.slice(0, 2) } }] }, null, 2)
+  .replace(/("(?:[^"\\]|\\.)*")(\s*:)?|([{}[\],])/g, (m, str, colon, p) => str ? `<span class="${colon ? "k" : "s"}">${esc(str)}</span>${colon ?? ""}` : `<span class="p">${p}</span>`);
+const TECH = [["core", "jsr", "https://jsr.io/@microspec/core"], ["deno", "deno", "https://deno.com"], ["webgl", "webgl", ""], ["wasm", "webassembly", ""],
+  ["android", "android", ""], ["mesh", "bluetooth", ""]];
+
 function page(lang) {
   const L = LOCALES[lang];
   const dict = JSON.parse(read(`site/i18n/${lang}.json`));
@@ -87,6 +111,16 @@ function page(lang) {
     `<div><div class="n">${list.length}</div><div class="t">${esc(catName(c))}</div></div>` +
     `<div class="icons">${list.slice(0, 5).map((a) => `<img src="/${a.id}/icon.svg" alt="" width="38" height="38" loading="lazy">`).join("")}</div></a>`).join("");
 
+  const tech = TECH.map(([k, ic, href], i) => {
+    const body = `<div class="ic" aria-hidden="true">${icon(ic)}</div><div><h3>${t("tech_" + k + "_t")}</h3><p>${t("tech_" + k)}</p></div>`;
+    return href ? `<a class="tech rise" style="--d:${(i % 3) * 60}ms" href="${href}" rel="noopener">${body}</a>` : `<div class="tech rise" style="--d:${(i % 3) * 60}ms">${body}</div>`;
+  }).join("");
+  const map = JSON.stringify({
+    apps: uses, cats: Object.fromEntries(cats.map(([c]) => [c, catName(c)])),
+    order: cats.map(([c]) => c), titles: Object.fromEntries(apps.map((a) => [a.id, title(a)])),
+    l: Object.fromEntries(["mapCore", "mapRt", "mapExt", "mapUsedBy", "mapNone", "mapModule", "mapLib", "mapPickApps", "mapPickCore", "mapPickExt"].map((k) => [k, said(dict[k] ?? (() => { throw new Error(`site/i18n/${lang}.json has no "${k}"`); })())])),
+  }).replace(/</g, "\\u003c");
+
   const jsonld = JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
@@ -117,6 +151,10 @@ function page(lang) {
     .replace("{{LIVES_IMG}}", shot(LIVES, said(dict.livesAlt)))
     .replace("{{RAIL}}", rail)
     .replace("{{BENTO}}", bento)
+    .replace("{{SPEC}}", () => SPEC)
+    .replace("{{SPEC_IMG}}", () => shot("weather--now", said(dict.specAlt)))
+    .replace("{{COREMAP}}", () => map)
+    .replace("{{TECH}}", () => tech)
     .replace(/\{\{ICON ([a-z-]+)\}\}/g, (_, n) => icon(n));
   const left = html.match(/\{\{[^{}]*\}\}/);
   if (left) throw new Error(`site/index.html (${lang}): ${left[0]} was never filled`);

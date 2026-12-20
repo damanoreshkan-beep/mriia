@@ -152,6 +152,50 @@ h2 { margin: 0 0 2.2rem; font-weight: 620; font-size: clamp(1.85rem, 4vw, 3rem);
 .fact p { margin: 0; color: var(--muted); max-width: 46ch; }
 
 
+.made { --gold: var(--amber); --teal: var(--cyan); --red: #FF6B5E; }
+@media (prefers-color-scheme: light) { .made { --gold: #8A5A00; --teal: #0B6F69; --red: #B3261E; } }
+.made .lede2 { margin: -1.2rem 0 2.6rem; max-width: 40rem; color: var(--muted); font-size: clamp(1.02rem, 1.4vw, 1.14rem); text-wrap: pretty; }
+.made .sub { margin: clamp(3.5rem, 8vw, 6rem) 0 1.6rem; font-weight: 620; font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.1; letter-spacing: -.025em; }
+.made .sub + .lede2 { margin-top: -.6rem; }
+.spec { display: grid; gap: clamp(2rem, 5vw, 4rem); align-items: center; }
+@media (min-width: 900px) { .spec { grid-template-columns: 1.3fr .7fr; } }
+.spec figure { margin: 0; min-width: 0; }
+.code { margin: 0; padding: 1.3rem 1.4rem; border-radius: var(--r-tile); background: var(--raise); box-shadow: 0 0 0 1px var(--hair), inset 0 1px 0 rgb(255 255 255 / .05); overflow-x: auto; font: 400 .86rem/1.62 "Geist Mono", ui-monospace, monospace; color: var(--ink); }
+.code .k { color: var(--teal); } .code .s { color: var(--gold); } .code .p { color: var(--muted); }
+.spec figcaption { margin-top: .8rem; font-size: .9rem; color: var(--muted); }
+.spec .phone { position: relative; transform: none; margin-inline: auto; width: min(260px, 56vw); }
+.map { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 960px) { .map { grid-template-columns: minmax(0, 1fr) 320px; } }
+.map svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
+.map svg text { font-family: "Geist", ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
+.map .e { fill: none; stroke-width: .7; opacity: .13; transition: opacity .25s var(--ease); }
+.map .ec { stroke: var(--gold); } .map .ex { stroke: var(--red); }
+.map .ta { fill: var(--teal); font-size: 11px; } .map .tm { fill: var(--gold); font-size: 9.5px; } .map .tx { fill: var(--red); font-size: 12px; font-weight: 600; } .map .tc { fill: var(--muted); font-size: 12px; }
+.map .dim .e { opacity: .03; } .map .dim .e.on { opacity: .9; stroke-width: 1.3; }
+.map .dim text, .map .dim circle.n { opacity: .22; } .map .dim text.on, .map .dim circle.n.on { opacity: 1; }
+.map text.sel { font-weight: 700; }
+.panel { position: sticky; top: 84px; padding: 1.2rem; border-radius: var(--r-tile); background: var(--raise); box-shadow: 0 0 0 1px var(--hair); }
+@media (max-width: 959px) { .panel { position: static; } }
+.panel select { width: 100%; min-height: 44px; padding: .5rem .75rem; border-radius: 14px; border: 0; box-shadow: 0 0 0 1px var(--hair); background: var(--bg); color: var(--ink); font: 500 1rem "Geist", ui-sans-serif, system-ui, sans-serif; }
+.panel h3 { margin: 1rem 0 .15rem; font-size: 1.45rem; font-weight: 620; letter-spacing: -.02em; }
+.panel h4 { margin: 1rem 0 .45rem; font-size: .84rem; font-weight: 560; color: var(--muted); }
+.panel p { margin: 0; color: var(--muted); font-size: .92rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chips span { font-size: .82rem; padding: .15rem .6rem; border-radius: 999px; box-shadow: inset 0 0 0 1px currentColor; }
+.k-c span { color: var(--gold); } .k-r span, .k-a span { color: var(--teal); } .k-x span { color: var(--red); }
+.techs { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.tech { display: grid; grid-template-columns: 52px 1fr; gap: 1rem; align-items: start; padding: 1.25rem; border-radius: var(--r-tile); background: var(--raise); box-shadow: 0 0 0 1px var(--hair); text-decoration: none; transition: box-shadow .3s var(--ease); }
+a.tech:hover { box-shadow: 0 0 0 1px color-mix(in oklch, var(--mark) 50%, transparent), 0 18px 50px -24px var(--bloom); }
+.tech .ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--bg); box-shadow: 0 0 0 1px var(--hair); color: var(--mark); }
+.tech .ic svg { width: 24px; height: 24px; }
+.tech h3 { margin: .15rem 0 .3rem; font-size: 1.12rem; font-weight: 600; letter-spacing: -.015em; }
+.tech p { margin: 0; color: var(--muted); font-size: .95rem; }
+.links { display: flex; flex-wrap: wrap; gap: .8rem; margin: 2.2rem 0 0; }
+.ghost { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--hair); text-decoration: none; font-weight: 560; }
+.ghost:hover { box-shadow: inset 0 0 0 1px var(--mark); }
+.ghost svg { width: 1.1em; height: 1.1em; }
+
+
 .end { text-align: center; }
 .end h2 { margin-inline: auto; max-width: 18ch; }
 .end .big { font-weight: 660; font-size: clamp(4rem, 15vw, 11rem); letter-spacing: -.05em; line-height: .9; margin: 0 0 2.5rem; background: linear-gradient(180deg, var(--ink) 30%, color-mix(in oklch, var(--ink) 25%, transparent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -216,6 +260,25 @@ footer .langs a[aria-current] { color: var(--ink); }
   </div>
 </div></section>
 
+<section class="made" aria-labelledby="h-made"><div class="wrap">
+  <h2 id="h-made" class="rise">{{t madeTitle}}</h2>
+  <p class="lede2 rise">{{t madeLede}}</p>
+  <div class="spec">
+    <figure class="rise"><pre class="code" tabindex="0"><code>{{SPEC}}</code></pre><figcaption>{{t specCaption}}</figcaption></figure>
+    <div class="phone rise" style="--d:120ms">{{SPEC_IMG}}</div>
+  </div>
+  <h3 class="sub rise">{{t mapTitle}}</h3>
+  <p class="lede2 rise">{{t mapText}}</p>
+  <div class="map">
+    <svg id="map" viewBox="-90 -90 1180 1180" role="img" aria-label="{{t mapAria}}"></svg>
+    <aside class="panel"><select id="map-pick" aria-label="{{t mapPick}}"></select><div id="map-info"></div></aside>
+  </div>
+  <h3 class="sub rise">{{t techTitle}}</h3>
+  <div class="techs">{{TECH}}</div>
+  <p class="links rise"><a class="ghost" href="https://github.com/damanoreshkan-beep/mriia" rel="noopener">{{ICON github}} {{t codeMriia}}</a><a class="ghost" href="https://github.com/damanoreshkan-beep/microspec" rel="noopener">{{ICON github}} {{t codeCore}}</a></p>
+</div></section>
+<script type="application/json" id="coremap">{{COREMAP}}</script>
+
 <section class="end" aria-labelledby="h-end"><div class="wrap">
   <p class="big rise" aria-hidden="true">Mriia</p>
   <h2 id="h-end" class="rise">{{t endTitle}}</h2>
@@ -230,6 +293,81 @@ footer .langs a[aria-current] { color: var(--ink); }
 </div></footer>
 <script>
 document.querySelectorAll("[data-lang]").forEach((a) => a.addEventListener("click", () => { try { localStorage.setItem("mriia:site-lang", a.dataset.lang); } catch { } }));
+</script>
+
+<script>
+{
+  const D = JSON.parse(document.getElementById("coremap").textContent), L = D.l;
+  const g = document.getElementById("map"), pick = document.getElementById("map-pick"), info = document.getElementById("map-info");
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const ord = (c) => { const i = D.order.indexOf(c); return i < 0 ? 99 : i; };
+  const apps = Object.entries(D.apps).sort((a, b) => ord(a[1].cat) - ord(b[1].cat) || a[0].localeCompare(b[0]));
+  const T = Math.PI * 2, cx = 500, cy = 500, RA = 440, RM = 205, RX = 320;
+  const step = T / (apps.length + new Set(apps.map((a) => a[1].cat)).size * 1.5);
+  const A = {}, arcs = [];
+  let t = -Math.PI / 2, prev = null;
+  for (const [id, v] of apps) {
+    if (prev !== null && v.cat !== prev) t += step * 1.5;
+    if (v.cat !== prev) arcs.push({ cat: v.cat, a0: t, a1: t });
+    A[id] = t; arcs[arcs.length - 1].a1 = t; t += step; prev = v.cat;
+  }
+  const users = (k) => { const m = {}; for (const [id, v] of apps) for (const x of v[k]) (m[x] ||= []).push(id); return m; };
+  const MU = users("core"), XU = users("ext");
+  const place = (mu) => {
+    const ks = Object.keys(mu).map((k) => { let s = 0, c = 0; for (const a of mu[k]) { s += Math.sin(A[a]); c += Math.cos(A[a]); } return [k, Math.atan2(s, c)]; }).sort((a, b) => a[1] - b[1]);
+    const o = {}, st = T / Math.max(ks.length, 1), b0 = ks.length ? ks[0][1] : 0;
+    ks.forEach(([k], i) => (o[k] = b0 + i * st));
+    return o;
+  };
+  const M = place(MU), X = place(XU);
+  const P = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const f = (n) => n.toFixed(1);
+  const lbl = (r, a, txt, cls, key, inward) => {
+    const [x, y] = P(r, a), flip = Math.cos(a) < 0, d = a * 180 / Math.PI + (flip ? 180 : 0);
+    const anc = inward ? (flip ? "start" : "end") : (flip ? "end" : "start");
+    return `<text class="${cls}"${key ? ` data-k="${esc(key)}"` : ""} x="${f(x)}" y="${f(y)}" dy=".35em" text-anchor="${anc}" transform="rotate(${f(d)} ${f(x)} ${f(y)})">${esc(txt)}</text>`;
+  };
+  const edge = (a, r2, b, cls, ak, tk) => {
+    const [x1, y1] = P(RA - 14, a), [x2, y2] = P(r2, b), qx = cx + ((x1 + x2) / 2 - cx) * .35, qy = cy + ((y1 + y2) / 2 - cy) * .35;
+    return `<path class="e ${cls}" data-a="${esc(ak)}" data-t="${esc(tk)}" d="M${f(x1)} ${f(y1)}Q${f(qx)} ${f(qy)} ${f(x2)} ${f(y2)}"/>`;
+  };
+  let s = `<circle cx="${cx}" cy="${cy}" r="${RM + 38}" fill="var(--gold)" opacity=".09"/><circle cx="${cx}" cy="${cy}" r="${RM + 38}" fill="none" stroke="var(--gold)" stroke-width="2"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${RX}" fill="none" stroke="var(--red)" stroke-dasharray="3 6" opacity=".55"/>` +
+    `<text x="${cx}" y="${cy - 12}" text-anchor="middle" style="fill:var(--gold);font-size:30px;font-weight:700;cursor:default">${esc(L.mapCore)}</text>` +
+    `<text x="${cx}" y="${cy + 18}" text-anchor="middle" style="fill:var(--muted);font-size:14px;cursor:default">@microspec/core</text>`;
+  for (const [id, v] of apps) { for (const m of v.core) s += edge(A[id], RM + 5, M[m], "ec", "a:" + id, "m:" + m); for (const x of v.ext) s += edge(A[id], RX, X[x], "ex", "a:" + id, "x:" + x); }
+  for (const m in M) { const [x, y] = P(RM + 5, M[m]); s += `<circle class="n" data-k="m:${esc(m)}" cx="${f(x)}" cy="${f(y)}" r="2.6" fill="var(--gold)"/>` + lbl(RM - 3, M[m], m, "tm", "m:" + m, true); }
+  for (const k in X) { const [x, y] = P(RX, X[k]); s += `<circle class="n" data-k="x:${esc(k)}" cx="${f(x)}" cy="${f(y)}" r="5" fill="var(--red)"/>` + lbl(RX + 9, X[k], k, "tx", "x:" + k, false); }
+  for (const [id] of apps) { const [x, y] = P(RA - 10, A[id]); s += `<circle class="n" data-k="a:${esc(id)}" cx="${f(x)}" cy="${f(y)}" r="2.6" fill="var(--teal)"/>` + lbl(RA, A[id], id, "ta", "a:" + id, false); }
+  for (const a of arcs) s += lbl(RA + 96, (a.a0 + a.a1) / 2, D.cats[a.cat] || a.cat, "tc", "", false);
+  g.innerHTML = s;
+  const opt = (k, v) => `<option value="${esc(k)}">${esc(v)}</option>`;
+  pick.innerHTML = `<optgroup label="${esc(L.mapPickApps)}">${apps.map(([id]) => opt("a:" + id, D.titles[id] || id)).join("")}</optgroup>` +
+    `<optgroup label="${esc(L.mapPickCore)}">${Object.keys(M).sort().map((m) => opt("m:" + m, m)).join("")}</optgroup>` +
+    `<optgroup label="${esc(L.mapPickExt)}">${Object.keys(X).sort().map((k) => opt("x:" + k, k)).join("")}</optgroup>`;
+  const chips = (arr, k, names) => arr.length ? `<div class="chips k-${k}">${arr.map((x) => `<span>${esc(names?.[x] || x)}</span>`).join("")}</div>` : `<p>${esc(L.mapNone)}</p>`;
+  const sel = (key) => {
+    const nodes = g.querySelectorAll("[data-k]"), es = g.querySelectorAll(".e");
+    nodes.forEach((n) => n.classList.remove("on", "sel")); es.forEach((e) => e.classList.remove("on"));
+    if (!key) { g.classList.remove("dim"); return; }
+    g.classList.add("dim");
+    const on = new Set([key]);
+    es.forEach((e) => { if (e.dataset.a === key || e.dataset.t === key) { e.classList.add("on"); on.add(e.dataset.a); on.add(e.dataset.t); } });
+    nodes.forEach((n) => { if (on.has(n.dataset.k)) n.classList.add("on"); if (n.dataset.k === key && n.tagName === "text") n.classList.add("sel"); });
+    pick.value = key;
+    const ty = key[0], id = key.slice(2);
+    if (ty === "a") {
+      const v = D.apps[id];
+      info.innerHTML = `<h3>${esc(D.titles[id] || id)}</h3><p>${esc(D.cats[v.cat] || v.cat)}</p><h4>${esc(L.mapCore)} · ${v.core.length}</h4>${chips(v.core, "c")}<h4>${esc(L.mapRt)} · ${v.rt.length}</h4>${chips(v.rt, "r")}<h4>${esc(L.mapExt)} · ${v.ext.length}</h4>${chips(v.ext, "x")}`;
+    } else {
+      const u = (ty === "m" ? MU : XU)[id] || [];
+      info.innerHTML = `<h3>${esc(id)}</h3><p>${esc(ty === "m" ? L.mapModule : L.mapLib)}</p><h4>${esc(L.mapUsedBy)} · ${u.length}</h4>${chips(u, "a", D.titles)}`;
+    }
+  };
+  g.addEventListener("click", (e) => { const k = e.target.closest("[data-k]")?.dataset.k; if (k || e.target === g) sel(k || "a:weather"); });
+  pick.addEventListener("change", () => sel(pick.value));
+  sel(D.apps.weather ? "a:weather" : "a:" + apps[0][0]);
+}
 </script>
 
 <script>
