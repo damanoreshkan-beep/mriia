@@ -1,5 +1,11 @@
 const ready = async (h) => { for (let i = 0; i < 20; i++) { if ((await h.count("[data-mark]")) > 0) break; await h.wait(500); } };
 
+const openHits = async (h) => {
+  await h.click('[data-tab="hits"]');
+  h.expect(await h.until('!!document.querySelector(".tr-days [data-hit]") && !document.querySelector(".tr-days [role=status]")'),
+    "розрахунок моментів не завершився");
+};
+
 export default [
   {
     name: "біколесо: транзитні планети зовні, натальні всередині, куспіди домів", run: async (h) => {
@@ -38,9 +44,11 @@ export default [
   },
   {
     name: "моменти: точний час, коли аспект стає точним", run: async (h) => {
-      await h.click('[data-tab="hits"]'); await h.wait(300);
-      h.expect((await h.count("[data-hit]")) >= 1, "немає жодного транзиту");
-      h.expect((await h.count("[data-hit] [data-body]")) === (await h.count("[data-hit]")), "не кожен момент несе форму своєї планети");
+      await openHits(h);
+      const n = await h.count("[data-hit]");
+      h.expect(n >= 1, "немає жодного транзиту");
+      h.expect((await h.count("[data-hit] [data-body]")) === n && (await h.count("[data-hit]:has([data-body][data-form])")) === n,
+        "не кожен момент несе форму своєї планети");
       const forms = new Map();
       for (const k of ["sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]) {
         if ((await h.count(`[data-hit] [data-body="${k}"]`)) === 0) continue;
@@ -49,7 +57,6 @@ export default [
         forms.set(k, f);
       }
       h.expect(new Set(forms.values()).size === forms.size, "дві планети ділять одну форму");
-      for (let i = 0; i < 30; i++) { if ((await h.count("[data-hit-time]")) > 0) break; await h.wait(300); }
       h.expect((await h.count("[data-hit-time]")) >= 1, "немає жодного точного моменту");
       const txt = await h.text("[data-hit-time]");
       h.expect(/\d{4}/.test(txt), `момент без року: ${txt}`);
@@ -203,7 +210,7 @@ export default [
   },
   {
     name: "трактовка одного транзиту: факти + значення + текст, Back закриває", run: async (h) => {
-      await h.click('[data-tab="hits"]'); await h.wait(400);
+      await openHits(h);
       h.expect((await h.count("[data-hit]")) >= 1, "немає жодного транзиту");
       await h.tap("[data-hit]"); await h.wait(500);
       h.expect((await h.prop("#transitsheet", "open")) === true, "аркуш транзиту не відкрився");
