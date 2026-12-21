@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { capture, renderOOK } from "../ook.js";
 import { bitsToBytes, findSync, crc8, matchNexus, matchFineOffsetWH2, decodeOOK, PROTO_NAMES } from "../ism433.js";
 

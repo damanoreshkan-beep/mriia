@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { speechChunks, designFor, voicePhaseKey, CHUNK_MAX } from "../personavoice.js";
 
 Deno.test("personavoice: a short reply is one piece; sentences pack up to the cap; nothing is lost or empty", () => {

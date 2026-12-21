@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/utils/resolve-variants */
+function o(r){let t=[{},{}];return r?.values.forEach((c,u)=>{t[0][u]=c.get(),t[1][u]=c.getVelocity()}),t}function y(r,t,c,u){if(typeof t=="function"){let[a,e]=o(u);t=t(c!==void 0?c:r.custom,a,e)}if(typeof t=="string"&&(t=r.variants&&r.variants[t]),typeof t=="function"){let[a,e]=o(u);t=t(c!==void 0?c:r.custom,a,e)}return t}export{y as resolveVariantFromProps};
+//# sourceMappingURL=resolve-variants.mjs.map

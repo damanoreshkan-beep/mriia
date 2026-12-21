@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { ifFreqWord, sampleRateRatio, muxConfigFor, pllDivider, pllWords, gainSplit, dcBin, offsetBinaryToSigned, supportsSweep as RTL_SWEEP, VENDOR_ID as RTL_VID, TRANSFER_SIZE as RTL_XFER } from "../rtlsdr.js";
 
 Deno.test("rtlsdr: device ids, transfer size, and no hardware sweep", () => {

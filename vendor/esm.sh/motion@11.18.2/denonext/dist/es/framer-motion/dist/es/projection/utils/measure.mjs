@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/projection/utils/measure */
+import{convertBoundingBoxToBox as s,transformBoxPoints as f}from"../geometry/conversion.mjs";import{translateAxis as n}from"../geometry/delta-apply.mjs";function x(o,t){return s(f(o.getBoundingClientRect(),t))}function c(o,t,i){let r=x(o,i),{scroll:e}=t;return e&&(n(r.x,e.offset.x),n(r.y,e.offset.y)),r}export{c as measurePageBox,x as measureViewportBox};
+//# sourceMappingURL=measure.mjs.map

@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1.0.19";
 import {
   METHODS, castLine, cast, bitOf, isMoving, bitsOf, transform, movingLines,
   keyOf, bitsFromKey, TRIGRAMS, trigramOf, lowerTrigram, upperTrigram,

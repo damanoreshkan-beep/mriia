@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { consonance, voicingScore, MODES as AMODES, CHORDS as ACHORDS, buildScale, voiceLead, VOICE_FLOOR, VOICE_CEIL, pickChord, sparkleNote, enoLoops, loopsForDensity, ENO_BASE, STYLES, styleById, chordRoot, mulberry32 as arng } from "../ambient.js";
 
 Deno.test("ambient: consonance ranks the perfect 5th sweetest, minor 2nd/tritone harshest", () => {

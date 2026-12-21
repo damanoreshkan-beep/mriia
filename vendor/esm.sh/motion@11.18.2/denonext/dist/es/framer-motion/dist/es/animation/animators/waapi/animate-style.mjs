@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/animation/animators/waapi/animate-style */
+import{GroupPlaybackControls as a}from"../../../../../../motion-dom/dist/es/animation/controls/Group.mjs";import{animateElements as i}from"./animate-elements.mjs";var m=t=>{function e(n,o,r){return new a(i(n,o,r,t))}return e},s=m();export{s as animateMini,m as createScopedWaapiAnimate};
+//# sourceMappingURL=animate-style.mjs.map

@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/utils/is-controlling-variants */
+import{isAnimationControls as o}from"../../animation/utils/is-animation-controls.mjs";import{isVariantLabel as r}from"./is-variant-label.mjs";import{variantProps as t}from"./variant-props.mjs";function a(i){return o(i.animate)||t.some(n=>r(i[n]))}function f(i){return!!(a(i)||i.variants)}export{a as isControllingVariants,f as isVariantNode};
+//# sourceMappingURL=is-controlling-variants.mjs.map

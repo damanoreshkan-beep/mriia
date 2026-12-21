@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/value/types/color/utils */
+import{floatRegex as f}from"../utils/float-regex.mjs";function l(o){return o==null}var a=/^(?:#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\))$/iu;var m=(o,r)=>t=>!!(typeof t=="string"&&a.test(t)&&t.startsWith(o)||r&&!l(t)&&Object.prototype.hasOwnProperty.call(t,r)),x=(o,r,t)=>e=>{if(typeof e!="string")return e;let[n,i,p,s]=e.match(f);return{[o]:parseFloat(n),[r]:parseFloat(i),[t]:parseFloat(p),alpha:s!==void 0?parseFloat(s):1}};export{m as isColorString,x as splitColor};
+//# sourceMappingURL=utils.mjs.map

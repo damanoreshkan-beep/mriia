@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/motion-dom/dist/es/utils/supports/linear-easing */
+import{memo as a}from"../../../../../motion-utils/dist/es/memo.mjs";var t={linearEasing:void 0};function o(e,n){let i=a(e);return()=>{var r;return(r=t[n])!==null&&r!==void 0?r:i()}}var l=o(()=>{try{document.createElement("div").animate({opacity:0},{easing:"linear(0, 1)"})}catch{return!1}return!0},"linearEasing");export{l as supportsLinearEasing};
+//# sourceMappingURL=linear-easing.mjs.map

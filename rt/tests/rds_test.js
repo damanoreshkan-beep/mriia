@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { syndrome, OFFSET, ptyName, rdsChar, RdsBlockSync, RdsParser, Rds } from "../rds.js";
 import { goertzelPower, pilotRatioDb, rssiFromBytes, IF_RATE, PILOT_COEFF } from "../fmradio.js";
 

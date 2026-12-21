@@ -2,18 +2,19 @@
 
 ## Overview
 
-The store supplies the precedent for Comb, its accessible twin and the scrolling fallback.
-The scene launcher leads because starting a saved scene is a single frequent action.
-The report and the launcher share the same space so that the field never intercepts a scroll through the report.
+The flower puts all eight destinations in view. Scenes starts selected. The center and the caption open the selection.
+All sections uses the store's Comb, including its accessible controls and scrolling fallback.
+The report replaces the launcher while expanded. Its readings scroll together.
 
 | State | Visible content | Action | Short windows |
 | --- | --- | --- | --- |
-| Home | Device summary and eight organic cells | Tap a form or drag the field | Keep one line for the model and let the field pan |
+| Home | Device summary, eight petals and the selected section | Choose a petal or use the arrows, then open the center or caption | Size the flower to the available space and keep the details icon |
+| All sections | Eight cells on the original Comb | Tap or pan. Back from a tool restores the list, then the flower | Use Lite for scrolling rows |
 | Letter filter | Matching cells | Tap a result or clear the prefix | Keep the core keyboard |
 | Details | Constellation and labelled readings | Collapse to return | Scroll as one document |
 | Browser | Install hint and available navigation | Open a section | Keep the hint in flow |
 | Outdated bridge | Update panel above the launcher | Install, disabled while busy | Keep the action reachable |
-| Lite | Static flower lattice and letter filter, no GPU stage | Toggle saved mode | Default below 500 px unless overridden |
+| Lite | Static lattice and letter filter | Open any cell directly. Choose Auto, Full or Lite in Me → Appearance | Auto uses the compact layout below 500 px, with reduced motion or on low-memory devices |
 | No WebGL | Same actions and silhouettes on the CSS lattice | Tap or use the keyboard | Scroll rows |
 | Permissions | Scrollable lattice with status dots and accessible labels | Request or inspect access | Use the narrower lattice |
 | Section | Selected tool | Back to the launcher | Keep the dock |

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { bassEnergy, stepPulse, idleGroove, integratePhase, KICK_LO, KICK_HI } from "../afterdark.js";
 
 Deno.test("bassEnergy: mean of the kick band, normalised 0..1, empty → 0", () => {

@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/dom/value-types/animatable-none */
+import{complex as n}from"../../../value/types/complex/index.mjs";import{filter as a}from"../../../value/types/complex/filter.mjs";import{getDefaultValueType as i}from"./defaults.mjs";function f(t,o){let e=i(t);return e!==a&&(e=n),e.getAnimatableNone?e.getAnimatableNone(o):void 0}export{f as getAnimatableNone};
+//# sourceMappingURL=animatable-none.mjs.map

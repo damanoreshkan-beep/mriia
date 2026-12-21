@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/svg/utils/scrape-motion-values */
+import{isMotionValue as n}from"../../../value/utils/is-motion-value.mjs";import{transformPropOrder as i}from"../../html/utils/keys-transform.mjs";import{scrapeMotionValuesFromProps as m}from"../../html/utils/scrape-motion-values.mjs";function l(r,t,s){let e=m(r,t,s);for(let o in r)if(n(r[o])||n(t[o])){let a=i.indexOf(o)!==-1?"attr"+o.charAt(0).toUpperCase()+o.substring(1):o;e[a]=r[o]}return e}export{l as scrapeMotionValuesFromProps};
+//# sourceMappingURL=scrape-motion-values.mjs.map

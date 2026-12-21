@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import {
   MAGIC as esMAGIC, COMPANY as esCOMPANY, HEADER as esHEADER, MAX_PAYLOAD as esMAX_PAYLOAD,
   MAX_TEXT as esMAX_TEXT, VOICE_TTL_MS as esTTL, fitText as esFitText, encodeVoice as esEncodeVoice,

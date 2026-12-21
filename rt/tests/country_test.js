@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { alpha2, flagOf, countryName, whoLabel } from "../country.js";
 
 Deno.test("alpha2 reads alpha-3 and alpha-2 codes and refuses what is not a country", () => {

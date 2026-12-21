@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/html/utils/scrape-motion-values */
+import{isForcedMotionValue as u}from"../../../motion/utils/is-forced-motion-value.mjs";import{isMotionValue as s}from"../../../value/utils/is-motion-value.mjs";function c(n,l,e){var i;let{style:t}=n,r={};for(let o in t)(s(t[o])||l.style&&s(l.style[o])||u(o,n)||((i=e?.getValue(o))===null||i===void 0?void 0:i.liveStyle)!==void 0)&&(r[o]=t[o]);return r}export{c as scrapeMotionValuesFromProps};
+//# sourceMappingURL=scrape-motion-values.mjs.map

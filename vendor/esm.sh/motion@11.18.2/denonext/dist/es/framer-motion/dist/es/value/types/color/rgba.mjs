@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/value/types/color/rgba */
+import{clamp as n}from"../../../utils/clamp.mjs";import{alpha as s,number as i}from"../numbers/index.mjs";import{sanitize as p}from"../utils/sanitize.mjs";import{isColorString as e,splitColor as f}from"./utils.mjs";var l=r=>n(0,255,r),o={...i,transform:r=>Math.round(l(r))},h={test:e("rgb","red"),parse:f("red","green","blue"),transform:({red:r,green:t,blue:a,alpha:m=1})=>"rgba("+o.transform(r)+", "+o.transform(t)+", "+o.transform(a)+", "+p(s.transform(m))+")"};export{o as rgbUnit,h as rgba};
+//# sourceMappingURL=rgba.mjs.map

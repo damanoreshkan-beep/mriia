@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1.0.19";
 import { SWEEP_REQUEST, MODE_RX_SWEEP, BYTES_PER_BLOCK, SWEEP_STYLE, TUNE_STEP_HZ, SWEEP_OFFSET, initSweepTransfer, planRange, bytesPerSweep, sweepBlocks, blockSpectrum, binFrequencyLow, noiseFloor, peaks, strongestBin } from "../sweep.js";
 
 Deno.test("initSweepTransfer: constants + LE byte layout match hackrf_init_sweep", () => {

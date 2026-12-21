@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { videoId, clock, byline, errorKey, songOfFound, mixRadios, FIXTURE_SEARCH } from "../muzak.js";
 
 Deno.test("mixRadios: the radios in turns, no song twice, none of the skipped ones", () => {

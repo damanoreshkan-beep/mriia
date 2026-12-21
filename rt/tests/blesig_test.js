@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { signatures, decodeContinuity, CATALOG } from "../blesig.js";
 
 const enc = new TextEncoder();

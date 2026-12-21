@@ -1,4 +1,4 @@
-import { assertEquals, assertAlmostEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertAlmostEquals } from "jsr:@std/assert@1.0.19";
 import {
   CURRENCIES, MODES, DEFAULTS, normRate, perSecond, earned, hoardFill, lifetimeDepth,
   rateDp, fmtAmount, fmtSpan, vaultTotals,

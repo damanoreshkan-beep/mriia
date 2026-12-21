@@ -1,3 +1,12 @@
+async function openSection(h, id) {
+  await h.click('[data-tab="home"]');
+  h.expect(await h.until(`!!document.querySelector("[data-flower] [data-go=${id}]")`), `missing petal ${id}`);
+  await h.click(`[data-go=${id}]`);
+  h.expect(await h.until(`!!document.querySelector("[data-enter=${id}]")`), `cannot select ${id}`);
+  await h.click(`[data-enter=${id}]`);
+  h.expect(await h.until(`!!document.querySelector("[data-screen=${id}]")`), `cannot enter ${id}`);
+}
+
 export default [
   {
     name: "home: the device reads itself, and every fact has a line", run: async (h) => {
@@ -17,22 +26,66 @@ export default [
     },
   },
   {
+    name: "flower selects every section, wraps, and keeps the selected section on return", run: async (h) => {
+      for (const id of ["scenes", "gear", "perms", "store", "audit", "station", "ports", "console"]) {
+        await h.click(`[data-go=${id}]`);
+        h.expect(await h.until(`!!document.querySelector("[data-flower=${id}] [data-enter=${id}]")`), `selection lost for ${id}`);
+        h.expect((await h.count("[data-go][aria-pressed=true]")) === 1, "expected exactly one selection");
+        h.expect((await h.attr(`[data-go=${id}]`, "aria-pressed")) === "true", `missing selection state for ${id}`);
+      }
+      await h.click("[data-next]");
+      h.expect(await h.until('!!document.querySelector("[data-enter=scenes]")'), "next does not wrap");
+      await h.click("[data-previous]");
+      h.expect(await h.until('!!document.querySelector("[data-enter=console]")'), "previous does not wrap");
+      await h.click("[data-all-sections]");
+      h.expect(await h.until('document.querySelectorAll("[data-comb] [data-go]").length === 8'), "incomplete section list");
+      await h.click("[data-back-to-flower]");
+      h.expect(await h.until('!!document.querySelector("[data-enter=console]")'), "selection lost on return");
+      await h.click("[data-next]");
+      h.expect(await h.until('!!document.querySelector("[data-enter=scenes]")'), "scenes unavailable");
+      await h.click("[data-section-action]");
+      h.expect(await h.until('!!document.querySelector("[data-scenes-count]")'), "section action did not open scenes");
+      await h.back();
+      h.expect(await h.until('!!document.querySelector("[data-enter=scenes]")'), "back lost the current section");
+    },
+  },
+  {
+    name: "sections keep their own back step", run: async (h) => {
+      await h.click("[data-all-sections]");
+      h.expect(await h.until('!!document.querySelector("[data-comb] [data-go=scenes]")'), "scenes missing from the list");
+      await h.click("[data-comb] [data-go=scenes]");
+      h.expect(await h.until('!!document.querySelector("[data-scenes-count]")'), "scenes did not open from the list");
+      await h.back();
+      h.expect(await h.until('!!document.querySelector("[data-back-to-flower]")'), "back skipped all sections");
+      await h.back();
+      h.expect(await h.until('!!document.querySelector("[data-enter=scenes]")'), "back skipped the flower");
+    },
+  },
+  {
     name: "lite retains every destination and opens scenes", run: async (h) => {
-      await h.click("[data-lite]");
+      h.expect((await h.count("[data-home] [data-lite]")) === 0, "Home should not contain a mode switch");
+      await h.click('[data-tab="me"]');
+      h.expect(await h.until('document.querySelectorAll("[data-appearance] [data-display]").length === 3'), "appearance controls missing");
+      await h.click("[data-display=lite]");
+      h.expect(await h.until('document.querySelector("[data-display=lite] input")?.checked && document.documentElement.hasAttribute("data-ms-lite")'), "Lite not selected");
+      await h.click('[data-tab="home"]');
       h.expect(await h.until('document.querySelectorAll("[data-comb=lite] [data-go]").length === 8'), "неповні соти");
       h.expect((await h.count("[data-machine]")) === 0, "активна графіка у легкому режимі");
       await h.click("[data-go=scenes]");
       h.expect(await h.until('!!document.querySelector("[data-scenes-count]")'), "сцени недоступні");
       await h.back();
       h.expect(await h.until('!!document.querySelector("[data-comb=lite]")'), "скинувся режим");
-      await h.click("[data-lite]");
-      h.expect(await h.until('!!document.querySelector("[data-comb]:not([data-comb=lite])")'), "не повернулися соти");
+      await h.click('[data-tab="me"]');
+      h.expect(await h.until('document.querySelector("[data-display=lite] input")?.checked'), "Lite was not retained");
+      await h.click("[data-display=auto]");
+      h.expect(await h.until('document.querySelector("[data-display=auto] input")?.checked'), "Auto not restored");
+      await h.click('[data-tab="home"]');
+      h.expect(await h.until('document.querySelectorAll("[data-flower] [data-go]").length === 8'), "flower did not return");
     },
   },
   {
     name: "console: one level down, and one press walks the whole checklist", run: async (h) => {
-      await h.click('[data-tab="home"]'); await h.wait(200);
-      await h.click('[data-go="console"]'); await h.wait(300);
+      await openSection(h, "console");
       h.expect((await h.count("[data-tiles]")) === 0, "консоль не зайняла екран");
       const rows = await h.count("[data-action]");
       h.expect(rows >= 6, `очікував рядок на кожну дію каталогу, знайшов ${rows}`);
@@ -50,8 +103,7 @@ export default [
   },
   {
     name: "station: the capability that had no home now has an address", run: async (h) => {
-      await h.click('[data-tab="home"]'); await h.wait(200);
-      await h.click('[data-go="station"]'); await h.wait(300);
+      await openSection(h, "station");
       h.expect((await h.count("[data-station]")) === 1, "екран станції не відкрився");
       await h.click("#srv-toggle"); await h.wait(400);
       h.expect(/http:\/\//.test(await h.text("[data-station]")), "станція не показала адресу");
@@ -61,9 +113,7 @@ export default [
   },
   {
     name: "bridge: starting the control bridge shows its MCP address", run: async (h) => {
-      await h.click('[data-tab="home"]');
-      await h.until(`!!document.querySelector('[data-go="audit"]')`);
-      await h.click('[data-go="audit"]');
+      await openSection(h, "audit");
       await h.until(`!!document.querySelector('#bridge-toggle')`);
       await h.click("#bridge-toggle");
       await h.until(`document.querySelector('[data-audit]').textContent.includes('127.0.0.1:8765/mcp')`);
@@ -75,9 +125,7 @@ export default [
   },
   {
     name: "mesh: creating the BLE mesh bridge shows the mesh ID and the peers", run: async (h) => {
-      await h.click('[data-tab="home"]');
-      await h.until(`!!document.querySelector('[data-go="audit"]')`);
-      await h.click('[data-go="audit"]');
+      await openSection(h, "audit");
       await h.until(`!!document.querySelector('#mesh-toggle') && !document.querySelector('#mesh-toggle').disabled`);
       await h.click("#mesh-toggle");
       await h.until(`document.querySelector('[data-audit]').textContent.includes('anon4f2a')`);
@@ -88,8 +136,7 @@ export default [
   },
   {
     name: "permissions: every capability is a tile, and a tile carries its state", run: async (h) => {
-      await h.click('[data-tab="home"]'); await h.wait(200);
-      await h.click('[data-go="perms"]'); await h.wait(300);
+      await openSection(h, "perms");
       const tiles = await h.count("[data-perm]");
       h.expect(tiles >= 6, `очікував плитку на кожен дозвіл реєстру, знайшов ${tiles}`);
       h.expect((await h.count("[data-perm][data-state]")) === tiles, "є плитки без стану");
@@ -160,8 +207,7 @@ export default [
   },
   {
     name: "ports: a claim carries the evidence that earned it", run: async (h) => {
-      await h.click('[data-tab="home"]'); await h.wait(200);
-      await h.click('[data-go="ports"]'); await h.wait(400);
+      await openSection(h, "ports");
       const rows = await h.count("[data-port]");
       h.expect(rows >= 5, `очікував заповнений список портів під гейтом, знайшов ${rows}`);
       h.expect((await h.count('[data-port="8080"]')) === 1, "кадр із каталогу не дійшов через subscribe");

@@ -1,9 +1,5 @@
 name: verify
 
-# The gate. The core arrives as the @microspec/core PACKAGE — `deno task install` materializes the file
-# tree (npm-compat tarball) for /_rt serving, and every tool runs via its jsr: pin. One job per affected
-# app on GitHub's fleet. The --minimum-dependency-age 0 in the tasks is deliberate: this farm consumes its
-# own core minutes after publishing, inside the registry's default quarantine window.
 on:
   push:
     branches: [main]
@@ -21,23 +17,16 @@ jobs:
     outputs:
       apps: ${{ steps.discover.outputs.apps }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - name: Cache deno deps (DENO_DIR, keyed on the lockfile)
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/deno
-          key: deno-${{ hashFiles('deno.lock') }}
-          restore-keys: deno-
-      - name: The core, as a package
-        # flagged, once: this farm consumes its own fresh publishes inside the registry's quarantine window
-        run: deno install --minimum-dependency-age 0
+      - uses: ./.github/actions/install-core
       - name: The browser-free gate DAG (same floor as local)
         run: deno task gates
+      - name: Confirm the build left dependencies untouched
+        run: |
+          test ! -f deno.lock
+          test -z "$(git status --porcelain -- deno.json package.json preflight.map.json vendor)"
       - name: Discover apps to verify (affected-only, from the real import graph)
         id: discover
         run: |
@@ -70,29 +59,24 @@ jobs:
       matrix:
         app: ${{ fromJSON(needs.unit.outputs.apps) }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - name: Cache deno deps (DENO_DIR, keyed on the lockfile)
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/deno
-          key: deno-${{ hashFiles('deno.lock') }}
-          restore-keys: deno-
-      - name: The core, as a package
-        # flagged, once: this farm consumes its own fresh publishes inside the registry's quarantine window
-        run: deno install --minimum-dependency-age 0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: ./.github/actions/install-core
       - name: The generated shims (rt map + local importers)
-        run: deno task rtmap
+        run: |
+          deno run -A .microspec/core.mjs rtmap --check
+          deno run --allow-read tools/browser.mjs --check
       - name: Verify ${{ matrix.app }}
         timeout-minutes: 4
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: deno task verify "$GITHUB_WORKSPACE/apps/${{ matrix.app }}" --shots
+      - name: Confirm the build left dependencies untouched
+        run: |
+          test ! -f deno.lock
+          test -z "$(git status --porcelain -- deno.json package.json preflight.map.json vendor)"
       - name: Upload screenshot
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: shot-${{ matrix.app }}
           path: apps/${{ matrix.app }}/states/

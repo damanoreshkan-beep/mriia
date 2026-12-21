@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 
 const HUNT_WASM = new URL("../../../apps/hunt/assets/hunt.wasm", import.meta.url);
 const HAVE_APP = await Deno.stat(HUNT_WASM).then(() => true).catch(() => false);

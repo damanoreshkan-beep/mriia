@@ -9,7 +9,7 @@
   "profTagline": "What this device lets an app do",
   "tabCaps": "Access",
   "tabReport": "Report",
-  "tabMe": "Profile",
+  "tabMe": "Me",
   "bridgeOn": "On",
   "bridgeOff": "Off",
   "bridgeOffHint": "browser · install the app to extend",
@@ -209,9 +209,17 @@
   "trSetDone": "Trigger mapped",
   "myDevice": "My device",
   "deviceDetails": "Device details",
-  "liteMode": "Lite mode",
   "hintScenes": "Run a scene",
   "hintGear": "Connect accessories",
   "hintPerms": "Manage access",
-  "hintStore": "Find an app"
+  "hintStore": "Find an app",
+  "hintAudit": "View connections",
+  "hintStation": "View status",
+  "hintPorts": "View ports",
+  "hintConsole": "Open console",
+  "openSection": "Open {name}",
+  "previousSection": "Previous section",
+  "nextSection": "Next section",
+  "allSections": "All sections",
+  "backToFlower": "Back to overview"
 }

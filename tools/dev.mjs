@@ -1,4 +1,5 @@
-import { serveDir } from "jsr:@std/http@1/file-server";
+import { corePath } from "./dependencies.mjs";
+import { serveDir } from "jsr:@std/http@1.1.1/file-server";
 
 const app = Deno.args[0];
 if (!app) { console.error("usage: deno task dev <appid>"); Deno.exit(1); }
@@ -12,8 +13,8 @@ let RT_CORE;
 try {
   RT_CORE = Deno.statSync(`${localRuntime}/gate.js`).isFile ? localRuntime : null;
 } catch { RT_CORE = null; }
-if (!RT_CORE) { const g = new URL(import.meta.resolve("@microspec/core/runtime/gate.js")).pathname; RT_CORE = g.slice(0, g.lastIndexOf("/")); }
-console.log(`  /_rt core source: ${RT_CORE.includes("/packages/runtime") && !RT_CORE.includes("node_modules") ? "local framework (live)" : "installed @microspec/core"}`);
+if (!RT_CORE) RT_CORE = ROOT + "/" + corePath(JSON.parse(Deno.readTextFileSync("deno.json"))) + "/packages/runtime";
+console.log(`  /_rt core source: ${RT_CORE === localRuntime ? "local framework (live)" : "installed @microspec/core"}`);
 
 const HEAD_KILL = `<script>try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));window.caches&&caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}catch(_){}</script>`;
 const RELOAD = `<script>(()=>{const c=()=>{const e=new EventSource("/__dev");e.onmessage=m=>{if(m.data==="reload")location.reload()};e.onerror=()=>{e.close();setTimeout(c,1000)}};c()})()</script>`;

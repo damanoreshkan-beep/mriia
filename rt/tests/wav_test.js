@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { REF_RATE, resample, referenceWav, wavDataUrl, mockVoice, envelope, decodeWav } from "../wav.js";
 
 Deno.test("decodeWav: the encoder's own bytes come back within one LSB; junk is refused", () => {

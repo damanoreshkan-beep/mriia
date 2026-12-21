@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { signOf, contacts, score, band, ELEMENT, MODALITY, MOIETY, SYN_BODIES } from "../synastry.js";
 
 const at = (m) => SYN_BODIES.map((k) => ({ key: k, lon: m[k] ?? null }));

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { analyzeQR } from "../urlsafe.js";
 
 Deno.test("urlsafe: a plain https link is safe; host is extracted", () => {

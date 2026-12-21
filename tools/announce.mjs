@@ -11,6 +11,10 @@ const read = async (p) => { try { const j = JSON.parse(await Deno.readTextFile(p
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 
 const live = new Set((await read(Deno.args.find((a) => !a.startsWith("--")) || "")).map((e) => e.id));
+if (!dry && !live.size) {
+  console.log("announce: no verified live changelog, skipping delivery");
+  Deno.exit(0);
+}
 const fresh = (await read("apps/store/changelog.json")).filter((e) => e?.id && !live.has(e.id)).slice(0, 10).reverse();
 if (!fresh.length) { console.log("announce: nothing new for people in this deploy"); Deno.exit(0); }
 

@@ -1,3 +1,14 @@
+:root[data-theme="signal-light"] {
+  color-scheme: only light;
+}
+
+:root[data-ms-lite] [data-garland],
+:root[data-ms-lite] [data-dock-fade]::before,
+:root[data-ms-lite] [data-dock-fade]::after,
+:root[data-ms-lite] [data-empty]::before {
+  background-image: none;
+}
+
 :root {
   --ds-mascot: url("/_rt/ds-n-mascot.webp");
   --ds-mascot-s: 6.5rem;

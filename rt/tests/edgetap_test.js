@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { edgeStep } from "../edgetap.js";
 
 Deno.test("edgeStep: left third back, right third forward, the middle is the surface's own tap", () => {

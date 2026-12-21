@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { PACKS, packOf, bestValue } from "../coins.js";
 
 Deno.test("coins: three packs, whole star prices, cheaper per coin as they grow; the best value is the largest", () => {

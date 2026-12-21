@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { DIRECTIONS, checkField, checkInput, catalogOf, liveCountries, startCountry, outcomeOf, elapsedOf, labelOf, excerptOf, readout, combOrder, fixtureRun, FIXTURE_CATALOG, FIXTURE_RESULT, TEXT_MAX, LIST_MAX } from "../posol.js";
 
 Deno.test("posol: a URL gains its scheme, keeps its path, refuses what is not a web address", () => {

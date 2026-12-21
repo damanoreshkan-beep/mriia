@@ -58,7 +58,8 @@ jobs:
           echo "PR #$num merged → deleting $BRANCH"
           gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" || echo "  (already gone)"
 
-          # The deploy that the suppressed push-to-main event owed us. main is what ships, always — never the
-          # PR head — and deploy.yml gates again on the built pages before it touches the box.
-          echo "dispatching deploy for main"
-          gh workflow run deploy.yml --repo "$REPO" --ref main
+          head=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          runs=$(gh run list --repo "$REPO" --workflow verify.yml --branch main --commit "$head" --json databaseId --jq length)
+          if [ "$runs" -eq 0 ]; then
+            gh workflow run verify.yml --repo "$REPO" --ref main
+          fi

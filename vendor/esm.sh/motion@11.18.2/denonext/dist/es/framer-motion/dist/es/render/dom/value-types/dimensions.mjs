@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/dom/value-types/dimensions */
+import{number as t}from"../../../value/types/numbers/index.mjs";import{px as r,percent as p,degrees as m,vw as n,vh as i}from"../../../value/types/numbers/units.mjs";import{testValueType as s}from"./test.mjs";var o={test:e=>e==="auto",parse:e=>e};var a=[t,r,p,m,n,i,o],x=e=>a.find(s(e));export{a as dimensionValueTypes,x as findDimensionValueType};
+//# sourceMappingURL=dimensions.mjs.map

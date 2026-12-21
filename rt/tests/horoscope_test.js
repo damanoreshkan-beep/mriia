@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { sunSign } from "../horoscope.js";
 
 Deno.test("horoscope sunSign: cutoffs map month/day to the right sign, wrapping at year end", () => {

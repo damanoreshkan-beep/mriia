@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { iqFromBytes, firLowpass, deemphasisAlpha, fft, powerSpectrum, seedSpectrum, FmReceiver, IN_RATE, OUT_RATE, OFFSET_HZ } from "../fmradio.js";
 
 Deno.test("iqFromBytes: signed int8 → ±1 float, interleaved I,Q", () => {

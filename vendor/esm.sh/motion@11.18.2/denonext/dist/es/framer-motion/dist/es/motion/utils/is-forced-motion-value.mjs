@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/motion/utils/is-forced-motion-value */
+import{scaleCorrectors as i}from"../../projection/styles/scale-correction.mjs";import{transformProps as n}from"../../render/html/utils/keys-transform.mjs";function c(r,{layout:o,layoutId:t}){return n.has(r)||r.startsWith("origin")||(o||t!==void 0)&&(!!i[r]||r==="opacity")}export{c as isForcedMotionValue};
+//# sourceMappingURL=is-forced-motion-value.mjs.map

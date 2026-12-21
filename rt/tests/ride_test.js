@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertAlmostEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertAlmostEquals } from "jsr:@std/assert@1.0.19";
 import {
   G, KMH, V_100, mountFrame, leanInit, leanStep, leanStats, leanTrack, leanTier, fixSpeed, tripInit, tripStep,
   dayRecord, avgMs, compass8, records, streak, SERIES_MAX, BUCKET_MS,

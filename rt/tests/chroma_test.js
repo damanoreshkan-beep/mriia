@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { hueToNote, paletteToChord, brightnessToCutoff, satToDetune, SCALES } from "../chroma.js";
 
 Deno.test("chroma hueToNote: hue splits the scale, never leaves it, monotone non-decreasing", () => {

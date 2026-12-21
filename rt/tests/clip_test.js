@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { CLIP_H, CLIP_MAX, CLIP_W, clipExt, clipLeft, clipMime, clipName, cropNineSixteen, recordClip } from "../clip.js";
 
 Deno.test("clip: a minute of 720x1280", () => {

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { parseInput as pinParse, ladder as pinLadder, readPins as pinRead, ratio as pinRatio } from "../pinterest.js";
 
 Deno.test("pinterest parseInput — four shapes, and only ONE of them needs the network", () => {

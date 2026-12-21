@@ -1,4 +1,4 @@
-import { assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
+import { assertAlmostEquals, assertEquals } from "jsr:@std/assert@1.0.19";
 import { fixMp4Duration, mp4Boxes, mp4Stats, tiktokFps } from "../mp4.js";
 
 const be = (n, bytes = 4) => { const o = []; for (let i = bytes - 1; i >= 0; i--) o.push(Math.floor(n / 2 ** (8 * i)) & 255); return o; };

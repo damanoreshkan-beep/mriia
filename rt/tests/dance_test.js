@@ -1,4 +1,4 @@
-import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1.0.19";
 import {
   MAX_DANCERS, PHRASE_BEATS, DANCE_CAST, DANCER_FLOATS, MIN_DANCER, clipBeats, clipTime, phraseMove, clampDancer,
   clampDancers, addDancer, setDancer, removeDancer, castOf, formation, turnToward, packDancers, castUrl, danceBeat, clampMoves, MAX_MOVES,

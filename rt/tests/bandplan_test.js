@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { bandAt, BANDS as ETHER_BANDS, LISTEN_PRESETS, RADAR_SPAN, UNKNOWN } from "../bandplan.js";
 
 Deno.test("bandplan: classifies known peaks to human bands, unknown otherwise; presets are analog-only", () => {

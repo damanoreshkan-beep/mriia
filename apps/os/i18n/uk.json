@@ -9,7 +9,7 @@
   "profTagline": "Що цей пристрій дозволяє застосунку",
   "tabCaps": "Доступ",
   "tabReport": "Звіт",
-  "tabMe": "Профіль",
+  "tabMe": "Я",
   "bridgeOn": "Увімкнено",
   "bridgeOff": "Вимкнено",
   "bridgeOffHint": "браузер · встанови застосунок, щоб розширити",
@@ -209,9 +209,17 @@
   "trSetDone": "Тригер призначено",
   "myDevice": "Мій пристрій",
   "deviceDetails": "Про пристрій",
-  "liteMode": "Легкий режим",
   "hintScenes": "Запустити сценарій",
   "hintGear": "Підключити аксесуари",
   "hintPerms": "Керувати доступом",
-  "hintStore": "Знайти застосунок"
+  "hintStore": "Знайти застосунок",
+  "hintAudit": "Переглянути підключення",
+  "hintStation": "Переглянути стан",
+  "hintPorts": "Відкрити перелік портів",
+  "hintConsole": "Відкрити консоль",
+  "openSection": "Відкрити розділ «{name}»",
+  "previousSection": "Попередній розділ",
+  "nextSection": "Наступний розділ",
+  "allSections": "Усі розділи",
+  "backToFlower": "До огляду"
 }

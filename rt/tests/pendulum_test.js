@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { phase as penPhase, swing as penSwing, state as penState } from "../pendulum.js";
 
 Deno.test("pendulum phase: wraps into [0,1) and guards a zero period", () => {

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { VPS_PROXY } from "@microspec/core/runtime/feed.js";
 import { clampVol as syClampVol, packState as syPack, openState as syOpen, parseServer as syParse, syncDelay as syDelay, SYNC_URL as syUrl } from "../sync.js";
 

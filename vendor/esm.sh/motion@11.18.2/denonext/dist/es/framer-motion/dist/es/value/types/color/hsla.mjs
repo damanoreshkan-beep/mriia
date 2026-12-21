@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/value/types/color/hsla */
+import{alpha as n}from"../numbers/index.mjs";import{percent as t}from"../numbers/units.mjs";import{sanitize as r}from"../utils/sanitize.mjs";import{isColorString as i,splitColor as e}from"./utils.mjs";var u={test:i("hsl","hue"),parse:e("hue","saturation","lightness"),transform:({hue:o,saturation:s,lightness:a,alpha:m=1})=>"hsla("+Math.round(o)+", "+t.transform(r(s))+", "+t.transform(r(a))+", "+r(n.transform(m))+")"};export{u as hsla};
+//# sourceMappingURL=hsla.mjs.map

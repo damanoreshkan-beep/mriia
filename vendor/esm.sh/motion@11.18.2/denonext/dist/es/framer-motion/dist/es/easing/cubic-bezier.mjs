@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/easing/cubic-bezier */
+import{noop as b}from"../../../../motion-utils/dist/es/noop.mjs";var s=(r,i,n)=>(((1-3*n+3*i)*r+(3*n-6*i))*r+3*i)*r,f=1e-7,l=12;function a(r,i,n,c,o){let e,t,u=0;do t=i+(n-i)/2,e=s(t,c,o)-r,e>0?n=t:i=t;while(Math.abs(e)>f&&++u<l);return t}function d(r,i,n,c){if(r===i&&n===c)return b;let o=e=>a(e,0,1,r,n);return e=>e===0||e===1?e:s(o(e),i,c)}export{d as cubicBezier};
+//# sourceMappingURL=cubic-bezier.mjs.map

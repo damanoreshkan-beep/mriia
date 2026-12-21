@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { mulberry32 } from "@microspec/core/runtime/groove.js";
 import { feedback, solved, makeSecret } from "../codebreak.js";
 

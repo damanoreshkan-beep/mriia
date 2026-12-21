@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { REP, dayTotals, fmtClock, fmtSec, goalStreak, nearOf, records, repInit, repStep, setStats, tempoOf, tickOf } from "../zhym.js";
 
 const flat = (v, n = 16) => { const a = new Uint8ClampedArray(n * 4); for (let i = 0; i < a.length; i += 4) { a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; } return a; };

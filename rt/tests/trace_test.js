@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { distanceM as trDist, length as trLength, bbox as trBbox, spanM as trSpan, boxAround as trBoxAround, segments as trSegments, simplify as trSimplify, project as trProject, share as trShare, stops as trStops, M_PER_DEG_LAT, mPerDegLon } from "../trace.js";
 
 Deno.test("trace: distance is haversine, and longitude shrinks with latitude", () => {

@@ -3,10 +3,10 @@ import { Overview } from "./overview.js";
 import { pathOf, shapeOf } from "/_rt/shape.js";
 import { useState, useEffect } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
-import { atom } from "nanostores";
 import { T } from "/_rt/i18n.js";
 import { Panel } from "/_rt/ui.js";
 import { gate } from "/_rt/gate.js";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { shell } from "/_rt/shell.js";
 import { buildApk, apkFilename } from "/_rt/apk.js";
 import { PERMISSIONS, GROUPS, permLabels, permState, permRequest, refreshHeld } from "/_rt/permissions.js";
@@ -139,12 +139,11 @@ function Station({ t, toast }) {
   </div>`;
 }
 
-const $home = atom(null);
 const HOME_MS = 30_000;
 
 export function home({ S, t, toast }) {
   const loc = useStore(S.locale);
-  const screen = useStore($home);
+  const screen = useStore(S.stack).at(-1);
   const [info, setInfo] = useState(null);
   const [batt, setBatt] = useState(null);
   const [net, setNet] = useState(null);
@@ -153,7 +152,12 @@ export function home({ S, t, toast }) {
   const [usb, setUsb] = useState(null);
   const [alarms, setAlarms] = useState(null);
   const [srv, setSrv] = useState(null);
-  const prefs = useStore(S.toggles);
+  const previousLite = useStore(S.toggles).osLite;
+  const display = useStore($displayMode);
+  const legacy = typeof previousLite === "boolean" ? (previousLite ? "lite" : "full") : "";
+  useEffect(() => {
+    if (legacy && !$displayMode.get()) $displayMode.set(legacy);
+  }, [legacy]);
   const [compact, setCompact] = useState(() => (globalThis.innerHeight || 832) < 500);
   useEffect(() => {
     const media = globalThis.matchMedia?.("(max-height: 499px)");
@@ -162,7 +166,8 @@ export function home({ S, t, toast }) {
     media.addEventListener("change", resize);
     return () => media.removeEventListener("change", resize);
   }, []);
-  const lite = prefs.osLite ?? (compact || (!gate && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true));
+  const lite = liteDisplay(display || legacy, compact || (!gate && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true));
+  const [selected, setSelected] = useState("scenes");
   const [expanded, setExpanded] = useState(false);
   const [upd, setUpd] = useState(false);
 
@@ -182,16 +187,15 @@ export function home({ S, t, toast }) {
     read();
     if (gate) {
       const want = new URLSearchParams(location.search).get("home");
-      if (want && ["perms", "console", "station", "ports", "audit", "gear", "scenes"].includes(want)) { $home.set(want); S.stack.set([want]); }
+      if (want && ["perms", "console", "station", "ports", "audit", "gear", "scenes"].includes(want)) S.stack.set([want]);
     }
-    const refresh = () => { if (!document.hidden && !$home.get()) read(); };
+    const refresh = () => { if (!document.hidden && !S.stack.get().length) read(); };
     const id = setInterval(refresh, HOME_MS);
     document.addEventListener("visibilitychange", refresh);
-    return () => { clearInterval(id); document.removeEventListener("visibilitychange", refresh); $home.set(null); if (S.stack.get().length) S.stack.set([]); };
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", refresh); if (S.stack.get().length) S.stack.set([]); };
   }, []);
 
-  useEffect(() => S.stack.listen((v) => { if (!(v?.length) && $home.get()) $home.set(null); }), []);
-  const open = (id) => { $home.set(id); S.stack.set([id]); };
+  const open = (id) => S.stack.set(screen === "sections" ? ["sections", id] : [id]);
 
   const update = async () => {
     if (upd) return;
@@ -236,55 +240,52 @@ export function home({ S, t, toast }) {
   const dvMap = gate ? demoStates() : classifyDevices({ present: shell.present, usb: usb || [], ble });
   const dv = ROSTER.map((d) => ({ ...d, state: dvMap.get(d.id) || STATE.ABSENT }));
 
-  return html`<div data-home data-screen="home" data-bridge-on=${shell.present ? "1" : "0"}>
-    <${Overview} t=${t} open=${open} lite=${lite} expanded=${expanded}>
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-xl font-semibold tracking-tight truncate">${info?.model || T(t, "myDevice")}</h2>
-        <button data-lite aria-pressed=${lite} onClick=${() => S.toggles.set({ ...prefs, osLite: !lite })}
-          class=${`btn btn-sm rounded-full gap-1 shrink-0 ${lite ? "btn-primary" : "btn-ghost"}`}>
-          ${Icon("lucide:leaf")}${T(t, "liteMode")}
-        </button>
-      </div>
-      ${!shell.present ? html`<div class=${`${CAPTION} text-muted text-center -mt-1`}>${T(t, "devNeedApp")}</div>` : null}
-    ${shell.updateAvailable ? html`<${Panel} data-update>
-      <div class="flex items-center gap-3">
-        ${Icon("lucide:download", "text-xl text-warning shrink-0")}
-        <div class="min-w-0 flex-1">
-          <div class="font-medium truncate">${T(t, "updTitle")}</div>
-          <div class=${`${LABEL} text-muted truncate`}>bridge ${shell.version} → ${shell.catalogueVersion}</div>
-        </div>
-        <button id="do-update" class="btn btn-sm btn-warning rounded-full shrink-0" disabled=${upd} onClick=${update}>${T(t, "updBtn")}</button>
-      </div>
-    <//>` : null}
+  const closeAll = () => S.stack.set([]);
 
-
-      <details onToggle=${(e) => setExpanded(e.currentTarget.open)}>
-        <summary class="cursor-pointer py-2 text-sm font-medium">
-          ${T(t, "deviceDetails")}
-          ${net ? html`<span class="inline-flex max-w-[48%] align-middle items-center gap-1 ml-2 text-muted">
-            ${Icon("lucide:wifi", "text-base shrink-0")}<span class="truncate">${net.connected && !net.ssid ? "Wi-Fi" : netLine}</span>
-          </span>` : null}
-        </summary>
-        ${expanded ? html`<${DeviceConstellation} devices=${dv} t=${t} lite=${lite} />` : null}
-        <${Panel}>
-          <div data-state class="flex flex-col">
-            <${Field} label=${T(t, "secDevice")} value=${info?.model || "—"}
-              sub=${info ? `Android ${info.release || "?"} · SDK ${info.sdk ?? "?"}` : ""} />
-            <${Field} label=${T(t, "secBattery")} value=${battLine} mono
-              tone=${batt && batt.level <= 15 && !batt.charging ? "bad" : batt?.charging ? "ok" : ""} />
-            <${Field} label=${T(t, "secNetwork")} value=${netLine} sub=${netSub} />
-            <${Field} label=${T(t, "secRadio")} value=${radioLine} mono />
-            <${Field} label=${T(t, "secStorage")} value=${roots == null ? "—" : roots.length ? roots.map((r) => r.name).join(" · ") : T(t, "secNoFolder")} />
-            <${Field} label=${T(t, "secStation")} value=${srv?.running ? (srv.url || T(t, "srvOn")) : T(t, "srvOff")} mono
-              tone=${srv?.running ? "ok" : ""} />
-            <${Field} label=${T(t, "secAlarms")} value=${alarms == null ? "—" : String(alarms.length)} mono
-              sub=${alarms?.length ? new Date(Math.min(...alarms.map((a) => a.at))).toLocaleString(loc, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : ""} />
-            <${Field} label=${T(t, "secBridge")} value=${shell.present ? `bridge ${shell.version}` : T(t, "bridgeOff")} mono
-              tone=${shell.present ? "ok" : "bad"}
-              sub=${info?.missing?.length ? `missing ${info.missing.join(" ")}` : ""} />
+  return html`<div data-home data-screen=${screen || "home"} data-bridge-on=${shell.present ? "1" : "0"}>
+    <${Overview} t=${t} open=${open} lite=${lite} expanded=${expanded} selected=${selected} select=${setSelected}
+      all=${screen === "sections"} closeAll=${closeAll}>
+      <div class="@container relative">
+        <details onToggle=${(e) => setExpanded(e.currentTarget.open)}>
+          <summary class="cursor-pointer flex items-center justify-between min-h-[var(--ms-ctl)] gap-2 list-none">
+            <h2 class="text-lg @min-[20rem]:text-2xl font-semibold tracking-tight truncate">${info?.model || T(t, "myDevice")}</h2>
+            <span class="flex items-center gap-1 text-sm font-medium shrink-0">${Icon("lucide:info", "text-base")}<span class="@max-[20rem]:sr-only">${T(t, "deviceDetails")}</span></span>
+          </summary>
+          ${expanded ? html`<${DeviceConstellation} devices=${dv} t=${t} lite=${lite} />` : null}
+          <${Panel}>
+            <div data-state class="flex flex-col">
+              <${Field} label=${T(t, "secDevice")} value=${info?.model || "—"}
+                sub=${info ? `Android ${info.release || "?"} · SDK ${info.sdk ?? "?"}` : ""} />
+              <${Field} label=${T(t, "secBattery")} value=${battLine} mono
+                tone=${batt && batt.level <= 15 && !batt.charging ? "bad" : batt?.charging ? "ok" : ""} />
+              <${Field} label=${T(t, "secNetwork")} value=${netLine} sub=${netSub} />
+              <${Field} label=${T(t, "secRadio")} value=${radioLine} mono />
+              <${Field} label=${T(t, "secStorage")} value=${roots == null ? "—" : roots.length ? roots.map((r) => r.name).join(" · ") : T(t, "secNoFolder")} />
+              <${Field} label=${T(t, "secStation")} value=${srv?.running ? (srv.url || T(t, "srvOn")) : T(t, "srvOff")} mono
+                tone=${srv?.running ? "ok" : ""} />
+              <${Field} label=${T(t, "secAlarms")} value=${alarms == null ? "—" : String(alarms.length)} mono
+                sub=${alarms?.length ? new Date(Math.min(...alarms.map((a) => a.at))).toLocaleString(loc, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : ""} />
+              <${Field} label=${T(t, "secBridge")} value=${shell.present ? `bridge ${shell.version}` : T(t, "bridgeOff")} mono
+                tone=${shell.present ? "ok" : "bad"}
+                sub=${info?.missing?.length ? `missing ${info.missing.join(" ")}` : ""} />
+            </div>
+          <//>
+        </details>
+        ${!expanded && net ? html`<div class=${`${CAPTION} text-muted flex items-center justify-center gap-1`}>
+          ${Icon("lucide:wifi", "text-base shrink-0")}<span class="truncate">${net.connected && !net.ssid ? "Wi-Fi" : netLine}</span>
+        </div>` : null}
+        ${!shell.present ? html`<div class=${`${CAPTION} text-muted`}>${T(t, "devNeedApp")}</div>` : null}
+      </div>
+      ${shell.updateAvailable ? html`<${Panel} data-update>
+        <div class="flex items-center gap-3">
+          ${Icon("lucide:download", "text-xl text-warning shrink-0")}
+          <div class="min-w-0 flex-1">
+            <div class="font-medium truncate">${T(t, "updTitle")}</div>
+            <div class=${`${LABEL} text-muted truncate`}>bridge ${shell.version} → ${shell.catalogueVersion}</div>
           </div>
-        <//>
-      </details>
+          <button id="do-update" class="btn btn-sm btn-warning rounded-full shrink-0" disabled=${upd} onClick=${update}>${T(t, "updBtn")}</button>
+        </div>
+      <//>` : null}
     <//>
   </div>`;
 }

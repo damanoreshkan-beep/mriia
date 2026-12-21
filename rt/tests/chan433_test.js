@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { LPD433, PMR446, ISM433, TUNE_HZ, planSpanHz, channelCentre, channelAt, binOf, channelBins, integrateChannels } from "../chan433.js";
 
 Deno.test("channel plans: 1-based centres round-trip, and reject anything off-plan", () => {

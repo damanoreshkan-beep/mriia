@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { S, SFX, packInput, decodeEntry, wrapT, project, lockOn, betterRun, radarPoint } from "../swarm.js";
 
 const WASM = new URL("../../../apps/swarm/assets/swarm.wasm", import.meta.url);

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { channelPowers, findRuns, channelFloor, extractChannel, classifyChannel, CROWDED_CHANNEL } from "../scan433.js";
 import { synthBand, DEMO_MS } from "../fixture433.js";
 import { detectCtcss } from "../ctcss.js";

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { resolve, isComplete, parseDate, parseTime, EMPTY } from "../birth.js";
 
 Deno.test("birth/parseDate+parseTime: reject what a Date would silently roll over", () => {

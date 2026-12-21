@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { sheetPacks, tonMethod, farmMethods } from "../pay.js";
 
 const atom = (v) => { const subs = new Set(); return { get: () => v, set: (n) => { v = n; for (const f of subs) f(v); }, listen: (f) => { subs.add(f); return () => subs.delete(f); } }; };

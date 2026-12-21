@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { VPS_PROXY } from "@microspec/core/runtime/feed.js";
 import { lookPrompt, nameFrom, charOf, looksLikeLook, genStatusCode, LOOK, LOOK_ASK } from "../genchar.js";
 

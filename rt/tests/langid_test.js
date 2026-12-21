@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { detect, scoreAs, LANGS, MIN_GAP } from "../langid.js";
 
 Deno.test("langid: script alone separates English from the two Cyrillic languages", () => {

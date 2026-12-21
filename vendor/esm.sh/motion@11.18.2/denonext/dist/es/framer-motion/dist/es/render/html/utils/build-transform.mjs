@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/html/utils/build-transform */
+import{getValueAsType as m}from"../../dom/value-types/get-as-type.mjs";import{numberValueTypes as p}from"../../dom/value-types/number.mjs";import{transformPropOrder as l}from"./keys-transform.mjs";var y={x:"translateX",y:"translateY",z:"translateZ",transformPerspective:"perspective"},v=l.length;function A(u,i,s){let e="",o=!0;for(let a=0;a<v;a++){let t=l[a],r=u[t];if(r===void 0)continue;let n=!0;if(typeof r=="number"?n=r===(t.startsWith("scale")?1:0):n=parseFloat(r)===0,!n||s){let f=m(r,p[t]);if(!n){o=!1;let c=y[t]||t;e+=`${c}(${f}) `}s&&(i[t]=f)}}return e=e.trim(),s?e=s(i,o?"":e):o&&(e="none"),e}export{A as buildTransform};
+//# sourceMappingURL=build-transform.mjs.map

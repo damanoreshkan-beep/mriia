@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { sha1hex, splitHash, parseRange, lookup, checkPassword } from "../pwned.js";
 
 Deno.test("pwned: SHA-1 matches known vectors", async () => {

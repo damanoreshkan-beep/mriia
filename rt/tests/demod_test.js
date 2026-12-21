@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { fft, IN_RATE, OUT_RATE, OFFSET_HZ } from "../fmradio.js";
 import { Demodulator, squelchOpen, MODE_PARAMS } from "../demod.js";
 

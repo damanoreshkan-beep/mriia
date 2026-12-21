@@ -13,14 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-        with:
-          path: dreamstudio
-      - uses: actions/checkout@v5
-        with:
-          repository: damanoreshkan-beep/microspec
-          ref: dev
-          path: core
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: ./.github/actions/install-core
       - name: The dev tree on the VPS (secrets only — no infrastructure in the tree)
         env:
           VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
@@ -30,9 +24,11 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$VPS_PATH_DEV"
+          core=$(deno run --no-config --no-lock --allow-read tools/dependencies.mjs --path)
+          test -f "$core/packages/runtime/index.js"
           mkdir -p ~/.ssh
           printf '%s\n' "$VPS_DEPLOY_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -t ed25519 "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-          rsync -az --delete --exclude .git --rsync-path="sudo rsync" -e "ssh -i ~/.ssh/deploy_key" core/ "$VPS_USER@$VPS_HOST:$VPS_PATH_DEV/"
-          rsync -az --delete --exclude .git --rsync-path="sudo rsync" -e "ssh -i ~/.ssh/deploy_key" dreamstudio/ "$VPS_USER@$VPS_HOST:$VPS_PATH_DEV/dreamstudio/"
+          rsync -az --delete --exclude .git --exclude=/dreamstudio/ --rsync-path="sudo rsync" -e "ssh -i ~/.ssh/deploy_key" "$core/" "$VPS_USER@$VPS_HOST:$VPS_PATH_DEV/"
+          rsync -az --delete --exclude .git --exclude=/node_modules/ --exclude=/vendor/ --rsync-path="sudo rsync" -e "ssh -i ~/.ssh/deploy_key" ./ "$VPS_USER@$VPS_HOST:$VPS_PATH_DEV/dreamstudio/"

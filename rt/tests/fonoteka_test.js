@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { isAudio, mb, songLine, usageLine, titleOf, errorKey, listLine, listOfLayer, petals, shuffled, FIXTURE_LISTS, FIXTURE_SONGS, FIXTURE_USAGE } from "../fonoteka.js";
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec) % 60).padStart(2, "0")}`;

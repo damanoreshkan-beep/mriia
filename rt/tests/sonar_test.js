@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertAlmostEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertAlmostEquals } from "jsr:@std/assert@1.0.19";
 import {
   DEFAULTS, speedOfSound, dopplerHz, radialFromHz, binWidth, binOf, hzOfBin, snapCarrier,
   median, mad, trackCarrier, analyzeFrame, Calibration, Detector, synthSpectrum,

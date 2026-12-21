@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/value/types/color/index */
+import{hex as s}from"./hex.mjs";import{hsla as t}from"./hsla.mjs";import{rgba as e}from"./rgba.mjs";var p={test:r=>e.test(r)||s.test(r)||t.test(r),parse:r=>e.test(r)?e.parse(r):t.test(r)?t.parse(r):s.parse(r),transform:r=>typeof r=="string"?r:r.hasOwnProperty("red")?e.transform(r):t.transform(r)};export{p as color};
+//# sourceMappingURL=index.mjs.map

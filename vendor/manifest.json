@@ -1,0 +1,121 @@
+{
+  "folders": {
+    "https://esm.sh/@nanostores/persistent@0.10.2/X-ZW5hbm9zdG9yZXM/": "esm.sh/@nanostores/persistent@0.10.2/#x-zw5hbm9zdg9yzxm_636b7",
+    "https://esm.sh/@nanostores/preact@0.5.2/X-ZW5hbm9zdG9yZXMscHJlYWN0/": "esm.sh/@nanostores/preact@0.5.2/#x-zw5hbm9zdg9yzxmsch_b5d97",
+    "https://esm.sh/htm@3.1.1/X-ZXByZWFjdA/": "esm.sh/htm@3.1.1/#x-zxbyzwfjda_b50c6"
+  },
+  "modules": {
+    "https://cdn.jsdelivr.net/sm/6f398cac0497e9056e6e2d80c484f4ba3f9076aa1ea6a258c41afab6d74b3990.map": {
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      }
+    },
+    "https://esm.sh/@nanostores/persistent@0.10.2?external=nanostores": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/@nanostores/preact@0.5.2?external=preact,nanostores": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/d3-array@3.2.4?target=denonext": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/d3-geo@3.1.1": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/htm@3.1.1/preact?external=preact": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/internmap@2.0.3?target=denonext": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/lodash-es@4.17.21": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/motion@11.18.2": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/animation/animators/AcceleratedAnimation.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/animation/animators/BaseAnimation.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/animation/animators/MainThreadAnimation.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/render/VisualElement.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/render/dom/DOMKeyframesResolver.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/render/dom/DOMVisualElement.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/render/html/HTMLVisualElement.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/render/svg/SVGVisualElement.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/render/utils/KeyframesResolver.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/utils/GlobalConfig.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/framer-motion/dist/es/utils/use-instant-transition-state.mjs": {},
+    "https://esm.sh/motion@11.18.2/denonext/dist/es/motion-dom/dist/es/animation/controls/Group.mjs": {},
+    "https://esm.sh/nanostores@0.11.4": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/preact@10.27.1": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/preact@10.27.1/hooks": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/suncalc@1.9.0": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/three@0.171.0": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/three@0.171.0/denonext/examples/jsm/environments/RoomEnvironment.mjs": {},
+    "https://esm.sh/three@0.171.0/denonext/examples/jsm/loaders/DRACOLoader.mjs": {},
+    "https://esm.sh/three@0.171.0/denonext/examples/jsm/loaders/GLTFLoader.mjs": {},
+    "https://esm.sh/three@0.171.0/denonext/examples/jsm/loaders/KTX2Loader.mjs": {},
+    "https://esm.sh/three@0.171.0/denonext/examples/jsm/utils/BufferGeometryUtils.mjs": {},
+    "https://esm.sh/three@0.171.0/denonext/examples/jsm/utils/SkeletonUtils.mjs": {},
+    "https://esm.sh/three@0.171.0/es2022/examples/jsm/controls/OrbitControls.mjs": {},
+    "https://esm.sh/three@0.171.0/es2022/examples/jsm/environments/RoomEnvironment.mjs": {},
+    "https://esm.sh/three@0.171.0/es2022/examples/jsm/loaders/DRACOLoader.mjs": {},
+    "https://esm.sh/three@0.171.0/es2022/examples/jsm/loaders/KTX2Loader.mjs": {},
+    "https://esm.sh/three@0.171.0/es2022/examples/jsm/utils/SkeletonUtils.mjs": {},
+    "https://esm.sh/three@0.171.0/examples/jsm/controls/OrbitControls.js": {},
+    "https://esm.sh/three@0.171.0/examples/jsm/environments/RoomEnvironment.js": {},
+    "https://esm.sh/three@0.171.0/examples/jsm/loaders/DRACOLoader.js": {},
+    "https://esm.sh/three@0.171.0/examples/jsm/loaders/GLTFLoader.js": {},
+    "https://esm.sh/three@0.171.0/examples/jsm/loaders/KTX2Loader.js": {},
+    "https://esm.sh/three@0.171.0/examples/jsm/utils/BufferGeometryUtils.js": {},
+    "https://esm.sh/three@0.171.0/examples/jsm/utils/SkeletonUtils.js": {},
+    "https://esm.sh/three@0.178.0/webgpu": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://esm.sh/topojson-client@3.1.0": {
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8"
+      }
+    },
+    "https://jsr.io/@std/net/1.0.7/unstable_get_network_address.ts": {},
+    "https://jsr.io/@zip-js/zip-js/2.28.0/lib/core/util/sync-access-handle-temp-stream.js": {}
+  }
+}

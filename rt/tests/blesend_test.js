@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { nearbyAction, proximityPairing, swiftPair, fastPair, samsungWatch, eddystoneUrl, assemble, PRESETS } from "../blesend.js";
 import { signatures } from "../blesig.js";
 

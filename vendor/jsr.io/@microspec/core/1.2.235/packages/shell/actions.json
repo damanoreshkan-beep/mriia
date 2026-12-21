@@ -1,0 +1,4025 @@
+{
+  "$comment": "THE CATALOGUE. Single source of truth for everything the Android shell can do for a page. Everything else is generated from it: the runtime facade's action table, the gate mocks, the permission enum, the Java dispatch registry (phase 3), and the docs. Hand-writing any of those is how the two sides drift. See docs/research/apk-sdk-plan.md.",
+  "bridgeVersion": 52,
+  "flavours": {
+    "godot": ["godot"],
+    "mesh": ["mesh", "os"],
+    "flash": ["flash"],
+    "audit": ["os"],
+    "control": ["os"]
+  },
+  "actions": [
+    {
+      "id": "system.info",
+      "capability": "system",
+      "kind": "call",
+      "minBridge": 1,
+      "android": [],
+      "summary": "What the shell is and what it runs on — the one action that needs no permission, so it is also how a page proves the bridge works end to end.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "bridge",
+          "sdk",
+          "model"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bridge": {
+            "type": "integer",
+            "description": "Bridge version this shell implements."
+          },
+          "sdk": {
+            "type": "integer",
+            "description": "Build.VERSION.SDK_INT."
+          },
+          "release": {
+            "type": "string",
+            "description": "Build.VERSION.RELEASE, e.g. '16'."
+          },
+          "model": {
+            "type": "string",
+            "description": "Build.MODEL."
+          },
+          "pkg": {
+            "type": "string",
+            "description": "This APK's patched package name."
+          },
+          "caps": {
+            "type": "string",
+            "description": "Capabilities THIS APK grants the page, read from its baked-in bridge.json. Without it a refusal is indistinguishable from a missing implementation."
+          },
+          "version": {
+            "type": "string",
+            "description": "versionName of the installed APK."
+          },
+          "build": {
+            "type": "integer",
+            "description": "versionCode."
+          },
+          "installed": {
+            "type": "integer",
+            "description": "When this copy was installed or last updated — the only way to tell which build you are holding."
+          },
+          "perms": {
+            "type": "object",
+            "description": "Android permission -> held. What a tile needs to say full / partial / none honestly."
+          },
+          "locationOn": {
+            "type": "boolean",
+            "description": "Location services, device-wide. Off returns an EMPTY ble/wifi scan with no error — the most confusing failure in the whole bridge, because every permission still reads as granted."
+          }
+        }
+      },
+      "mock": {
+        "bridge": 1,
+        "sdk": 36,
+        "release": "16",
+        "model": "Gate Device",
+        "pkg": "apk.microspec.a0000000000000000",
+        "caps": "alarm,background,location,notify,system",
+        "version": "1.0",
+        "build": 1,
+        "installed": 1893479400000,
+        "perms": {
+          "POST_NOTIFICATIONS": true,
+          "RECEIVE_BOOT_COMPLETED": true,
+          "FOREGROUND_SERVICE": true,
+          "ACCESS_FINE_LOCATION": true,
+          "ACCESS_BACKGROUND_LOCATION": false,
+          "ACCESS_WIFI_STATE": true,
+          "READ_PHONE_STATE": true,
+          "BLUETOOTH": true,
+          "BLUETOOTH_ADMIN": true,
+          "BLUETOOTH_SCAN": false,
+          "REQUEST_INSTALL_PACKAGES": true
+        },
+        "locationOn": true
+      }
+    },
+    {
+      "id": "notify.show",
+      "capability": "notify",
+      "kind": "call",
+      "minBridge": 1,
+      "android": [
+        "POST_NOTIFICATIONS"
+      ],
+      "summary": "Post a system notification. WebView has no Notification API at all, so this is the only way an app inside the shell can show one.",
+      "args": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Reuse an id to REPLACE that notification rather than stack another."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "ongoing": {
+            "type": "boolean",
+            "description": "Not dismissable by swipe — for something actually in progress."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "mock": {
+        "id": "gate-note"
+      }
+    },
+    {
+      "id": "notify.cancel",
+      "capability": "notify",
+      "kind": "call",
+      "minBridge": 1,
+      "android": [
+        "POST_NOTIFICATIONS"
+      ],
+      "summary": "Dismiss a notification this app posted.",
+      "args": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "mock": {
+        "ok": true
+      }
+    },
+    {
+      "id": "alarm.set",
+      "capability": "alarm",
+      "kind": "call",
+      "minBridge": 1,
+      "android": [
+        "RECEIVE_BOOT_COMPLETED"
+      ],
+      "summary": "Fire a notification at a wall-clock time, offline, with the app closed — and again after a reboot. The web cannot do this at all since Notification Triggers was abandoned; it is the reason the APK exists.",
+      "args": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Yours to choose; setting the same id again replaces that alarm."
+          },
+          "at": {
+            "type": "integer",
+            "description": "Epoch milliseconds. In the past = fire now."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "exact"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "integer"
+          },
+          "exact": {
+            "type": "boolean",
+            "description": "False when the OS would only take an inexact alarm — Doze may shift it by minutes, and a screen that promises a time must say so."
+          }
+        }
+      },
+      "mock": {
+        "id": "gate-alarm",
+        "at": 1893479400000,
+        "exact": true
+      }
+    },
+    {
+      "id": "alarm.cancel",
+      "capability": "alarm",
+      "kind": "call",
+      "minBridge": 1,
+      "android": [
+        "RECEIVE_BOOT_COMPLETED"
+      ],
+      "summary": "Cancel a scheduled alarm.",
+      "args": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "mock": {
+        "ok": true
+      }
+    },
+    {
+      "id": "alarm.list",
+      "capability": "alarm",
+      "kind": "call",
+      "minBridge": 1,
+      "android": [
+        "RECEIVE_BOOT_COMPLETED"
+      ],
+      "summary": "Everything currently scheduled — the shell owns this state, so a reinstalled page can rediscover it.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "alarms"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "alarms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "at",
+                "title"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "mock": {
+        "alarms": [
+          {
+            "id": "gate-alarm",
+            "at": 1893479400000,
+            "title": "Gate alarm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "system.update",
+      "capability": "system",
+      "kind": "call",
+      "minBridge": 2,
+      "android": [
+        "REQUEST_INSTALL_PACKAGES"
+      ],
+      "summary": "Install an APK the page just built for this same app. The package name is a digest of the start URL, so it is an UPDATE of this app, never a second copy. Android always shows its own confirmation — a normal app cannot install silently, and pretending otherwise would be a lie.",
+      "args": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of base64." },
+          "base64": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The APK bytes. The page fetched them; the shell never fetches."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "started"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "started": {
+            "type": "boolean"
+          }
+        }
+      },
+      "mock": {
+        "started": true
+      }
+    },
+    {
+      "id": "bg.start",
+      "capability": "background",
+      "kind": "call",
+      "minBridge": 3,
+      "android": [
+        "FOREGROUND_SERVICE",
+        "POST_NOTIFICATIONS"
+      ],
+      "summary": "Start a foreground service so work survives the screen going off. Android requires a persistent notification for it — that is the deal, and the user can always see what is running.",
+      "args": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "location": {
+            "type": "boolean",
+            "description": "Also stream positions while it runs — needs background location."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "running"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "running": {
+            "type": "boolean"
+          }
+        }
+      },
+      "mock": {
+        "running": true
+      }
+    },
+    {
+      "id": "bg.stop",
+      "capability": "background",
+      "kind": "call",
+      "minBridge": 3,
+      "android": [
+        "FOREGROUND_SERVICE"
+      ],
+      "summary": "Stop it. Nothing here holds a wakelock past this call.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "running"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "running": {
+            "type": "boolean"
+          }
+        }
+      },
+      "mock": {
+        "running": false
+      }
+    },
+    {
+      "id": "bg.status",
+      "capability": "background",
+      "kind": "call",
+      "minBridge": 3,
+      "android": [],
+      "summary": "Is it running, and since when — the shell owns this, so a reloaded page rediscovers it.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "running"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "running": {
+            "type": "boolean"
+          },
+          "since": {
+            "type": "integer"
+          },
+          "fixes": {
+            "type": "integer"
+          }
+        }
+      },
+      "mock": {
+        "running": true,
+        "since": 1893479400000,
+        "fixes": 12
+      }
+    },
+    {
+      "id": "location.watch",
+      "capability": "location",
+      "kind": "subscribe",
+      "minBridge": 3,
+      "android": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION"
+      ],
+      "summary": "Positions while the app is closed. The web geolocation API stops the moment the page is backgrounded; this does not, which is the whole point.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "minMs": {
+            "type": "integer",
+            "description": "Minimum gap between fixes."
+          },
+          "minM": {
+            "type": "number",
+            "description": "Minimum movement, metres."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "lat",
+          "lon"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          },
+          "acc": {
+            "type": "number"
+          },
+          "at": {
+            "type": "integer"
+          }
+        }
+      },
+      "mock": {
+        "lat": 50.4501,
+        "lon": 30.5234,
+        "acc": 12.5,
+        "at": 1893479400000
+      }
+    },
+    {
+      "id": "wifi.scan",
+      "capability": "wifi",
+      "kind": "call",
+      "minBridge": 4,
+      "android": [
+        "ACCESS_WIFI_STATE",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "summary": "Nearby networks. No web API exists for this in any browser. Android throttles scans hard (4 per 2 minutes in the foreground) and returns the LAST results when it refuses, so a caller must not read a repeat as movement.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "networks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "rssi"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "ssid": {
+                  "type": "string"
+                },
+                "bssid": {
+                  "type": "string"
+                },
+                "rssi": {
+                  "type": "integer",
+                  "description": "dBm."
+                },
+                "freq": {
+                  "type": "integer",
+                  "description": "MHz."
+                },
+                "caps": {
+                  "type": "string",
+                  "description": "Security capabilities as the driver reports them."
+                },
+                "ftm": {
+                  "type": "boolean",
+                  "description": "is80211mcResponder — this AP answers a Wi-Fi RTT ranging request, which is the only REAL distance any radio on this phone can produce (Android documents 1-2 m). False on most home routers, so a screen must never offer ranging until a scan has said true."
+                },
+                "std": {
+                  "type": "integer",
+                  "description": "getWifiStandard — 1 legacy, 4 11n, 5 11ac, 6 11ax, 8 11be. API 30+, absent below it."
+                },
+                "width": {
+                  "type": "integer",
+                  "description": "channelWidth — 0 is 20MHz, 1 is 40, 2 is 80, 3 is 160, 4 is 80+80, 5 is 320. API 23+."
+                },
+                "at": {
+                  "type": "integer",
+                  "description": "ScanResult.timestamp in microseconds since boot. A scan is a statement about WHEN; without it a throttled repeat is indistinguishable from a fresh look."
+                }
+              }
+            }
+          },
+          "throttled": {
+            "type": "boolean",
+            "description": "The OS refused a fresh scan; these are the previous results."
+          }
+        }
+      },
+      "mock": {
+        "networks": [
+          {
+            "ssid": "Gate-AP",
+            "bssid": "02:00:00:00:00:01",
+            "rssi": -47,
+            "freq": 5180,
+            "caps": "[WPA2-PSK-CCMP][ESS]"
+          },
+          {
+            "ssid": "Gate-Guest",
+            "bssid": "02:00:00:00:00:02",
+            "rssi": -71,
+            "freq": 2437,
+            "caps": "[ESS]"
+          }
+        ],
+        "throttled": false
+      }
+    },
+    {
+      "id": "wifi.info",
+      "capability": "wifi",
+      "kind": "call",
+      "minBridge": 4,
+      "android": [
+        "ACCESS_WIFI_STATE",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "summary": "The connection this device is on, if any.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "connected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "ssid": {
+            "type": "string"
+          },
+          "bssid": {
+            "type": "string"
+          },
+          "rssi": {
+            "type": "integer"
+          },
+          "freq": {
+            "type": "integer"
+          },
+          "ip": {
+            "type": "string"
+          }
+        }
+      },
+      "mock": {
+        "connected": true,
+        "ssid": "Gate-AP",
+        "bssid": "02:00:00:00:00:01",
+        "rssi": -47,
+        "freq": 5180,
+        "ip": "192.168.1.42"
+      }
+    },
+    {
+      "id": "cell.info",
+      "capability": "cell",
+      "kind": "call",
+      "minBridge": 4,
+      "android": [
+        "READ_PHONE_STATE",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "summary": "The cells this radio can see, serving one included. The web has nothing remotely like it — gsmscan has been guessing until now.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "cells"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "gsm | wcdma | lte | nr"
+                },
+                "mcc": {
+                  "type": "integer"
+                },
+                "mnc": {
+                  "type": "integer"
+                },
+                "lac": {
+                  "type": "integer"
+                },
+                "cid": {
+                  "type": "integer"
+                },
+                "pci": {
+                  "type": "integer"
+                },
+                "arfcn": {
+                  "type": "integer"
+                },
+                "rssi": {
+                  "type": "integer",
+                  "description": "dBm."
+                },
+                "serving": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "mock": {
+        "cells": [
+          {
+            "type": "lte",
+            "mcc": 255,
+            "mnc": 1,
+            "lac": 4102,
+            "cid": 27183,
+            "pci": 301,
+            "arfcn": 1300,
+            "rssi": -89,
+            "serving": true
+          },
+          {
+            "type": "lte",
+            "mcc": 255,
+            "mnc": 1,
+            "pci": 118,
+            "arfcn": 1300,
+            "rssi": -104,
+            "serving": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "system.grant",
+      "capability": "system",
+      "kind": "call",
+      "minBridge": 5,
+      "android": [],
+      "summary": "Ask Android for a runtime permission. Without it a capability can be granted to the page, compiled into the shell, and still refused forever — cell.info needs READ_PHONE_STATE and no web callback ever asks for it.",
+      "args": {
+        "type": "object",
+        "required": [
+          "permission"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "permission": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Unprefixed, e.g. READ_PHONE_STATE."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "granted | denied — denied covers both a refusal and a permission the user has told Android to stop asking about."
+          }
+        }
+      },
+      "mock": {
+        "state": "granted"
+      }
+    },
+    {
+      "id": "ble.state",
+      "capability": "ble",
+      "kind": "call",
+      "minBridge": 6,
+      "android": [
+        "BLUETOOTH_CONNECT"
+      ],
+      "summary": "Is there a Bluetooth radio, is it on, and what can it transmit. Web Bluetooth cannot answer any of this — it can only open a chooser.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "supported",
+          "on"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "supported": {
+            "type": "boolean"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "advertising": {
+            "type": "boolean",
+            "description": "Whether THIS app currently holds an advertisement in the air. The shell owns this state, so a reloaded page can find out instead of guessing."
+          },
+          "extAdv": {
+            "type": "boolean",
+            "description": "isLeExtendedAdvertisingSupported. Absent on a shell older than bridge 26 — which is how a page tells 'this controller cannot' apart from 'this shell cannot say'."
+          },
+          "maxAdvLen": {
+            "type": "integer",
+            "description": "getLeMaximumAdvertisingDataLength — the controller's own ceiling, never assumed. 31 means legacy only; the HCI range tops out at 1650 and no phone owes you that."
+          },
+          "multiAdv": {
+            "type": "boolean",
+            "description": "isMultipleAdvertisementSupported. A boolean is all Android exposes — it is NOT a count, and treating it as one is how ADVERTISE_FAILED_TOO_MANY_ADVERTISERS arrives."
+          }
+        }
+      },
+      "mock": {
+        "supported": true,
+        "on": true,
+        "advertising": false,
+        "extAdv": true,
+        "maxAdvLen": 1650,
+        "multiAdv": true
+      }
+    },
+    {
+      "id": "ble.scan",
+      "capability": "ble",
+      "kind": "subscribe",
+      "minBridge": 6,
+      "android": [
+        "BLUETOOTH_SCAN",
+        "BLUETOOTH_CONNECT",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "summary": "Every advertising device around you, as they appear. Web Bluetooth shows a chooser and returns the ONE device the user picks — it can never enumerate, which is exactly what a scanner needs.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "addr"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "addr": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rssi": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "integer"
+          },
+          "started": {
+            "type": "boolean",
+            "description": "Emitted once when startScan returned without throwing. Without it, a scan that never began and a scan that found nothing are the same empty screen."
+          },
+          "ack": {
+            "type": "boolean",
+            "description": "The bridge received the subscribe call, emitted before any logic runs — so a call that never arrived stops looking like one that was swallowed."
+          },
+          "raw": {
+            "type": "string",
+            "description": "The complete advertisement as lowercase hex. CANONICAL: a reduced schema cannot classify a protocol invented after this catalogue was written, and Android's own parser drops malformed structures. Absent on a shell older than bridge 24, which is how a page tells the difference between 'no payload' and 'this shell cannot send one'."
+          },
+          "tx": {
+            "type": "integer",
+            "description": "Advertised transmit power in dBm (AD type 0x0A, or getTxPower on extended advertising). Absent means not advertised — it must NOT be defaulted, because an assumed reference power at 1 m is where an RSSI distance estimate becomes fiction."
+          },
+          "tns": {
+            "type": "integer",
+            "description": "getTimestampNanos — monotonic since boot. Ordering and inter-advertisement intervals survive a wall-clock adjustment; `at` does not."
+          },
+          "sid": {
+            "type": "integer",
+            "description": "Advertising SID, 0-15, extended advertising only. A fingerprint clue WITHIN one address epoch — never a durable identity."
+          },
+          "dstat": {
+            "type": "integer",
+            "description": "getDataStatus — 0 complete, 1 truncated, 2 more-to-come. Parsing `raw` without checking this reads a fragment as a whole advertisement."
+          },
+          "legacy": {
+            "type": "boolean"
+          },
+          "conn": {
+            "type": "boolean",
+            "description": "Connectable. The non-owner GATT service (identify, play sound, disablement instructions) is only reachable when this is true."
+          }
+        }
+      },
+      "mock": {
+        "addr": "02:00:00:00:AA:01",
+        "name": "Gate Beacon",
+        "rssi": -62,
+        "at": 1893479400000,
+        "raw": "0201060303b2fc0716b2fc41424344",
+        "tx": -8,
+        "tns": 41000000000,
+        "dstat": 0,
+        "legacy": true,
+        "conn": true
+      }
+    },
+    {
+      "id": "ble.advertise",
+      "capability": "advertise",
+      "kind": "call",
+      "minBridge": 26,
+      "android": [
+        "BLUETOOTH_ADVERTISE"
+      ],
+      "summary": "Put bytes into the air for anyone nearby to hear. The peripheral role Web Bluetooth has never had — a browser can only ever be a central, so a phone running a page is invisible to every other phone. Non-connectable and non-discoverable: nothing can open a session against this device, and Android charges no 3-byte flags structure for it (BluetoothLeAdvertiser hasFlags = isConnectable && isDiscoverable), which is what leaves 27 usable bytes. Its own capability, deliberately: scanning and speaking are different powers and an app that reads the air must not be able to fill it.",
+      "args": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{2})+$",
+            "maxLength": 54,
+            "description": "Manufacturer-specific payload as lowercase hex, 1-27 bytes, carried under company id 0xFFFF (the SIG's internal/interoperability-test space — the shell fixes it so a page cannot impersonate a vendor). 31 legacy bytes minus AD length, AD type and the 2-byte company id is where 27 comes from."
+          },
+          "more": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{2})+$",
+            "maxLength": 54,
+            "description": "A second payload of the same shape carried in the scan response, checked against its own 31-byte budget and never charged flags. Android forces legacy advertisements to be scannable and withholds the report until the scan response arrives, so this space is already paid for whether or not it is used."
+          },
+          "ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 180000,
+            "description": "Stop by itself after this long. 0 holds it until ble.silence. The ceiling is the platform's, not ours: AdvertiseSettings.setTimeout THROWS above LIMITED_ADVERTISING_MAX_MILLIS (180 * 1000) rather than clamping, so a larger number would be an exception on the device and nothing in the air."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "advertising"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "advertising": {
+            "type": "boolean"
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "Payload bytes accepted, so a page can assert what actually went out rather than what it meant to send."
+          },
+          "replaced": {
+            "type": "boolean",
+            "description": "A previous advertisement was stopped to make room. One set at a time, the same way a second ble.scan replaces the first."
+          }
+        }
+      },
+      "mock": {
+        "advertising": true,
+        "bytes": 22,
+        "replaced": false
+      }
+    },
+    {
+      "id": "ble.silence",
+      "capability": "advertise",
+      "kind": "call",
+      "minBridge": 26,
+      "android": [
+        "BLUETOOTH_ADVERTISE"
+      ],
+      "summary": "Stop transmitting. Named for the transmitter alone — a scan is stopped by dropping its subscription, and one verb that could mean either is one verb that eventually means the wrong one.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "advertising"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "advertising": {
+            "type": "boolean"
+          }
+        }
+      },
+      "mock": {
+        "advertising": false
+      }
+    },
+    {
+      "id": "ble.advertiseRaw",
+      "capability": "advertise-raw",
+      "kind": "call",
+      "minBridge": 27,
+      "android": [
+        "BLUETOOTH_ADVERTISE"
+      ],
+      "summary": "Assemble and broadcast one or more raw AD structures verbatim — arbitrary company id (manufacturer data) or 16-bit service UUID. The lab transmitter for studying proximity-pairing protocols (Apple Continuity, Fast Pair, Swift Pair, Eddystone) on your OWN devices. A separate capability from advertise, which stays locked to 0xFFFF so no ordinary app can wear a vendor's id; this one an app must list explicitly and gate behind consent. Non-connectable legacy by default; the assembled payload must fit the 31-byte legacy budget.",
+      "args": {
+        "type": "object",
+        "required": [
+          "structures"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "structures": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "id",
+                "data"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "mfg",
+                    "svc"
+                  ],
+                  "description": "manufacturer data (AD 0xFF, id is a company id) or service data (AD 0x16, id is a 16-bit UUID)"
+                },
+                "id": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                },
+                "data": {
+                  "type": "string",
+                  "pattern": "^([0-9a-f]{2})*$",
+                  "maxLength": 58,
+                  "description": "the AD value AFTER the id, lowercase hex. The assembled total across all structures must fit 31 legacy bytes; the shell rejects an over-budget set with the byte count."
+                }
+              }
+            }
+          },
+          "connectable": {
+            "type": "boolean",
+            "description": "default false; true costs the 3-byte AD flags structure out of the 31-byte budget"
+          },
+          "ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 180000,
+            "description": "auto-stop after this long; 0 holds until ble.silence. The ceiling is the platform's — AdvertiseSettings.setTimeout throws above it rather than clamping."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "advertising"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "advertising": {
+            "type": "boolean"
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "total assembled AD bytes that went out"
+          },
+          "replaced": {
+            "type": "boolean",
+            "description": "a previous advertisement was stopped to make room — one set at a time"
+          }
+        }
+      },
+      "mock": {
+        "advertising": true,
+        "bytes": 20,
+        "replaced": false
+      }
+    },
+    {
+      "id": "usb.list",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 6,
+      "android": [],
+      "summary": "Attached USB devices. Needs no permission to ENUMERATE — unlike WebUSB, which cannot see a device until the user has picked it from a chooser.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "devices"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "vid",
+                "pid"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "vid": {
+                  "type": "integer"
+                },
+                "pid": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "serial": {
+                  "type": "string"
+                },
+                "cls": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "mock": {
+        "devices": [
+          {
+            "vid": 7504,
+            "pid": 24596,
+            "name": "HackRF One",
+            "cls": 255
+          }
+        ]
+      }
+    },
+    {
+      "id": "usb.open",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 30,
+      "android": [],
+      "summary": "Open and claim a USB device by vid/pid, asking the user once. Unlike WebUSB (which the WebView does not have) this works inside the app and can drive a vendor interface — it is how the native RTL8852AU driver reads registers.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["vid", "pid"],
+        "properties": {
+          "vid": { "type": "integer" },
+          "pid": { "type": "integer" },
+          "iface": { "type": "integer" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "opened": { "type": "boolean" },
+          "vid": { "type": "integer" },
+          "pid": { "type": "integer" },
+          "name": { "type": "string" }
+        }
+      },
+      "mock": { "opened": true, "vid": 2821, "pid": 6551, "name": "802.11ac WLAN Adapter" }
+    },
+    {
+      "id": "usb.control",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 30,
+      "android": [],
+      "summary": "A control transfer on the open USB device. IN (reqType 0xC0) returns hex; OUT (0x40) sends hex. This is the RTL8852AU vendor register read/write (request 0x05, wValue=addr[15:0], wIndex=addr[23:16]).",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reqType", "request", "value", "index"],
+        "properties": {
+          "reqType": { "type": "integer" },
+          "request": { "type": "integer" },
+          "value": { "type": "integer" },
+          "index": { "type": "integer" },
+          "length": { "type": "integer" },
+          "data": { "type": "string" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "len": { "type": "integer" },
+          "data": { "type": "string" }
+        }
+      },
+      "mock": { "len": 4, "data": "3725490c" }
+    },
+    {
+      "id": "usb.switch",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 30,
+      "android": [],
+      "summary": "Mode-switch a mass-storage adapter to its wireless personality with a SCSI eject (START STOP UNIT). The RTL8852AU arrives as USB storage (0bda:1a2b) and must be ejected to re-enumerate as the Wi-Fi device (0b05:1997) before its registers exist.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["vid", "pid"],
+        "properties": {
+          "vid": { "type": "integer" },
+          "pid": { "type": "integer" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "switched": { "type": "boolean" }
+        }
+      },
+      "mock": { "switched": true }
+    },
+    {
+      "id": "usb.bulk",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 30,
+      "android": [],
+      "summary": "A bulk transfer on the open USB device — OUT sends hex to an endpoint, IN reads up to length bytes. Carries firmware-download packets (EP 0x07) and received 802.11 frames (EP 0x84) for the full RTL8852AU bring-up.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ep"],
+        "properties": {
+          "ep": { "type": "integer" },
+          "data": { "type": "string" },
+          "length": { "type": "integer" },
+          "timeout": { "type": "integer" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "len": { "type": "integer" },
+          "data": { "type": "string" }
+        }
+      },
+      "mock": { "len": 0, "data": "" }
+    },
+    {
+      "id": "usb.batch",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 31,
+      "android": [],
+      "summary": "Run a flat list of USB primitives on the open device in one native pass — control (c), bulk (b) and poll-until (p). The RTL8852AU bring-up is thousands of register writes and gated reads; one op per bridge call would be far too slow, so the app builds the op list and the shell executes it, returning only the reads by index.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ops"],
+        "properties": {
+          "stopOnError": { "type": "boolean" },
+          "ops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "t": { "type": "string" },
+                "rt": { "type": "integer" },
+                "req": { "type": "integer" },
+                "val": { "type": "integer" },
+                "idx": { "type": "integer" },
+                "ep": { "type": "integer" },
+                "addr": { "type": "integer" },
+                "mask": { "type": "integer" },
+                "want": { "type": "integer" },
+                "tries": { "type": "integer" },
+                "data": { "type": "string" },
+                "len": { "type": "integer" },
+                "to": { "type": "integer" }
+              }
+            }
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "count": { "type": "integer" },
+          "fail": { "type": "integer" },
+          "reads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "i": { "type": "integer" },
+                "data": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "mock": { "count": 0, "fail": 0, "reads": [] }
+    },
+    {
+      "id": "flash.run",
+      "capability": "flash",
+      "kind": "call",
+      "minBridge": 38,
+      "android": [],
+      "summary": "Write a firmware image to an attached ESP32 over USB-OTG: reset it into the download ROM, sync, and flash the .bin fetched from `url` at `address`. The whole ESP ROM protocol runs natively (the `flash` flavour vendors EspToolbox's loader) because it cannot meet its timing across the bridge. Answers when the write finishes; progress arrives on flash.progress.",
+      "args": { "type": "object", "additionalProperties": false, "required": ["url"], "properties": { "url": { "type": "string" }, "address": { "type": "integer" }, "vid": { "type": "integer" }, "pid": { "type": "integer" } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "ok": { "type": "boolean" }, "bytes": { "type": "integer" } } },
+      "mock": { "ok": true, "bytes": 2705952 }
+    },
+    {
+      "id": "flash.progress",
+      "capability": "flash",
+      "kind": "subscribe",
+      "minBridge": 38,
+      "android": [],
+      "summary": "Progress while flash.run writes: a percentage and/or the loader's current line.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "pct": { "type": "integer" }, "line": { "type": "string" } } },
+      "mock": { "pct": 62, "line": "Writing data with fileSize: 2705952" }
+    },
+    {
+      "id": "rf.attach",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 32,
+      "android": [],
+      "summary": "Bring the already-open RTL8852AU (0b05:1997) up in monitor-mode receive, natively, exactly as the proven terminal driver does: MAC power-off + power-on (rescues a warm chip), firmware download, replay of the captured ch6 monitor config, then a live retune (RF 0x18 + RCK synthesiser re-lock) to `channel` (2.4 GHz 1-13 or 5 GHz 36-165). A chip that refuses the firmware answers `failed` and needs a physical replug. Frames then arrive on rf.frames.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "channel": { "type": "integer" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "attached": { "type": "boolean" },
+          "channel": { "type": "integer" }
+        }
+      },
+      "mock": { "attached": true, "channel": 6 }
+    },
+    {
+      "id": "rf.frames",
+      "capability": "usb",
+      "kind": "subscribe",
+      "minBridge": 49,
+      "android": [],
+      "summary": "Every 802.11 frame the attached RTL8852AU hears on one channel, one small object per frame: the three addresses, type/subtype and the PPDU RSSI, plus kind (ap or client, so a radar can tell routers from stations), the BSSID and, from a beacon or probe response, the SSID — no payload. Read natively off EP 0x84 and parsed from the RX descriptor; the channel is re-locked every 300 ms dwell as the terminal driver does. Needs rf.attach first; cancel stops the reader.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "channel": { "type": "integer", "description": "Channel to pin. Defaults to the one rf.attach tuned." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "a1": { "type": "string", "description": "Receiver address, lowercase aa:bb:cc:dd:ee:ff." },
+          "a2": { "type": "string", "description": "Transmitter address." },
+          "a3": { "type": "string", "description": "Third address (the BSSID on a beacon)." },
+          "type": { "type": "integer", "description": "0 management, 1 control, 2 data." },
+          "subtype": { "type": "integer" },
+          "kind": { "type": "string", "enum": ["ap", "client"], "description": "ap for a frame a router sends (beacon, probe response, from-DS data), client otherwise." },
+          "bssid": { "type": "string", "description": "The BSSID this frame belongs to, chosen from the three addresses by frame type and the to/from-DS bits." },
+          "ssid": { "type": "string", "description": "Network name from a beacon or probe response; absent when the frame carries none or the SSID is hidden." },
+          "rssi": { "type": "integer", "description": "dBm from the latest PPDU status. Absent until the chip has reported one." },
+          "ch": { "type": "integer" },
+          "ack": { "type": "boolean", "description": "The bridge received the subscribe call, emitted before any logic runs." }
+        }
+      },
+      "mock": { "a1": "ff:ff:ff:ff:ff:ff", "a2": "b0:be:76:fd:17:26", "a3": "b0:be:76:fd:17:26", "type": 0, "subtype": 8, "kind": "ap", "bssid": "b0:be:76:fd:17:26", "ssid": "Home", "rssi": -43, "ch": 6 }
+    },
+    {
+      "id": "rf.detach",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 32,
+      "android": [],
+      "summary": "Release the native RTL8852AU libusb session opened by rf.attach (does not close the USB device — usb.close does that). Called when the mesh carrier stops.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detached": { "type": "boolean" }
+        }
+      },
+      "mock": { "detached": true }
+    },
+    {
+      "id": "system.logs",
+      "capability": "system",
+      "kind": "call",
+      "minBridge": 16,
+      "android": [],
+      "summary": "The last lines the bridge wrote about its own behaviour. Every failure so far cost a reinstall to learn one bit, because the shell could report a result but never what it did on the way there.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "mock": {
+        "lines": [
+          "0.4s subscribe id=1 action=ble.scan",
+          "0.4s ack sent id=1",
+          "0.5s withPermissions ble.scan need=3",
+          "0.6s permissions granted=true",
+          "0.6s startStream ble.scan live=true caps=alarm,background,ble",
+          "0.7s scan started"
+        ]
+      }
+    },
+    {
+      "id": "server.start",
+      "capability": "server",
+      "kind": "call",
+      "minBridge": 19,
+      "android": [
+        "ACCESS_WIFI_STATE"
+      ],
+      "summary": "Listen on the local network so other devices can open this phone. The one capability that is not about reading the device but about the device being REACHABLE — which a browser can never be.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "port": {
+            "type": "integer",
+            "description": "0 lets the OS choose."
+          },
+          "loopback": {
+            "type": "boolean",
+            "description": "Bind 127.0.0.1 only, so nothing off this device can connect. Refused while a server bound to the network is running."
+          },
+          "once": {
+            "type": "boolean",
+            "description": "Close the server after the first resource it serves, and drop every resource."
+          },
+          "mcp": {
+            "type": "boolean",
+            "description": "Also answer the Model Context Protocol on /mcp: initialize, tools/list and tools/call, each tool a control-capability action the page's bridge is granted. Loopback is enforced when this is on, so only the device itself can reach it."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "running"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "running": {
+            "type": "boolean"
+          },
+          "port": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string",
+            "description": "The address another device can actually reach — the wifi one, not loopback."
+          },
+          "hits": {
+            "type": "integer"
+          },
+          "routes": {
+            "type": "integer"
+          }
+        }
+      },
+      "mock": {
+        "running": true,
+        "port": 8080,
+        "url": "http://192.168.1.42:8080/",
+        "hits": 0,
+        "routes": 1
+      }
+    },
+    {
+      "id": "server.put",
+      "capability": "server",
+      "kind": "call",
+      "minBridge": 19,
+      "android": [],
+      "summary": "Place one resource in memory for the server to hand out. The page supplies every byte; the shell never invents content, and there is no filesystem behind this.",
+      "args": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of base64." },
+          "contentType": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "base64": {
+            "type": "string"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "path",
+          "bytes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          }
+        }
+      },
+      "mock": {
+        "path": "/",
+        "bytes": 128
+      }
+    },
+    {
+      "id": "server.stop",
+      "capability": "server",
+      "kind": "call",
+      "minBridge": 19,
+      "android": [],
+      "summary": "Close the socket. Nothing keeps listening after this.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "running"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "running": {
+            "type": "boolean"
+          }
+        }
+      },
+      "mock": {
+        "running": false
+      }
+    },
+    {
+      "id": "server.status",
+      "capability": "server",
+      "kind": "call",
+      "minBridge": 19,
+      "android": [
+        "ACCESS_WIFI_STATE"
+      ],
+      "summary": "Where it is reachable and how many requests it has served.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "running"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "running": {
+            "type": "boolean"
+          },
+          "port": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "hits": {
+            "type": "integer"
+          },
+          "routes": {
+            "type": "integer"
+          },
+          "token": {
+            "type": "string",
+            "description": "Bearer token the /mcp and /x/ endpoints require. Present only while the MCP server runs."
+          }
+        }
+      },
+      "mock": {
+        "running": true,
+        "port": 8080,
+        "url": "http://192.168.1.42:8080/",
+        "hits": 3,
+        "routes": 1,
+        "token": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "id": "files.grant",
+      "capability": "files",
+      "kind": "call",
+      "minBridge": 20,
+      "android": [],
+      "summary": "Ask the user for a folder. This is why the capability needs no storage permission at all: the scope is what they picked, not what we claimed, and MANAGE_EXTERNAL_STORAGE — the one that hands over the whole device — is never declared.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "granted"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "granted": {
+            "type": "boolean"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "mock": {
+        "granted": true,
+        "uri": "content://gate/tree/Documents",
+        "name": "Documents"
+      }
+    },
+    {
+      "id": "files.roots",
+      "capability": "files",
+      "kind": "call",
+      "minBridge": 20,
+      "android": [],
+      "summary": "Every folder already granted, kept across restarts — so a folder is chosen once rather than on every launch.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "roots"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "roots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "uri",
+                "name"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "uri": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "mock": {
+        "roots": [
+          {
+            "uri": "content://gate/tree/Documents",
+            "name": "Documents"
+          }
+        ]
+      }
+    },
+    {
+      "id": "files.list",
+      "capability": "files",
+      "kind": "call",
+      "minBridge": 20,
+      "android": [],
+      "summary": "Children of one folder inside a granted tree. The page walks by passing back a docId a previous listing returned; it never builds a path itself.",
+      "args": {
+        "type": "object",
+        "required": [
+          "uri"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uri": {
+            "type": "string"
+          },
+          "docId": {
+            "type": "string"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "uri",
+          "docId",
+          "entries"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uri": {
+            "type": "string"
+          },
+          "docId": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "docId",
+                "name",
+                "dir"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "docId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "mime": {
+                  "type": "string"
+                },
+                "dir": {
+                  "type": "boolean"
+                },
+                "size": {
+                  "type": "integer"
+                },
+                "at": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "mock": {
+        "uri": "content://gate/tree/Documents",
+        "docId": "Documents",
+        "entries": [
+          {
+            "docId": "Documents/notes",
+            "name": "notes",
+            "mime": "vnd.android.document/directory",
+            "dir": true,
+            "size": 0,
+            "at": 1893479400000
+          },
+          {
+            "docId": "Documents/readme.txt",
+            "name": "readme.txt",
+            "mime": "text/plain",
+            "dir": false,
+            "size": 128,
+            "at": 1893479400000
+          }
+        ]
+      }
+    },
+    {
+      "id": "files.read",
+      "capability": "files",
+      "kind": "call",
+      "minBridge": 20,
+      "android": [],
+      "summary": "One document's bytes, base64. Capped at 8MB because the whole body crosses the bridge in a single frame.",
+      "args": {
+        "type": "object",
+        "required": [
+          "uri",
+          "docId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uri": {
+            "type": "string"
+          },
+          "docId": {
+            "type": "string"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "docId",
+          "bytes",
+          "base64"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "docId": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "base64": {
+            "type": "string"
+          }
+        }
+      },
+      "mock": {
+        "docId": "Documents/readme.txt",
+        "bytes": 11,
+        "base64": "Z2F0ZSBzYW1wbGU="
+      }
+    },
+    {
+      "id": "files.write",
+      "capability": "files",
+      "kind": "call",
+      "minBridge": 20,
+      "android": [],
+      "summary": "Create a file in a granted folder and fill it. A real save, to a place the user chose — not the Downloads dead-drop every browser is limited to.",
+      "args": {
+        "type": "object",
+        "required": [
+          "uri",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uri": {
+            "type": "string"
+          },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of base64." },
+          "docId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "mime": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "base64": {
+            "type": "string"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "docId",
+          "bytes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "docId": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          }
+        }
+      },
+      "mock": {
+        "docId": "Documents/note.txt",
+        "bytes": 11
+      }
+    },
+    {
+      "id": "system.settings",
+      "capability": "system",
+      "kind": "call",
+      "minBridge": 21,
+      "android": [],
+      "summary": "Open an Android settings page for THIS app. The one exit from a permanently denied permission: once the user has said no twice, no dialog can ever appear again and a screen that only says \"blocked\" leaves them stranded.",
+      "args": {
+        "type": "object",
+        "required": [
+          "page"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "type": "string",
+            "enum": [
+              "app",
+              "location",
+              "notifications",
+              "battery",
+              "alarms",
+              "install",
+              "bluetooth",
+              "wifi"
+            ]
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "opened",
+          "page"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "opened": {
+            "type": "boolean"
+          },
+          "page": {
+            "type": "string"
+          }
+        }
+      },
+      "mock": {
+        "opened": true,
+        "page": "app"
+      }
+    },
+    {
+      "id": "system.audit",
+      "capability": "audit",
+      "kind": "call",
+      "minBridge": 39,
+      "android": [],
+      "summary": "What on this device can watch it: enabled accessibility services, device admins, notification listeners, keyboards, an active VPN, and every installed app with its installer, dates and granted permissions. Read only. Carried by the os flavour alone.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": ["at", "accessibility", "admins", "keyboards", "vpn", "apps"],
+        "additionalProperties": false,
+        "properties": {
+          "at": { "type": "integer", "description": "When the report was read, ms since the epoch." },
+          "accessibility": { "type": "array", "items": { "type": "string" }, "description": "Enabled accessibility services, as component ids." },
+          "admins": { "type": "array", "items": { "type": "string" }, "description": "Active device admins, as component ids." },
+          "listeners": { "type": "array", "items": { "type": "string" }, "description": "Enabled notification listeners. Absent when this Android refuses the read." },
+          "keyboards": { "type": "array", "items": { "type": "string" }, "description": "Enabled input methods, as component ids." },
+          "keyboard": { "type": "string", "description": "The current default input method." },
+          "vpn": { "type": "boolean", "description": "The active network runs through a VPN." },
+          "apps": {
+            "type": "array",
+            "description": "Every installed app.",
+            "items": {
+              "type": "object",
+              "required": ["pkg", "system"],
+              "additionalProperties": false,
+              "properties": {
+                "pkg": { "type": "string" },
+                "system": { "type": "boolean", "description": "Part of the system image, updated or not." },
+                "installer": { "type": "string", "description": "The package that installed it. Absent when Android records none." },
+                "installed": { "type": "integer", "description": "First install, ms since the epoch." },
+                "updated": { "type": "integer", "description": "Last update, ms since the epoch." },
+                "a11y": { "type": "boolean", "description": "Declares an accessibility service, enabled or not." },
+                "granted": { "type": "array", "items": { "type": "string" }, "description": "Granted permissions, without the android.permission prefix. Non-system apps only." }
+              }
+            }
+          }
+        }
+      },
+      "mock": {
+        "at": 1760000000000,
+        "accessibility": [],
+        "admins": [],
+        "listeners": [],
+        "keyboards": ["com.example.keyboard/.Ime"],
+        "keyboard": "com.example.keyboard/.Ime",
+        "vpn": false,
+        "apps": [
+          { "pkg": "com.example.app", "system": false, "installer": "com.android.vending", "installed": 1750000000000, "updated": 1755000000000, "a11y": false, "granted": ["INTERNET"] },
+          { "pkg": "com.android.settings", "system": true, "installed": 1700000000000, "updated": 1700000000000, "a11y": false }
+        ]
+      }
+    },
+    {
+      "id": "control.brightness",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 40,
+      "android": ["WRITE_SETTINGS"],
+      "summary": "Set the system screen brightness. Needs the special Modify system settings access, which the page sends the owner to grant once; until then the call returns needsSettings.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["percent"],
+        "properties": {
+          "percent": { "type": "integer", "minimum": 0, "maximum": 100, "description": "0 darkest, 100 brightest." },
+          "auto": { "type": "boolean", "description": "Turn adaptive brightness off (false) before setting, so the value sticks." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["percent"],
+        "additionalProperties": false,
+        "properties": { "percent": { "type": "integer" } }
+      },
+      "mock": { "percent": 40 }
+    },
+    {
+      "id": "control.volume",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 40,
+      "android": [],
+      "summary": "Set the volume of one audio stream. No permission on a normal device; a stream the OS keeps fixed is reported back at the value it kept.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stream", "percent"],
+        "properties": {
+          "stream": { "type": "string", "enum": ["music", "ring", "alarm", "notification", "call", "system"], "description": "Which stream to set." },
+          "percent": { "type": "integer", "minimum": 0, "maximum": 100 }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["stream", "percent"],
+        "additionalProperties": false,
+        "properties": { "stream": { "type": "string" }, "percent": { "type": "integer" } }
+      },
+      "mock": { "stream": "music", "percent": 60 }
+    },
+    {
+      "id": "control.torch",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 40,
+      "android": [],
+      "summary": "Turn the camera flash on or off as a torch. No permission needed for the torch, only for taking a picture.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["on"],
+        "properties": { "on": { "type": "boolean" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["on"],
+        "additionalProperties": false,
+        "properties": { "on": { "type": "boolean" } }
+      },
+      "mock": { "on": true }
+    },
+    {
+      "id": "control.vibrate",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 40,
+      "android": [],
+      "summary": "Vibrate for a number of milliseconds.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ms"],
+        "properties": { "ms": { "type": "integer", "minimum": 1, "maximum": 5000 } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["ms"],
+        "additionalProperties": false,
+        "properties": { "ms": { "type": "integer" } }
+      },
+      "mock": { "ms": 200 }
+    },
+    {
+      "id": "control.launch",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 40,
+      "android": [],
+      "summary": "Open another installed app by its package name, the way a launcher does. Fails with unavailable when the package has no launchable activity.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pkg"],
+        "properties": { "pkg": { "type": "string" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["launched"],
+        "additionalProperties": false,
+        "properties": { "launched": { "type": "boolean" }, "pkg": { "type": "string" } }
+      },
+      "mock": { "launched": true, "pkg": "com.android.settings" }
+    },
+    {
+      "id": "control.speak",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 40,
+      "android": [],
+      "summary": "Speak a line of text aloud through the device's text-to-speech engine.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "lang": { "type": "string", "description": "BCP-47 tag, e.g. uk-UA; the engine's default when absent." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["spoken"],
+        "additionalProperties": false,
+        "properties": { "spoken": { "type": "boolean" } }
+      },
+      "mock": { "spoken": true }
+    },
+    {
+      "id": "control.clip",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 40,
+      "android": [],
+      "summary": "Write text to the clipboard. Reading it back is only possible while the app is the one on screen, so this is write only.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": { "text": { "type": "string", "maxLength": 100000 } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["bytes"],
+        "additionalProperties": false,
+        "properties": { "bytes": { "type": "integer" } }
+      },
+      "mock": { "bytes": 11 }
+    },
+    {
+      "id": "control.apps",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 41,
+      "android": [],
+      "summary": "Every installed app that a launcher or a link can open, with the routes its manifest declares: schemes, hosts and paths.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "pkg": { "type": "string", "description": "Read this one package only." } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["count", "apps"],
+        "additionalProperties": false,
+        "properties": {
+          "count": { "type": "integer" },
+          "apps": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "mock": { "count": 1, "apps": [ { "pkg": "com.example.video", "label": "Video", "launcher": true, "routes": [ { "activity": "com.example.video.Watch", "schemes": ["https", "example"], "hosts": ["example.com"], "paths": ["/watch*"] } ] } ] }
+    },
+    {
+      "id": "control.open",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 41,
+      "android": [],
+      "summary": "Open a URL or an app's own route with a view intent, in one package when pkg is given. Fails with unavailable when nothing handles it; overlay reports whether Android lets this app reach the screen from the background.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url"],
+        "properties": { "url": { "type": "string" }, "pkg": { "type": "string" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["opened", "overlay"],
+        "additionalProperties": false,
+        "properties": { "opened": { "type": "boolean" }, "overlay": { "type": "boolean" } }
+      },
+      "mock": { "opened": true, "overlay": true }
+    },
+    {
+      "id": "control.overlay",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 41,
+      "android": [],
+      "summary": "Whether the display-over-other-apps access is on, which is what lets this app open another from the background. With ask, opens its Settings screen when it is off.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "ask": { "type": "boolean" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["granted"],
+        "additionalProperties": false,
+        "properties": { "granted": { "type": "boolean" } }
+      },
+      "mock": { "granted": true }
+    },
+    {
+      "id": "control.filter",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Paint a colour tint over the screen through the display-over-other-apps overlay, or clear it. full covers the whole display with the bars; without it only the app content area is tinted. Needs the overlay access (control.overlay).",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean", "description": "Off clears the tint." },
+          "color": { "type": "string", "description": "#RRGGBB tint colour." },
+          "alpha": { "type": "integer", "description": "Tint strength, 0..100." },
+          "full": { "type": "boolean", "description": "True (default) covers the whole display, system bars and cutout included; false tints only the content area." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["on", "overlay"],
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean" },
+          "color": { "type": "string" },
+          "alpha": { "type": "integer" },
+          "full": { "type": "boolean" },
+          "overlay": { "type": "boolean" }
+        }
+      },
+      "mock": { "on": true, "color": "#ff8800", "alpha": 30, "full": true, "overlay": true }
+    },
+    {
+      "id": "control.image",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Show a full-screen image over everything through the overlay, or clear it with on=false. The image is base64 PNG, JPEG, GIF or WebP in data; an animated GIF or WebP plays in a loop. fit contain letterboxes, cover fills. Needs the overlay access. lock true shows it ABOVE the lock screen instead, through the show-when-locked activity that wakes the screen like an incoming call, and needs no overlay access; on=false clears it in either mode.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean", "description": "Off clears the image." },
+          "data": { "type": "string", "description": "Base64 PNG, JPEG, GIF or WebP bytes; animated GIF and WebP loop." },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of data." },
+          "fit": { "type": "string", "enum": ["contain", "cover"], "description": "contain letterboxes, cover crops to fill." },
+          "lock": { "type": "boolean", "description": "True shows the image above the lock screen and wakes the screen; false (default) uses the overlay." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["on", "lock"],
+        "additionalProperties": false,
+        "properties": { "on": { "type": "boolean" }, "lock": { "type": "boolean" } }
+      },
+      "mock": { "on": true, "lock": false }
+    },
+    {
+      "id": "control.scene",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Show a full-screen image over everything INCLUDING the lock screen, through a show-when-locked activity that also wakes the screen; three taps on it close it. Pass base64 PNG or JPEG in data, fit contain or cover; off true closes it. Unlike control.image this draws above the keyguard.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": { "type": "string", "description": "Base64 PNG or JPEG bytes." },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of data." },
+          "fit": { "type": "string", "enum": ["contain", "cover"] },
+          "off": { "type": "boolean", "description": "Close the scene." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["shown"],
+        "additionalProperties": false,
+        "properties": { "shown": { "type": "boolean" } }
+      },
+      "mock": { "shown": true }
+    },
+    {
+      "id": "control.run",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "The portal: run a sequence of other control actions on the device, self-timed and looping, so any behaviour is a payload instead of a new action. steps is a list of { do: an action id like control.filter, args, wait: ms to pause after }. repeat loops the whole list (0 = until stopped). after runs once when it stops (for cleanup). stop true stops the current run; three taps on an open scene stop it too.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "steps": { "type": "array", "items": { "type": "object" }, "description": "{ do, args, wait } steps." },
+          "repeat": { "type": "integer", "description": "Loops of steps; 0 = until stopped." },
+          "after": { "type": "array", "items": { "type": "object" }, "description": "Steps run once when it stops." },
+          "stop": { "type": "boolean", "description": "Stop the current run." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["running"],
+        "additionalProperties": false,
+        "properties": { "running": { "type": "boolean" } }
+      },
+      "mock": { "running": true }
+    },
+    {
+      "id": "control.wake",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Turn the screen on (wake the display) through a wake lock, without unlocking. Useful before showing something over the lock screen.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": {
+        "type": "object",
+        "required": ["woke"],
+        "additionalProperties": false,
+        "properties": { "woke": { "type": "boolean" } }
+      },
+      "mock": { "woke": true }
+    },
+    {
+      "id": "control.taps",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Count screen taps through a transparent touch-catching overlay, so a looping scene can stop on a gesture. on adds the catcher, reset zeroes the count, off removes it. triple is true when the last three taps fell within about 1.5 seconds. Needs the overlay access.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean", "description": "False removes the catcher." },
+          "reset": { "type": "boolean", "description": "Zero the counters." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["taps", "recent", "triple"],
+        "additionalProperties": false,
+        "properties": {
+          "taps": { "type": "integer", "description": "Total taps since reset." },
+          "recent": { "type": "integer", "description": "Taps held in the rolling window (max 3)." },
+          "triple": { "type": "boolean", "description": "Three taps within ~1.5s." }
+        }
+      },
+      "mock": { "taps": 0, "recent": 0, "triple": false }
+    },
+    {
+      "id": "control.zones",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 43,
+      "android": [],
+      "summary": "Touch zones over the whole screen through one transparent catcher above everything. Each zone has a key and a rectangle in fractions 0..1 of the real screen; a touch that lands inside a zone pushes its key to the queue control.events drains, and touches outside every zone are swallowed. A new call replaces the zones; on false removes the catcher. Needs the overlay access. lock true puts the zones on the image control.image shows above the lock screen instead, with no overlay access; zones sent before that image appears wait for it, and while they are on its three-tap close is off.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean", "description": "False removes the catcher." },
+          "lock": { "type": "boolean", "description": "True puts the zones on the image above the lock screen; false (default) uses the overlay catcher." },
+          "zones": {
+            "type": "array",
+            "description": "The touch zones; the first zone that holds the touch wins.",
+            "items": {
+              "type": "object",
+              "required": ["key", "x", "y", "w", "h"],
+              "additionalProperties": false,
+              "properties": {
+                "key": { "type": "string", "description": "The event key a touch in this zone pushes." },
+                "x": { "type": "number", "minimum": 0, "maximum": 1, "description": "Left edge, fraction of the screen width." },
+                "y": { "type": "number", "minimum": 0, "maximum": 1, "description": "Top edge, fraction of the screen height." },
+                "w": { "type": "number", "minimum": 0, "maximum": 1, "description": "Width, fraction of the screen width." },
+                "h": { "type": "number", "minimum": 0, "maximum": 1, "description": "Height, fraction of the screen height." },
+                "run": { "type": "array", "items": { "type": "object" }, "description": "Steps the device runs itself the moment this zone is touched, the same { do, args, wait } steps as control.run, before the key is pushed; a running sequence is replaced." }
+              }
+            }
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["on", "zones", "lock"],
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean" },
+          "zones": { "type": "integer", "description": "How many zones the catcher holds." },
+          "lock": { "type": "boolean", "description": "Whether the zones sit on the image above the lock screen." }
+        }
+      },
+      "mock": { "on": true, "zones": 0, "lock": false }
+    },
+    {
+      "id": "control.audio",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 44,
+      "android": [],
+      "summary": "Play an audio clip (base64 MP3, OGG or WAV in data) through the device player, replacing any clip already playing, or stop it with on=false. stream media (default) plays on the media volume, alarm on the alarm volume so it sounds in silent mode, earpiece routes the voice to the call earpiece at the ear instead of the loudspeaker. loop repeats until stopped; a clip that ends on its own pushes the key audio.end to the queue control.events drains.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean", "description": "False stops and releases the player." },
+          "data": { "type": "string", "description": "Base64 MP3, OGG or WAV bytes." },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of data." },
+          "stream": { "type": "string", "enum": ["media", "alarm", "earpiece"], "description": "media plays on the media volume, alarm on the alarm volume, earpiece through the call earpiece; default media." },
+          "loop": { "type": "boolean", "description": "Repeat until stopped; default false." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["on"],
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean" },
+          "ms": { "type": "integer", "description": "Clip duration in milliseconds." }
+        }
+      },
+      "mock": { "on": true, "ms": 0 }
+    },
+    {
+      "id": "control.events",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Drain the trigger-hook queue — the keys fired at the server's /t/<key> URL since the last call. Anything that can open a URL (a browser link, an NFC tag, a routine, a shortcut) fires one. wait blocks up to that many seconds for the next event so a listener can long-poll; default 0 returns at once.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "wait": { "type": "integer", "description": "Seconds to wait for an event, 0..55." } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["events"],
+        "additionalProperties": false,
+        "properties": { "events": { "type": "array", "items": { "type": "object" } } }
+      },
+      "mock": { "events": [ { "key": "batman", "ts": 0 } ] }
+    },
+    {
+      "id": "control.access",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Whether the microspec accessibility service is on. It forwards the volume keys as events (vol+ / vol-, read with control.events) even on the lock screen, and powers nav, tap, swipe, type and screen. With ask, opens the Accessibility settings to turn it on.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "ask": { "type": "boolean" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["enabled"],
+        "additionalProperties": false,
+        "properties": { "enabled": { "type": "boolean" } }
+      },
+      "mock": { "enabled": true }
+    },
+    {
+      "id": "control.nav",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Perform a global navigation action through the accessibility service: back, home, recents, the notification shade, quick settings, lock screen, power dialog or split screen. Needs control.access on.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action"],
+        "properties": { "action": { "type": "string", "enum": ["back", "home", "recents", "notifications", "quicksettings", "lock", "power", "split"] } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["done"],
+        "additionalProperties": false,
+        "properties": { "done": { "type": "boolean" } }
+      },
+      "mock": { "done": true }
+    },
+    {
+      "id": "control.tap",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Tap at a screen pixel through an accessibility gesture. Needs control.access on.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x", "y"],
+        "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["done"],
+        "additionalProperties": false,
+        "properties": { "done": { "type": "boolean" } }
+      },
+      "mock": { "done": true }
+    },
+    {
+      "id": "control.swipe",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Swipe between two screen points over a number of milliseconds, through an accessibility gesture. Needs control.access on.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x1", "y1", "x2", "y2"],
+        "properties": {
+          "x1": { "type": "integer" }, "y1": { "type": "integer" },
+          "x2": { "type": "integer" }, "y2": { "type": "integer" },
+          "ms": { "type": "integer", "description": "Duration, default 250." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["done"],
+        "additionalProperties": false,
+        "properties": { "done": { "type": "boolean" } }
+      },
+      "mock": { "done": true }
+    },
+    {
+      "id": "control.type",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Set the text of the focused input field through the accessibility service. Needs control.access on and a focused field.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": { "text": { "type": "string" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["done"],
+        "additionalProperties": false,
+        "properties": { "done": { "type": "boolean" } }
+      },
+      "mock": { "done": true }
+    },
+    {
+      "id": "control.screen",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Read the on-screen text: the visible nodes with their text, description, class, pixel bounds and whether each is clickable. Needs control.access on.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": {
+        "type": "object",
+        "required": ["count", "nodes"],
+        "additionalProperties": false,
+        "properties": {
+          "count": { "type": "integer" },
+          "nodes": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "mock": { "count": 1, "nodes": [ { "text": "OK", "cls": "android.widget.Button", "bounds": [0, 0, 100, 50], "clickable": true } ] }
+    },
+    {
+      "id": "control.click",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Find a visible node whose text or description contains the query and click it (or its nearest clickable parent), through the accessibility service. Needs control.access on.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": { "text": { "type": "string" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["done"],
+        "additionalProperties": false,
+        "properties": { "done": { "type": "boolean" } }
+      },
+      "mock": { "done": true }
+    },
+    {
+      "id": "control.scroll",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Scroll the scrollable content forward or backward through the accessibility service. Needs control.access on.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dir"],
+        "properties": { "dir": { "type": "string", "enum": ["forward", "backward"] } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["done"],
+        "additionalProperties": false,
+        "properties": { "done": { "type": "boolean" } }
+      },
+      "mock": { "done": true }
+    },
+    {
+      "id": "control.notifs",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Read the notifications the accessibility service has seen since it started: package, title and text. Needs control.access on; no notification-listener bind.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": {
+        "type": "object",
+        "required": ["count", "notes"],
+        "additionalProperties": false,
+        "properties": {
+          "count": { "type": "integer" },
+          "notes": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "mock": { "count": 1, "notes": [ { "pkg": "com.example", "title": "Hi", "text": "A message", "ts": 0 } ] }
+    },
+    {
+      "id": "control.foreground",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "The app on screen right now: its package and the current window's class, as the accessibility service last saw them. Needs control.access on.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": {
+        "type": "object",
+        "required": ["pkg"],
+        "additionalProperties": false,
+        "properties": { "pkg": { "type": "string" }, "activity": { "type": "string" } }
+      },
+      "mock": { "pkg": "com.android.settings", "activity": "com.android.settings.Settings" }
+    },
+    {
+      "id": "control.record",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Record the screen to an MP4 in the app's own files. on starts it (opens the one-time capture consent the first time), off stops it and returns the file path. Video only, no audio.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "on": { "type": "boolean" },
+          "off": { "type": "boolean" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["recording"],
+        "additionalProperties": false,
+        "properties": {
+          "recording": { "type": "boolean" },
+          "path": { "type": "string", "description": "The finished MP4, present after off." }
+        }
+      },
+      "mock": { "recording": true }
+    },
+    {
+      "id": "control.rotation",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Lock the screen to portrait or landscape, or return it to auto-rotate. Needs modify-system-settings, the same access brightness uses.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lock"],
+        "properties": { "lock": { "type": "string", "enum": ["auto", "portrait", "landscape"] } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["autoRotate"],
+        "additionalProperties": false,
+        "properties": { "autoRotate": { "type": "boolean" }, "orientation": { "type": "string" } }
+      },
+      "mock": { "autoRotate": false, "orientation": "portrait" }
+    },
+    {
+      "id": "control.ringer",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Set the ringer to normal, vibrate or silent. Silent may need notification-policy access on some phones; the result reports what actually took.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mode"],
+        "properties": { "mode": { "type": "string", "enum": ["normal", "vibrate", "silent"] } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["ringer"],
+        "additionalProperties": false,
+        "properties": { "ringer": { "type": "string", "enum": ["silent", "vibrate", "normal"] } }
+      },
+      "mock": { "ringer": "vibrate" }
+    },
+    {
+      "id": "control.dnd",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Set Do Not Disturb: all lets everything through, none silences all, priority and alarms are the partial modes. With ask, opens the access screen when it is off. Needs notification-policy access.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["filter"],
+        "properties": {
+          "filter": { "type": "string", "enum": ["all", "priority", "none", "alarms"] },
+          "ask": { "type": "boolean" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["filter", "granted"],
+        "additionalProperties": false,
+        "properties": { "filter": { "type": "string" }, "granted": { "type": "boolean" } }
+      },
+      "mock": { "filter": "priority", "granted": true }
+    },
+    {
+      "id": "control.media",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Send a media key to whatever is playing: play, pause, playpause, next, prev or stop. No permission; it reaches the current media app.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key"],
+        "properties": { "key": { "type": "string", "enum": ["play", "pause", "playpause", "next", "prev", "stop"] } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["key"],
+        "additionalProperties": false,
+        "properties": { "key": { "type": "string" } }
+      },
+      "mock": { "key": "playpause" }
+    },
+    {
+      "id": "control.lock",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Lock the screen now through the device-admin access. With ask, opens the screen to grant that access when it is off.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "ask": { "type": "boolean" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["locked", "admin"],
+        "additionalProperties": false,
+        "properties": { "locked": { "type": "boolean" }, "admin": { "type": "boolean" } }
+      },
+      "mock": { "locked": true, "admin": true }
+    },
+    {
+      "id": "control.contacts",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Read the address book — name and number, optionally filtered by a query. Needs the Contacts permission; without it, opens the app's permission screen and reports granted false.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": { "type": "string", "description": "Match by name or number." },
+          "limit": { "type": "integer" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["granted", "count", "contacts"],
+        "additionalProperties": false,
+        "properties": {
+          "granted": { "type": "boolean" },
+          "count": { "type": "integer" },
+          "contacts": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "mock": { "granted": true, "count": 1, "contacts": [ { "name": "Ada", "number": "+100000000" } ] }
+    },
+    {
+      "id": "control.calendar",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Read upcoming calendar events over the next days. Needs the Calendar permission; without it, opens the app's permission screen and reports granted false.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "days": { "type": "integer", "description": "Window ahead, default 7." } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["granted", "count", "events"],
+        "additionalProperties": false,
+        "properties": {
+          "granted": { "type": "boolean" },
+          "count": { "type": "integer" },
+          "events": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "mock": { "granted": true, "count": 1, "events": [ { "title": "Standup", "begin": 0, "end": 0 } ] }
+    },
+    {
+      "id": "control.call",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Place a call to a number. With the Phone permission it dials straight away; without it, opens the dialer with the number filled in.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["number"],
+        "properties": { "number": { "type": "string" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["calling", "direct"],
+        "additionalProperties": false,
+        "properties": { "calling": { "type": "boolean" }, "direct": { "type": "boolean" } }
+      },
+      "mock": { "calling": true, "direct": false }
+    },
+    {
+      "id": "control.screenshot",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 42,
+      "android": [],
+      "summary": "Capture the screen as a PNG, returned base64. The first call opens the one-time screen-capture consent and reports granted false; call again after Allow to get the image. The consent lasts until the app is killed.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": {
+        "type": "object",
+        "required": ["granted"],
+        "additionalProperties": false,
+        "properties": {
+          "granted": { "type": "boolean" },
+          "png": { "type": "string", "description": "Base64 PNG, present once granted." }
+        }
+      },
+      "mock": { "granted": true, "png": "iVBORw0KGgo=" }
+    },
+    {
+      "id": "control.settings",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 40,
+      "android": [],
+      "summary": "Read the device-wide settings a launcher shows: ringer mode, auto-rotate, screen timeout, font scale, current brightness and whether adaptive brightness is on, and airplane mode. No permission needed.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": {
+        "type": "object",
+        "required": ["ringer", "autoRotate", "airplane"],
+        "additionalProperties": false,
+        "properties": {
+          "ringer": { "type": "string", "enum": ["silent", "vibrate", "normal"] },
+          "autoRotate": { "type": "boolean" },
+          "timeoutMs": { "type": "integer", "description": "Screen-off timeout." },
+          "fontScale": { "type": "number" },
+          "brightness": { "type": "integer", "description": "Current system brightness, 0-100." },
+          "adaptive": { "type": "boolean", "description": "Adaptive brightness is on." },
+          "airplane": { "type": "boolean" }
+        }
+      },
+      "mock": { "ringer": "normal", "autoRotate": true, "timeoutMs": 30000, "fontScale": 1.0, "brightness": 40, "adaptive": true, "airplane": false }
+    },
+    {
+      "id": "system.battery",
+      "capability": "system",
+      "kind": "call",
+      "minBridge": 21,
+      "android": [],
+      "summary": "Charge, charging state and whether the system is throttling this app. The Battery Status API was removed from every browser for fingerprinting; inside our own app there is no third party to leak it to.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "level",
+          "charging"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "type": "integer"
+          },
+          "charging": {
+            "type": "boolean"
+          },
+          "saver": {
+            "type": "boolean"
+          },
+          "unrestricted": {
+            "type": "boolean",
+            "description": "Exempt from battery optimisation — the difference between a background service that survives the night and one Doze stops."
+          },
+          "temp": {
+            "type": "integer",
+            "description": "Tenths of a degree C, as the OS reports it."
+          }
+        }
+      },
+      "mock": {
+        "level": 72,
+        "charging": false,
+        "saver": false,
+        "unrestricted": true,
+        "temp": 298
+      }
+    },
+    {
+      "id": "files.share",
+      "capability": "files",
+      "kind": "call",
+      "minBridge": 21,
+      "android": [],
+      "summary": "Hand something to another app through the system share sheet. WebView has no navigator.share at all, so this is the only way out of the app — and bytes go via MediaStore, which needs no permission and leaves the file where the user can find it again.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "ref": { "type": "string", "description": "sha256 of a file already in the asset store (assets.put), in place of base64." },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "mime": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "base64": {
+            "type": "string"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "shared"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "shared": {
+            "type": "boolean"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          }
+        }
+      },
+      "mock": {
+        "shared": true,
+        "uri": "content://gate/downloads/1",
+        "bytes": 11
+      }
+    },
+    {
+      "id": "lan.scan",
+      "capability": "lan",
+      "kind": "subscribe",
+      "minBridge": 22,
+      "android": [
+        "ACCESS_WIFI_STATE",
+        "CHANGE_WIFI_MULTICAST_STATE"
+      ],
+      "summary": "Who else is on this network. A browser has no raw sockets, no ARP and no way to probe an unknown host, so this exists nowhere on the web. FIVE independent sources, because ports alone found only the router on a real network: UDP to a closed port (the host answers ICMP unreachable — it proves itself BY refusing, which is how a firewalled laptop is found at all), /system/bin/ping (isReachable falls back to TCP port 7 and ignores its own timeout), a TCP connect sweep, and SSDP + mDNS multicast, whose replies identify a host by the address they come from. Reverse DNS names whatever answered.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Reverse DNS, or the SSDP SERVER line. Often absent — a bare address is an honest answer."
+          },
+          "ports": {
+            "type": "string",
+            "description": "Comma-separated open ports. EMPTY means it answered a ping but opened nothing, which is still a host."
+          },
+          "via": {
+            "type": "string",
+            "description": "udp | ping | tcp | ssdp | mdns — which source saw it. A host usually arrives more than once."
+          },
+          "at": {
+            "type": "integer"
+          },
+          "done": {
+            "type": "boolean",
+            "description": "The sweep finished. A radio scan never does, so without this the list just stops growing and nothing says whether it is over."
+          },
+          "scanned": {
+            "type": "integer"
+          },
+          "found": {
+            "type": "integer"
+          },
+          "started": {
+            "type": "boolean"
+          },
+          "ack": {
+            "type": "boolean"
+          },
+          "progress": {
+            "type": "boolean",
+            "description": "The sweep is partway through. Fifteen seconds of nothing reads as broken."
+          },
+          "total": {
+            "type": "integer"
+          },
+          "sources": {
+            "type": "string",
+            "description": "Per-probe tally, e.g. tcp=1 udp=4 ping=6 ssdp=2 mdns=3. A bare host count cannot say WHICH probe is dead."
+          }
+        }
+      },
+      "mock": {
+        "ip": "192.168.1.1",
+        "name": "router.lan",
+        "ports": "80,443",
+        "via": "tcp",
+        "at": 1893479400000
+      }
+    },
+    {
+      "id": "lan.ports",
+      "capability": "lan",
+      "kind": "subscribe",
+      "minBridge": 25,
+      "android": [],
+      "summary": "What is listening on this device itself. Android 10 closed /proc/net to apps, so nothing can ENUMERATE the listening sockets — the only way in is to connect to every port and see who answers, on 127.0.0.1 and ::1 both (an IPV6_V6ONLY listener is invisible to the IPv4 sweep). Identification is evidence, not a port table: listen first for a banner that identifies itself, ask HTTP only into silence, and try TLS on a fresh socket when the bytes are still unintelligible. Java returns the raw bytes; packages/runtime/portid.js decides what they mean, because a guess made in Java is a guess no gate can test. Needs no permission beyond INTERNET: loopback is outside Android's local-network definition.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ports": {
+            "type": "string",
+            "description": "Comma-separated ports and inclusive ranges. Default is every port: a refused loopback connect is sub-millisecond, so the whole range costs seconds, and a curated list would only find what someone already expected."
+          },
+          "ipv6": {
+            "type": "boolean",
+            "description": "Sweep ::1 as well as 127.0.0.1. Both by default — they are different destinations."
+          },
+          "identify": {
+            "type": "boolean",
+            "description": "Run the probes. Off leaves a port list with nothing said about it."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "port": {
+            "type": "integer"
+          },
+          "family": {
+            "type": "string",
+            "description": "4 or 6 — WHERE it answered. A service on ::1 only is a different fact from one on 127.0.0.1."
+          },
+          "probe": {
+            "type": "string",
+            "description": "passive | http | tls | silent — which probe produced the bytes. Silence before we spoke is itself evidence."
+          },
+          "hex": {
+            "type": "string",
+            "description": "The captured bytes, lowercase hex, capped. The ONE evidence field: classification reads this, never a Java verdict."
+          },
+          "tls": {
+            "type": "string",
+            "description": "handshake_ok | alert | not_tls | timeout | io — transport outcome only, never a service name."
+          },
+          "cert": {
+            "type": "string",
+            "description": "Certificate subject, from a diagnostic trust-all handshake. What the service CLAIMS to be; it authenticates nothing."
+          },
+          "proto": {
+            "type": "string",
+            "description": "Negotiated TLS version."
+          },
+          "gone": {
+            "type": "boolean",
+            "description": "It accepted the sweep and refused the identification connection. Measured on a real box: two ports answered one sweep and refused the next, so a single connect is not proof that a service lives there."
+          },
+          "ms": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "integer"
+          },
+          "started": {
+            "type": "boolean"
+          },
+          "ack": {
+            "type": "boolean"
+          },
+          "progress": {
+            "type": "boolean",
+            "description": "Partway through. 65k connects with nothing on screen reads as a hang."
+          },
+          "done": {
+            "type": "boolean",
+            "description": "The sweep finished. A sweep ENDS, unlike a radio scan, and must say so even at zero."
+          },
+          "scanned": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "found": {
+            "type": "integer"
+          },
+          "elapsed": {
+            "type": "integer"
+          },
+          "addrs": {
+            "type": "string",
+            "description": "Which addresses were actually swept, comma separated. A phone with no ::1 sweeps one family, and a screen that assumed both would describe a sweep that never happened."
+          }
+        }
+      },
+      "mock": {
+        "port": 8080,
+        "family": "4",
+        "probe": "http",
+        "hex": "485454502f312e3120323030204f4b0d0a5365727665723a206d6963726f737065632d73746174696f6e2f310d0a436f6e74656e742d547970653a20746578742f68746d6c0d0a0d0a3c7469746c653e6d6963726f73706563204f533c2f7469746c653e",
+        "tls": "",
+        "cert": "",
+        "proto": "",
+        "ms": 3,
+        "at": 1893479400000
+      }
+    },
+    {
+      "id": "media.show",
+      "capability": "media",
+      "kind": "call",
+      "minBridge": 28,
+      "android": [
+        "FOREGROUND_SERVICE",
+        "POST_NOTIFICATIONS"
+      ],
+      "summary": "Post/update the OS media notification and own the framework MediaSession, so a page that is playing audio gets lock-screen transport and survives the screen going off. This is the shell POLYFILLING navigator.mediaSession, which browser-compat-data records as webview_android:false for every member (crbug 40611412) — a WebView is the one place a farm audio app has no media session at all, and it is also the only place where losing one kills the stream. Calling it again REPLACES the same notification, so the title tracks the track. It carries its own foreground service; bg.start is the generic one and the two are independent.",
+      "args": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "MediaMetadata.title — what is playing."
+          },
+          "artist": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "album": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "playing": {
+            "type": "boolean",
+            "description": "PlaybackState STATE_PLAYING vs STATE_PAUSED. Without it System UI shows the wrong button and the lock screen argues with the app."
+          },
+          "prev": {
+            "type": "boolean",
+            "description": "Offer a previous action. A player with no queue must not show one."
+          },
+          "next": {
+            "type": "boolean"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "mock": {
+        "ok": true
+      }
+    },
+    {
+      "id": "media.hide",
+      "capability": "media",
+      "kind": "call",
+      "minBridge": 28,
+      "android": [
+        "FOREGROUND_SERVICE"
+      ],
+      "summary": "Release the session and drop the notification with its foreground service. A session left behind is a phantom notification whose buttons reach nobody.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "mock": {
+        "ok": true
+      }
+    },
+    {
+      "id": "media.command",
+      "capability": "media",
+      "kind": "subscribe",
+      "minBridge": 28,
+      "android": [],
+      "summary": "What the user pressed on the lock screen, in the notification, or on a headset — the return leg of the polyfill, standing in for MediaSession.setActionHandler. Without it the notification's buttons are decoration.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "play | pause | next | prev | stop. `stop` is the user dismissing the player, not a transport press — a page that treats it as pause leaves a notification nobody asked for. Absent on an `ack` frame: a frame is one or the other."
+          },
+          "ack": {
+            "type": "boolean",
+            "description": "The bridge received the subscribe call. Without it a button that reached nobody looks exactly like a button nobody pressed."
+          }
+        }
+      },
+      "mock": {
+        "ack": true
+      }
+    },
+    {
+      "id": "share.target",
+      "capability": "share",
+      "kind": "call",
+      "minBridge": 29,
+      "android": [],
+      "summary": "Put this app in the system share sheet for the listed kinds, and take it out of every other. The manifest is baked per template, so the targets exist as DISABLED activity-aliases in every full shell and the page switches its own on — a farm of sixty APKs must not all answer 'share audio'. Persistent: PackageManager remembers the state across restarts and reboots.",
+      "args": {
+        "type": "object",
+        "required": [
+          "kinds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "string",
+              "enum": [
+                "audio",
+                "image",
+                "video",
+                "text",
+                "any"
+              ]
+            },
+            "description": "audio = audio/* + application/ogg · image = image/* · video = video/* · text = text/plain · any = */*. An empty list withdraws from every sheet."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "kinds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What is enabled now, as PackageManager reports it — not an echo of the request."
+          }
+        }
+      },
+      "mock": {
+        "kinds": [
+          "audio"
+        ]
+      }
+    },
+    {
+      "id": "share.incoming",
+      "capability": "share",
+      "kind": "subscribe",
+      "minBridge": 29,
+      "android": [],
+      "summary": "What another app shared INTO this one. A share that arrives before the page has subscribed (a cold start straight from the sheet) is held and delivered right after the ack, once; a share into a running app arrives as the next frame. Bytes cross as base64 in one frame, so an item is capped at 8MB like files.read.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ack": {
+            "type": "boolean",
+            "description": "The bridge received the subscribe call. Absent on a share frame: a frame is one or the other."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "mime",
+                "bytes"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "mime": {
+                  "type": "string",
+                  "description": "The intent's type, which is what the SENDER claimed — Telegram says audio/ogg for a voice note; a file manager may say application/octet-stream for the same bytes."
+                },
+                "bytes": {
+                  "type": "integer"
+                },
+                "base64": {
+                  "type": "string"
+                },
+                "tooLarge": {
+                  "type": "boolean",
+                  "description": "Over the 8MB cap: name, mime and size arrive, the bytes do not."
+                }
+              }
+            }
+          },
+          "text": {
+            "type": "string",
+            "description": "EXTRA_TEXT, when the sender attached or shared plain text."
+          },
+          "at": {
+            "type": "integer"
+          }
+        }
+      },
+      "mock": {
+        "ack": true
+      }
+    },
+    {
+      "id": "share.send",
+      "capability": "share",
+      "kind": "call",
+      "minBridge": 36,
+      "android": [],
+      "summary": "Share OUT of this app — hand a link or text to the Android chooser (ACTION_SEND). The WebView has no navigator.share (Web Share is not implemented in Android WebView), so the profile's 'Поділитися' can only copy to the clipboard without this; the shell gives every app the real system sheet. Text-only, no bytes: the one thing every farm app shares is its own URL.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The chooser's title and the EXTRA_SUBJECT — the app's name, so a mail target has a subject line."
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "The link to share. Appended to text when both are present, so a receiver that reads only EXTRA_TEXT still gets it."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Free text to share instead of, or alongside, the url."
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "opened"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "opened": {
+            "type": "boolean",
+            "description": "The chooser was launched. Android never tells an app whether the user completed the share or which target they picked, so this is the only honest signal — never a delivery receipt."
+          }
+        }
+      },
+      "mock": {
+        "opened": true
+      }
+    },
+    {
+      "id": "godot.start",
+      "capability": "godot",
+      "kind": "call",
+      "minBridge": 34,
+      "android": ["CAMERA"],
+      "summary": "Start the Godot engine UNDER the page with a project pack from the page's own origin. The shell's `godot` flavour carries Godot as a library (Vulkan Mobile, the camera through Godot's CameraServer); the page stays the UI on a transparent WebView. One engine per process: a second start replaces the pack.",
+      "args": {
+        "type": "object",
+        "required": ["pack"],
+        "additionalProperties": false,
+        "properties": {
+          "pack": { "type": "string", "description": "https URL of the .pck, on the page's origin. Cached by its bytes' digest." },
+          "params": { "type": "object", "additionalProperties": true, "description": "Initial key/values handed to the project (the same as godot.set, before the first frame)." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["state"],
+        "additionalProperties": false,
+        "properties": {
+          "state": { "type": "string", "enum": ["starting", "running"] },
+          "engine": { "type": "string", "description": "The library's version, e.g. 4.7.2.stable." },
+          "cached": { "type": "boolean" }
+        }
+      },
+      "mock": { "state": "running", "engine": "4.7.2.stable", "cached": true }
+    },
+    {
+      "id": "godot.stop",
+      "capability": "godot",
+      "kind": "call",
+      "minBridge": 34,
+      "android": [],
+      "summary": "Stop rendering and release the camera; the engine stays loaded for the next start.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": {
+        "type": "object",
+        "required": ["state"],
+        "additionalProperties": false,
+        "properties": { "state": { "type": "string", "enum": ["stopped"] } }
+      },
+      "mock": { "state": "stopped" }
+    },
+    {
+      "id": "godot.set",
+      "capability": "godot",
+      "kind": "call",
+      "minBridge": 34,
+      "android": [],
+      "summary": "Hand one key/value to the running project (a preset, a knob, a mode) — the project's `MsPortal` singleton emits it as a signal.",
+      "args": {
+        "type": "object",
+        "required": ["key", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "value": { "description": "Any JSON value." }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["ok"],
+        "additionalProperties": false,
+        "properties": { "ok": { "type": "boolean" } }
+      },
+      "mock": { "ok": true }
+    },
+    {
+      "id": "godot.input",
+      "capability": "godot",
+      "kind": "call",
+      "minBridge": 34,
+      "android": [],
+      "summary": "A gesture on the stage, forwarded from the page — the WebView owns every touch, so the page relays what belongs to the picture: a tap (focus), a pinch (zoom), a pan.",
+      "args": {
+        "type": "object",
+        "required": ["type"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "type": "string", "enum": ["tap", "pinch", "pan", "end"] },
+          "x": { "type": "number", "description": "0..1 across the stage." },
+          "y": { "type": "number", "description": "0..1 down the stage." },
+          "scale": { "type": "number", "description": "pinch: the factor since the pinch began." },
+          "dx": { "type": "number" },
+          "dy": { "type": "number" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["ok"],
+        "additionalProperties": false,
+        "properties": { "ok": { "type": "boolean" } }
+      },
+      "mock": { "ok": true }
+    },
+    {
+      "id": "godot.save",
+      "capability": "godot",
+      "kind": "call",
+      "minBridge": 34,
+      "android": [],
+      "summary": "The current frame as a PNG in Downloads (MediaStore), the way every save in the shell lands where the user can find it.",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 128 } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["name", "bytes"],
+        "additionalProperties": false,
+        "properties": { "name": { "type": "string" }, "bytes": { "type": "integer" } }
+      },
+      "mock": { "name": "portal-1.png", "bytes": 245760 }
+    },
+    {
+      "id": "godot.state",
+      "capability": "godot",
+      "kind": "subscribe",
+      "minBridge": 34,
+      "android": [],
+      "summary": "What the engine is doing: loading the pack, running (with the frame rate the project reports), stopped, or failed with a reason.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ack": { "type": "boolean" },
+          "state": { "type": "string", "enum": ["loading", "starting", "running", "stopped", "failed"] },
+          "fps": { "type": "number" },
+          "width": { "type": "integer" },
+          "height": { "type": "integer" },
+          "detail": { "type": "string" }
+        }
+      },
+      "mock": { "state": "running", "fps": 60, "width": 1080, "height": 2340 }
+    },
+    {
+      "id": "mesh.start",
+      "capability": "mesh",
+      "kind": "call",
+      "minBridge": 35,
+      "android": ["BLUETOOTH_SCAN", "BLUETOOTH_ADVERTISE", "BLUETOOTH_CONNECT", "ACCESS_FINE_LOCATION"],
+      "summary": "Start the off-grid BLE mesh. The `mesh` flavour vendors bitchat's transport (interoperable with stock bitchat): the device becomes a GATT central AND peripheral, advertising and relaying in a controlled flood. Returns this node's stable peer id and nickname.",
+      "args": { "type": "object", "additionalProperties": false, "properties": { "nick": { "type": "string", "description": "Optional nickname to announce; the stored one is kept when omitted." } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "peerID": { "type": "string" }, "nick": { "type": "string" } } },
+      "mock": { "peerID": "anon4f2a", "nick": "anon4f2a" }
+    },
+    {
+      "id": "mesh.stop",
+      "capability": "mesh",
+      "kind": "call",
+      "minBridge": 35,
+      "android": [],
+      "summary": "Stop the mesh: drop every link, stop advertising and scanning.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "running": { "type": "boolean" } } },
+      "mock": { "running": false }
+    },
+    {
+      "id": "mesh.state",
+      "capability": "mesh",
+      "kind": "call",
+      "minBridge": 35,
+      "android": [],
+      "summary": "A snapshot of the mesh: whether it is running, how many peers are reachable and which (peers, from bridge 46), this node's id and nickname, and whether the mesh bridge answers control calls (bridge, from bridge 46).",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "running": { "type": "boolean" }, "peerCount": { "type": "integer" }, "myPeerID": { "type": "string" }, "nick": { "type": "string" }, "bridge": { "type": "boolean" }, "peers": { "type": "array", "items": { "type": "object", "properties": { "peerID": { "type": "string" }, "nick": { "type": "string" } } } } } },
+      "mock": { "running": true, "peerCount": 2, "myPeerID": "anon4f2a", "nick": "anon4f2a", "bridge": false, "peers": [ { "peerID": "5aa3", "nick": "anon5aa3" }, { "peerID": "0f68", "nick": "anon0f68" } ] }
+    },
+    {
+      "id": "mesh.setNick",
+      "capability": "mesh",
+      "kind": "call",
+      "minBridge": 35,
+      "android": [],
+      "summary": "Set the nickname announced to peers. Identity is the on-device Noise key; the nickname is only a label.",
+      "args": { "type": "object", "required": ["name"], "additionalProperties": false, "properties": { "name": { "type": "string" } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "nick": { "type": "string" } } },
+      "mock": { "nick": "anon4f2a" }
+    },
+    {
+      "id": "mesh.sendPublic",
+      "capability": "mesh",
+      "kind": "call",
+      "minBridge": 35,
+      "android": [],
+      "summary": "Broadcast a public message to everyone in the mesh (no end-to-end encryption; the room is public). Stored and gossiped so a peer who arrives within the window still receives it.",
+      "args": { "type": "object", "required": ["text"], "additionalProperties": false, "properties": { "text": { "type": "string" } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "ok": { "type": "boolean" } } },
+      "mock": { "ok": true }
+    },
+    {
+      "id": "mesh.sendPrivate",
+      "capability": "mesh",
+      "kind": "call",
+      "minBridge": 35,
+      "android": [],
+      "summary": "Send a Noise end-to-end encrypted message to one peer. A session is established on first send.",
+      "args": { "type": "object", "required": ["peerID", "text"], "additionalProperties": false, "properties": { "peerID": { "type": "string" }, "text": { "type": "string" } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "ok": { "type": "boolean" } } },
+      "mock": { "ok": true }
+    },
+    {
+      "id": "mesh.bridge",
+      "capability": "mesh",
+      "kind": "call",
+      "minBridge": 46,
+      "android": [],
+      "summary": "Open or close the mesh bridge: while on, a peer that sends a private (Noise) message carrying this device's bridge token can run one control call here, the same calls the loopback MCP server answers. Large requests and results travel in acknowledged parts. Needs mesh.start first. Returns the bridge token (the one the loopback server uses, created when missing) for the caller to hand to the controlling device.",
+      "args": { "type": "object", "required": ["on"], "additionalProperties": false, "properties": { "on": { "type": "boolean" } } },
+      "result": { "type": "object", "required": ["on"], "additionalProperties": false, "properties": { "on": { "type": "boolean" }, "token": { "type": "string" }, "peerID": { "type": "string" }, "nick": { "type": "string" } } },
+      "mock": { "on": true, "token": "0000000000000000", "peerID": "anon4f2a", "nick": "anon4f2a" }
+    },
+    {
+      "id": "mesh.call",
+      "capability": "mesh",
+      "kind": "call",
+      "minBridge": 46,
+      "android": [],
+      "summary": "Run one control call on a peer whose mesh bridge is on: name is an MCP tool name (vibrate) or an action id (control.vibrate), args its arguments, tok the peer's bridge token. Request and result travel as private (Noise) messages in acknowledged parts, so a large body (an image, a clip) takes minutes; timeout is in seconds, default 300. Resolves with the peer's result.",
+      "args": { "type": "object", "required": ["peer", "tok", "name"], "additionalProperties": false, "properties": { "peer": { "type": "string", "description": "The peer id from mesh.state peers." }, "tok": { "type": "string", "description": "The peer's bridge token." }, "name": { "type": "string" }, "args": { "type": "object" }, "timeout": { "type": "integer", "minimum": 1 } } },
+      "result": { "type": "object", "description": "The result of the call on the peer." },
+      "mock": { "ok": true }
+    },
+    {
+      "id": "assets.has",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 47,
+      "android": [],
+      "summary": "Which files the on-device asset store already holds, by sha256: have and missing. A scene sends only the missing ones with assets.put and then names every file by ref, so a picture or a clip crosses Wi-Fi or the mesh once and stays across restarts.",
+      "args": { "type": "object", "required": ["hashes"], "additionalProperties": false, "properties": { "hashes": { "type": "array", "items": { "type": "string" }, "description": "sha256 hashes, lowercase hex, with or without the sha256: prefix." } } },
+      "result": { "type": "object", "required": ["have", "missing"], "additionalProperties": false, "properties": { "have": { "type": "array", "items": { "type": "string" } }, "missing": { "type": "array", "items": { "type": "string" } } } },
+      "mock": { "have": [], "missing": [] }
+    },
+    {
+      "id": "assets.put",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 47,
+      "android": [],
+      "summary": "Store one file in the asset store under its sha256. The bytes are checked against the hash before they are kept; a file already there is left as it is. control.image and control.audio then take ref in place of data.",
+      "args": { "type": "object", "required": ["hash", "data"], "additionalProperties": false, "properties": { "hash": { "type": "string", "description": "sha256 of the bytes, lowercase hex." }, "data": { "type": "string", "description": "Base64 bytes." } } },
+      "result": { "type": "object", "required": ["hash", "bytes"], "additionalProperties": false, "properties": { "hash": { "type": "string" }, "bytes": { "type": "integer" } } },
+      "mock": { "hash": "", "bytes": 0 }
+    },
+    {
+      "id": "assets.get",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 47,
+      "android": [],
+      "summary": "One file from the asset store by sha256, base64. Any action that takes bytes (data or base64) also takes ref, so most scenes never need to read a file back.",
+      "args": { "type": "object", "required": ["ref"], "additionalProperties": false, "properties": { "ref": { "type": "string", "description": "sha256, lowercase hex, with or without the sha256: prefix." } } },
+      "result": { "type": "object", "required": ["hash", "bytes", "base64"], "additionalProperties": false, "properties": { "hash": { "type": "string" }, "bytes": { "type": "integer" }, "base64": { "type": "string" } } },
+      "mock": { "hash": "", "bytes": 0, "base64": "" }
+    },
+    {
+      "id": "scene.save",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "Store a named scenario on the device: the same { do, args, wait } steps control.run takes, with pictures and clips named by asset ref. Saving under an id that exists replaces it; scenes stay across restarts and reinstalls.",
+      "args": { "type": "object", "required": ["id", "steps"], "additionalProperties": false, "properties": { "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$", "description": "Scene name." }, "steps": { "type": "array", "minItems": 1, "items": { "type": "object" }, "description": "{ do, args, wait } steps, as control.run." } } },
+      "result": { "type": "object", "required": ["id", "steps"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "steps": { "type": "integer" } } },
+      "mock": { "id": "", "steps": 0 }
+    },
+    {
+      "id": "scene.list",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "The scenes stored on the device, each with its number of steps.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "required": ["scenes"], "additionalProperties": false, "properties": { "scenes": { "type": "array", "items": { "type": "object", "required": ["id", "steps"], "properties": { "id": { "type": "string" }, "steps": { "type": "integer" } } } } } },
+      "mock": { "scenes": [] }
+    },
+    {
+      "id": "scene.drop",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "Delete a stored scene. Triggers that name it stay and run nothing until a scene is saved under that id again.",
+      "args": { "type": "object", "required": ["id"], "additionalProperties": false, "properties": { "id": { "type": "string" } } },
+      "result": { "type": "object", "required": ["dropped"], "additionalProperties": false, "properties": { "dropped": { "type": "boolean" } } },
+      "mock": { "dropped": true }
+    },
+    {
+      "id": "scene.run",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "Run a stored scene through control.run, replacing any run in progress. Fails with noScene when nothing is stored under the id.",
+      "args": { "type": "object", "required": ["id"], "additionalProperties": false, "properties": { "id": { "type": "string" } } },
+      "result": { "type": "object", "required": ["running"], "additionalProperties": false, "properties": { "running": { "type": "boolean" } } },
+      "mock": { "running": true }
+    },
+    {
+      "id": "trigger.set",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": ["BLUETOOTH_SCAN", "ACCESS_FINE_LOCATION"],
+      "summary": "Run a stored scene the moment the device hears a BLE beacon: an advertisement with manufacturer data under company id 0xFFFF whose payload is ASCII MS followed by the beacon id. Each run also pushes the key beacon:<id>, read with control.events; one beacon id runs at most once per 3 seconds. While any trigger exists a low-power filtered scan runs in a foreground service, through screen off, reboot and reinstall. missing names what stops the scan from hearing anything: bluetoothOff, locationOff, BLUETOOTH_SCAN, ACCESS_FINE_LOCATION, ACCESS_BACKGROUND_LOCATION (Allow all the time, needed when the scan starts while the app is off the screen), serviceStart.",
+      "args": { "type": "object", "required": ["beacon", "scene"], "additionalProperties": false, "properties": { "beacon": { "type": "string", "pattern": "^[!-~]{1,20}$", "description": "Beacon id, 1-20 printable ASCII characters." }, "scene": { "type": "string", "description": "Id of a stored scene." } } },
+      "result": { "type": "object", "required": ["beacon", "scene", "listening", "missing"], "additionalProperties": false, "properties": { "beacon": { "type": "string" }, "scene": { "type": "string" }, "listening": { "type": "boolean" }, "missing": { "type": "array", "items": { "type": "string" } } } },
+      "mock": { "beacon": "", "scene": "", "listening": true, "missing": [] }
+    },
+    {
+      "id": "trigger.list",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "The beacon triggers on the device, whether the background scan is running, and what it is missing to hear beacons.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "required": ["triggers", "listening", "missing"], "additionalProperties": false, "properties": { "triggers": { "type": "array", "items": { "type": "object", "required": ["beacon", "scene"], "properties": { "beacon": { "type": "string" }, "scene": { "type": "string" } } } }, "listening": { "type": "boolean" }, "missing": { "type": "array", "items": { "type": "string" } } } },
+      "mock": { "triggers": [], "listening": false, "missing": [] }
+    },
+    {
+      "id": "trigger.drop",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 50,
+      "android": [],
+      "summary": "Remove the trigger of one beacon id. The background scan stops with the last trigger.",
+      "args": { "type": "object", "required": ["beacon"], "additionalProperties": false, "properties": { "beacon": { "type": "string" } } },
+      "result": { "type": "object", "required": ["dropped", "listening"], "additionalProperties": false, "properties": { "dropped": { "type": "boolean" }, "listening": { "type": "boolean" } } },
+      "mock": { "dropped": true, "listening": false }
+    },
+    {
+      "id": "mesh.peers",
+      "capability": "mesh",
+      "kind": "subscribe",
+      "minBridge": 35,
+      "android": [],
+      "summary": "The peers reachable right now — the honest 'who is near me' the room header shows. Emits a fresh snapshot on every change.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "peers": { "type": "array", "items": { "type": "object", "properties": { "peerID": { "type": "string" }, "nick": { "type": "string" } } } } } },
+      "mock": { "peers": [ { "peerID": "5aa3", "nick": "anon5aa3" }, { "peerID": "0f68", "nick": "мандрівник" } ] }
+    },
+    {
+      "id": "mesh.messages",
+      "capability": "mesh",
+      "kind": "subscribe",
+      "minBridge": 35,
+      "android": [],
+      "summary": "Incoming messages as they arrive — public (room) and private (a Noise thread), one event each.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "msgId": { "type": "string" }, "kind": { "type": "string", "enum": ["public", "private"] }, "fromPeerID": { "type": "string" }, "nick": { "type": "string" }, "text": { "type": "string" }, "ts": { "type": "integer" } } },
+      "mock": { "msgId": "m1", "kind": "public", "fromPeerID": "5aa3", "nick": "anon5aa3", "text": "є хтось поруч?", "ts": 0 }
+    },
+    {
+      "id": "mesh.receipts",
+      "capability": "mesh",
+      "kind": "subscribe",
+      "minBridge": 35,
+      "android": [],
+      "summary": "Delivery state of a private message you sent: delivered, then read.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "msgId": { "type": "string" }, "state": { "type": "string", "enum": ["sent", "delivered", "read", "queued"] } } },
+      "mock": { "msgId": "d2", "state": "read" }
+    },
+    {
+      "id": "rf.tx",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 51,
+      "android": [],
+      "summary": "Transmit one raw 802.11 frame over the attached RTL8852AU (0b05:1997), exactly as the proven terminal TX driver does: a one-time TX calibration for the tuned channel (initcal, IQK on both chains, TSSI, live DPK), the 48-byte TX descriptor prepended, then the frame written to bulk EP 0x05 count times. Needs rf.attach first. hex is the whole frame from the Frame Control octet onward, lowercase hex, 10 to 256 bytes. channel defaults to the one currently tuned; passing one retunes and recalibrates first.",
+      "args": { "type": "object", "additionalProperties": false, "required": ["hex"], "properties": { "hex": { "type": "string", "description": "The raw 802.11 frame as lowercase hex, 10-256 bytes." }, "count": { "type": "integer", "minimum": 1, "maximum": 256, "description": "How many times to send it, default 1." }, "channel": { "type": "integer", "description": "Channel to send on; default the tuned one." } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "sent": { "type": "integer", "description": "Frames the controller accepted on EP 0x05." }, "reps": { "type": "integer" }, "bytes": { "type": "integer" }, "channel": { "type": "integer" } } },
+      "mock": { "sent": 1, "reps": 1, "bytes": 26, "channel": 6 }
+    },
+    {
+      "id": "rf.deauth",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 51,
+      "android": [],
+      "summary": "Build and send 802.11 deauthentication (or disassociation) frames over the attached RTL8852AU, the same frame the terminal airkill driver builds: destination = client (broadcast by default, which disconnects every station), source = the adapter, BSSID = ap, reason 7 for deauth or 8 for disassoc. ap is the AP BSSID as aa:bb:cc:dd:ee:ff. Sent count times on the tuned channel, so set the AP's channel with rf.attach or rf.frames first. Authorized testing of your own network only.",
+      "args": { "type": "object", "additionalProperties": false, "required": ["ap"], "properties": { "ap": { "type": "string", "description": "AP BSSID, lowercase aa:bb:cc:dd:ee:ff." }, "client": { "type": "string", "description": "Station to disconnect; omit for broadcast (all stations)." }, "count": { "type": "integer", "minimum": 1, "maximum": 256, "description": "Frames to send, default 8." }, "disassoc": { "type": "boolean", "description": "Send disassociation (subtype 10, reason 8) instead of deauthentication." }, "channel": { "type": "integer", "description": "Channel to send on; default the tuned one." } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "sent": { "type": "integer" }, "reps": { "type": "integer" }, "ap": { "type": "string" }, "client": { "type": "string" }, "channel": { "type": "integer" }, "frame": { "type": "string", "enum": ["deauth", "disassoc"] } } },
+      "mock": { "sent": 8, "reps": 8, "ap": "b0:be:76:fd:17:26", "client": "ff:ff:ff:ff:ff:ff", "channel": 6, "frame": "deauth" }
+    },
+    {
+      "id": "calendar.add",
+      "capability": "control",
+      "kind": "call",
+      "minBridge": 51,
+      "android": ["WRITE_CALENDAR"],
+      "summary": "Add one event to the device calendar through the Calendar provider. title and start (epoch milliseconds) are required; durationMin defaults to 60; calendarId picks a calendar, else the primary writable one. Needs the Calendar write permission, which the page is prompted for.",
+      "args": { "type": "object", "additionalProperties": false, "required": ["title", "start"], "properties": { "title": { "type": "string" }, "start": { "type": "integer", "description": "Event start, epoch milliseconds." }, "durationMin": { "type": "integer", "minimum": 1, "description": "Length in minutes, default 60." }, "calendarId": { "type": "integer", "description": "Calendar to write to; default the primary visible one." } } },
+      "result": { "type": "object", "additionalProperties": false, "properties": { "eventId": { "type": "integer" }, "calendarId": { "type": "integer" }, "begin": { "type": "integer" }, "end": { "type": "integer" } } },
+      "mock": { "eventId": 1, "calendarId": 1, "begin": 0, "end": 0 }
+    },
+    {
+      "id": "wmesh.start",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 51,
+      "android": [],
+      "summary": "STUB in bridge 51 — returns unavailable. Intended to carry the same mesh envelopes as mesh.start over raw 802.11 action frames through the attached RTL8852AU, so mesh_call works over Wi-Fi when the AX56 is present. Not wired yet.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "additionalProperties": false, "properties": {} },
+      "mock": {}
+    },
+    {
+      "id": "wmesh.state",
+      "capability": "usb",
+      "kind": "call",
+      "minBridge": 51,
+      "android": [],
+      "summary": "STUB in bridge 51 — returns unavailable. The Wi-Fi-carrier counterpart of mesh.state, for the 802.11 mesh over the attached RTL8852AU. Not wired yet.",
+      "args": { "type": "object", "additionalProperties": false, "properties": {} },
+      "result": { "type": "object", "additionalProperties": false, "properties": {} },
+      "mock": {}
+    }
+  ]
+}

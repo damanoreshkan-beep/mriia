@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/dom/value-types/number-browser */
+import{px as o}from"../../../value/types/numbers/units.mjs";var i={borderWidth:o,borderTopWidth:o,borderRightWidth:o,borderBottomWidth:o,borderLeftWidth:o,borderRadius:o,radius:o,borderTopLeftRadius:o,borderTopRightRadius:o,borderBottomRightRadius:o,borderBottomLeftRadius:o,width:o,maxWidth:o,height:o,maxHeight:o,top:o,right:o,bottom:o,left:o,padding:o,paddingTop:o,paddingRight:o,paddingBottom:o,paddingLeft:o,margin:o,marginTop:o,marginRight:o,marginBottom:o,marginLeft:o,backgroundPositionX:o,backgroundPositionY:o};export{i as browserNumberValueTypes};
+//# sourceMappingURL=number-browser.mjs.map

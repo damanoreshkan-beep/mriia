@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { classify as pidClassify, httpInfo as pidHttpInfo, tlsRecord as pidTlsRecord, textOf as pidTextOf, portRange as pidPortRange, orderPorts as pidOrder, tallyPorts as pidTally } from "../portid.js";
 
 const asHex = (s) => [...s].map((c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");

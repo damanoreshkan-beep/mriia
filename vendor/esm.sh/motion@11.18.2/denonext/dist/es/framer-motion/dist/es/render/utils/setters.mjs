@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/utils/setters */
+import{resolveFinalValueInKeyframes as s}from"../../utils/resolve-value.mjs";import{motionValue as f}from"../../value/index.mjs";import{resolveVariant as V}from"./resolve-dynamic-variants.mjs";function l(o,t,e){o.hasValue(t)?o.getValue(t).set(e):o.addValue(t,f(e))}function p(o,t){let e=V(o,t),{transitionEnd:a={},transition:c={},...r}=e||{};r={...r,...a};for(let n in r){let i=s(r[n]);l(o,n,i)}}export{p as setTarget};
+//# sourceMappingURL=setters.mjs.map

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { readGltf, gltfStats, frameBox, fmtCount, fmtBytes, fmtDims, modelName, linkOf } from "../glb.js";
 
 const glbOf = (json, { version = 2, pad = true } = {}) => {

@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/animation/animate/resolve-subjects */
+import{resolveElements as f}from"../../../../../motion-dom/dist/es/utils/resolve-elements.mjs";import{isDOMKeyframes as n}from"../utils/is-dom-keyframes.mjs";function s(r,e,o,i){return typeof r=="string"&&n(e)?f(r,o,i):r instanceof NodeList?Array.from(r):Array.isArray(r)?r:[r]}export{s as resolveSubjects};
+//# sourceMappingURL=resolve-subjects.mjs.map

@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/utils/reduced-motion/index */
+import{isBrowser as o}from"../is-browser.mjs";import{hasReducedMotionListener as i,prefersReducedMotion as t}from"./state.mjs";function c(){if(i.current=!0,!!o)if(globalThis.matchMedia){let e=globalThis.matchMedia("(prefers-reduced-motion)"),r=()=>t.current=e.matches;e.addListener(r),r()}else t.current=!1}export{c as initPrefersReducedMotion};
+//# sourceMappingURL=index.mjs.map

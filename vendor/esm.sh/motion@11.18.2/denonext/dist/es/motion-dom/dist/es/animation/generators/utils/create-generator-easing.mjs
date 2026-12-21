@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/motion-dom/dist/es/animation/generators/utils/create-generator-easing */
+import{millisecondsToSeconds as i}from"../../../../../../motion-utils/dist/es/time-conversion.mjs";import{calcGeneratorDuration as m,maxGeneratorDuration as s}from"./calc-duration.mjs";function f(o,r=100,n){let e=n({...o,keyframes:[0,r]}),t=Math.min(m(e),s);return{type:"keyframes",ease:a=>e.next(t*a).value/r,duration:i(t)}}export{f as createGeneratorEasing};
+//# sourceMappingURL=create-generator-easing.mjs.map

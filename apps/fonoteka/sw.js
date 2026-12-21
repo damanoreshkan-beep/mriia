@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "fonoteka",
-  version: "2be04132b1",
+  version: "f1e99b4ec1",
   precache: [
     "./",
     "./config.js",
@@ -112,9 +112,9 @@ self.MS = {
     "/_rt/weather.js",
     "/_rt/ytlikes.config.js",
     "/_rt/ytlikes.js",
-    "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4",
-    "https://cdn.jsdelivr.net/npm/daisyui@5",
-    "https://cdn.jsdelivr.net/npm/daisyui@5/themes.css",
+    "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3",
+    "https://cdn.jsdelivr.net/npm/daisyui@5.7.25",
+    "https://cdn.jsdelivr.net/npm/daisyui@5.7.25/themes.css",
     "https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js",
     "https://esm.sh/@nanostores/persistent@0.10.2?external=nanostores",
     "https://esm.sh/@nanostores/preact@0.5.2?external=preact,nanostores",

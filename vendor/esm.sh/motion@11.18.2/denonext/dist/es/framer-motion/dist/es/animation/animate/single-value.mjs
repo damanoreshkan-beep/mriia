@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/animation/animate/single-value */
+import{motionValue as m}from"../../value/index.mjs";import{isMotionValue as a}from"../../value/utils/is-motion-value.mjs";import{animateMotionValue as r}from"../interfaces/motion-value.mjs";function f(o,i,n){let t=a(o)?o:m(o);return t.start(r("",t,i,n)),t.animation}export{f as animateSingleValue};
+//# sourceMappingURL=single-value.mjs.map

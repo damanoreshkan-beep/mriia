@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/svg/utils/render */
+import{camelToDash as i}from"../../dom/utils/camel-to-dash.mjs";import{renderHTML as m}from"../../html/utils/render.mjs";import{camelCaseAttributes as e}from"./camel-case-attrs.mjs";function c(o,t,f,s){m(o,t,void 0,s);for(let r in t.attrs)o.setAttribute(e.has(r)?r:i(r),t.attrs[r])}export{c as renderSVG};
+//# sourceMappingURL=render.mjs.map

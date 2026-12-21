@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { vassagoUrl, dayOf, byDay, nextBig, rank, labelOf, startOf, fixtureEvents, REGIONS, VECTOR_IDS } from "../vassago.js";
 
 Deno.test("vassago url: a region's countries, natal ETH, 60 days; all = no country filter", () => {

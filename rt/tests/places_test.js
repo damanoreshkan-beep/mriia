@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { translit, isCyrillic, toPlace, placeLabel, formatCoords } from "../places.js";
 
 Deno.test("places/translit: official Ukrainian romanisation reaches the English geocoder index", () => {

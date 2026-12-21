@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { capture, isolateFrame, framesEqual, renderOOK, OOK_FREQS } from "../ook.js";
 
 Deno.test("renderOOK: correct length; ON regions carry a carrier, OFF is silence", () => {

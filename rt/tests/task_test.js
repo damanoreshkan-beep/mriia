@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 import { fetchResumable, startTask, followTask, taskKey, pace, TaskError } from "../task.js";
 
 const answer = (items, { next, closed = false, cursor = "" } = {}) => new Response(items ? JSON.stringify(items) : null, {

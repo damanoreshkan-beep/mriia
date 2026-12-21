@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/dom/viewport/index */
+import{resolveElements as m}from"../../../../../../motion-dom/dist/es/utils/resolve-elements.mjs";var p={some:0,all:1};function v(c,f,{root:a,margin:l,amount:t="some"}={}){let g=m(c),n=new WeakMap,h=s=>{s.forEach(e=>{let r=n.get(e.target);if(e.isIntersecting!==!!r)if(e.isIntersecting){let i=f(e);typeof i=="function"?n.set(e.target,i):o.unobserve(e.target)}else typeof r=="function"&&(r(e),n.delete(e.target))})},o=new IntersectionObserver(h,{root:a,rootMargin:l,threshold:typeof t=="number"?t:p[t]});return g.forEach(s=>o.observe(s)),()=>o.disconnect()}export{v as inView};
+//# sourceMappingURL=index.mjs.map

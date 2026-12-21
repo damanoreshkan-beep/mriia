@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import {
   CATEGORIES as tCATEGORIES, STATIONS as tSTATIONS, stationsIn as tStationsIn, stationById as tStationById,
   somaNow as tSomaNow, somaChannels as tSomaChannels, settle as tSettle, idleBands as tIdleBands,

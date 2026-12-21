@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { CTCSS_TONES, minToneGap, windowSamples, detectCtcss } from "../ctcss.js";
 
 Deno.test("CTCSS: the tightest tone pair sets the integration window — it is not a taste choice", () => {

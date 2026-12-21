@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { STYLES, styleOf, styleIndex } from "../styles.js";
 
 Deno.test("styles: eleven unique ids, every one with a key and an English block", () => {

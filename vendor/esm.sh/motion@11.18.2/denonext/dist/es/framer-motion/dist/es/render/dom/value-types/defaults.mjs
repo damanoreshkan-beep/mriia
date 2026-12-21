@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/render/dom/value-types/defaults */
+import{color as o}from"../../../value/types/color/index.mjs";import{filter as r}from"../../../value/types/complex/filter.mjs";import{numberValueTypes as l}from"./number.mjs";var t={...l,color:o,backgroundColor:o,outlineColor:o,fill:o,stroke:o,borderColor:o,borderTopColor:o,borderRightColor:o,borderBottomColor:o,borderLeftColor:o,filter:r,WebkitFilter:r},m=e=>t[e];export{t as defaultValueTypes,m as getDefaultValueType};
+//# sourceMappingURL=defaults.mjs.map

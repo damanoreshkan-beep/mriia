@@ -1,10 +1,11 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
+import { corePath } from "../../tools/dependencies.mjs";
 
 const RT = new URL("../", import.meta.url);
 const registry = JSON.parse(await Deno.readTextFile(new URL("themes.json", RT)));
 const themes = Object.fromEntries(await Promise.all(registry.map(async (m) => [m.id, await Deno.readTextFile(new URL(m.css, RT))])));
 
-const CORE_RT = new URL("../node_modules/@microspec/core/packages/runtime/", RT);
+const CORE_RT = new URL("../" + corePath(JSON.parse(Deno.readTextFileSync("deno.json"))) + "/packages/runtime/", RT);
 const expand = async (css) => {
   let head = "";
   for (const m of css.matchAll(/@import\s+"\.\/([\w.-]+\.css)";/g)) {
@@ -42,6 +43,14 @@ Deno.test("themes · the registry: every module exists, imports the structure fi
     assert(m.name?.en && m.name?.uk, `${m.id}: a name in both locales`);
     assert(/^@import "\.\/(runtime|theme-[\w-]+)\.css";/m.test(themes[m.id]), `${m.id}: a module @imports runtime.css (or another module) FIRST`);
     if (m.thumb) assert((await Deno.stat(new URL(m.thumb, RT))).size > 0, `${m.id}: thumb ${m.thumb} missing from rt/`);
+  }
+});
+
+Deno.test("themes · explicit light surfaces keep the selected scheme under automatic darkening", async () => {
+  for (const { id } of registry) {
+    const css = await expand(themes[id]);
+    assert(/:root\[data-theme="signal-light"\]\s*\{[^}]*color-scheme:\s*only light\s*;/.test(css), id);
+    assert(/color-scheme:\s*dark\s*;/.test(themeBlock(css, "signal")), id);
   }
 });
 

@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/frameloop/sync-time */
+import{MotionGlobalConfig as i}from"../utils/GlobalConfig.mjs";import{frameData as n}from"./frame.mjs";var e;function t(){e=void 0}var r={now:()=>(e===void 0&&r.set(n.isProcessing||i.useManualTiming?n.timestamp:performance.now()),e),set:o=>{e=o,queueMicrotask(t)}};export{r as time};
+//# sourceMappingURL=sync-time.mjs.map

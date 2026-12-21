@@ -1,4 +1,4 @@
-import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1.0.19";
 import {
   BAR, BEAT, BPM, DRIVE_HARD, DRIVE_SOFT, KEY, LOOPS, SOUNDS, STEP, STEPS, combCells, combLayout,
   compose, driveCurve, foldTail, hasFile, hitLevel, inKey, keyName, logBands, loopOffset, near, nextBar, nextBeat, nextStep,

@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { motionCells, motionEnergy, centroidOf } from "../motion.js";
 
 Deno.test("motion motionCells: locates changed cells, normalized, with the new colour", () => {

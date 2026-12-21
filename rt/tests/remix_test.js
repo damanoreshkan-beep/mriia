@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { STEPS, DEFAULT_STEP, ORIGINAL_AT, TAG, carryTime, remixFile, roomKey, presetLine, whyKeys, parseTags, groundSong, errorKey, FIXTURE_ANALYSIS } from "../remix.js";
 
 Deno.test("remix: the file name carries the variant's words and no path characters", () => {

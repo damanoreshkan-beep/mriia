@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { RippleField, ring, RIPPLE_DEFAULTS } from "../ripple.js";
 
 Deno.test("ring: crest at the front (u=0) is 1, decays away from it", () => {

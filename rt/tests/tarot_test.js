@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { SPREADS, spreadById, hashSeed, draw } from "../tarot.js";
 
 Deno.test("tarot SPREADS: sizes match the layouts, positions unique", () => {

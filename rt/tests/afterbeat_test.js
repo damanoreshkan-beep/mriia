@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { spectralFlux, createBeatState, stepBeat, estimateTempo, BPM_MIN, BPM_MAX, FR, NOV_LEN } from "../afterbeat.js";
 
 const frac = (x) => x - Math.floor(x);

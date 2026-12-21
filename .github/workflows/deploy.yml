@@ -1,7 +1,7 @@
 name: deploy
 
 # Ships dist/ to the box — Actions steps only, no infrastructure in the tree: host/user/path live in repo
-# secrets, the key in VPS_DEPLOY_KEY. The core arrives as the @microspec/core package (deno task install);
+# secrets, the key in VPS_DEPLOY_KEY. The core arrives as the @microspec/core package (deno task ci:install);
 # build + the dist-eye gate on the BUILT pages, then a restricted rsync and the public-URL probe. Gated on
 # a green verify of main.
 on:
@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: deploy
@@ -22,26 +23,26 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - name: Cache deno deps (DENO_DIR, keyed on the lockfile)
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/deno
-          key: deno-${{ hashFiles('deno.lock') }}
-          restore-keys: deno-
-      - name: The core, as a package
-        # flagged, once: this farm consumes its own fresh publishes inside the registry's quarantine window
-        run: deno install --minimum-dependency-age 0
+      - name: Require verification of this commit on manual deploys
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -n "$(gh run list --workflow verify.yml --branch main --commit "$GITHUB_SHA" --status success --json databaseId --jq '.[0].databaseId // empty')"
+      - uses: ./.github/actions/install-core
       - name: Assemble dist/
-        run: deno task build
+        run: GITHUB_SHA="$(git rev-parse HEAD)" deno task build
       - name: Digital Asset Links (Android App Links for the APK shells)
         # Writes dist/.well-known/assetlinks.json — one entry per installable app, so a tapped
         # mriia.si link opens the installed APK shell instead of the browser. Must ship in the
@@ -54,7 +55,7 @@ jobs:
         run: deno task dist-eye --dist dist --out dist-eye
       - name: Upload dist shots
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: dist-eye
           path: dist-eye/
@@ -68,8 +69,16 @@ jobs:
         run: deno run --allow-read --allow-write tools/ga.mjs dist
       # What the store had already told people, read BEFORE the new files land: the announcement below is the
       # difference, so one entry is announced once, by the deploy that carried it.
+      - name: Confirm the build left dependencies untouched
+        run: |
+          test ! -f deno.lock
+          test -z "$(git status --porcelain -- deno.json package.json preflight.map.json vendor)"
       - name: The changelog as it is live
         run: deno run -A tools/announce.mjs --snapshot "$RUNNER_TEMP/changelog.live.json"
+      - name: Stop if main has moved
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(git rev-parse HEAD)" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
       - name: Ship dist/ (secrets only — no infrastructure in the tree)
         env:
           VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}

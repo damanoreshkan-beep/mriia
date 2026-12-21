@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { eaqiBand, pollutantBand, pollenBand, AQI_BANDS, POLLEN_BANDS } from "../air.js";
 
 Deno.test("eaqiBand maps the EEA 6-band scale on its 20-point boundaries", () => {

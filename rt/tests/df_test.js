@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { newRose, addSample, roseStats, hasBearing } from "../df.js";
 
 Deno.test("df: an omnidirectional antenna produces a CIRCLE and no bearing is offered", () => {

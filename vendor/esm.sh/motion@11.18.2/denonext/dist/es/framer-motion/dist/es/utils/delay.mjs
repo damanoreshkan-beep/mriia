@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/utils/delay */
+import{secondsToMilliseconds as a}from"../../../../motion-utils/dist/es/time-conversion.mjs";import{time as i}from"../frameloop/sync-time.mjs";import{frame as m,cancelFrame as t}from"../frameloop/frame.mjs";function d(o,e){let c=i.now(),r=({timestamp:s})=>{let n=s-c;n>=e&&(t(r),o(n-e))};return m.read(r,!0),()=>t(r)}function u(o,e){return d(o,a(e))}export{d as delay,u as delayInSeconds};
+//# sourceMappingURL=delay.mjs.map

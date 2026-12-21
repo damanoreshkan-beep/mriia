@@ -1,0 +1,3 @@
+/* esm.sh - motion@11.18.2/dist/es/framer-motion/dist/es/animation/animators/waapi/index */
+import{mapEasingToNativeEasing as l}from"../../../../../../motion-dom/dist/es/animation/waapi/utils/easing.mjs";function y(n,t,o,{delay:s=0,duration:r=300,repeat:f=0,repeatType:m="loop",ease:p="easeInOut",times:e}={}){let i={[t]:o};e&&(i.offset=e);let a=l(p,r);return Array.isArray(a)&&(i.easing=a),n.animate(i,{delay:s,duration:r,easing:Array.isArray(a)?"linear":a,fill:"both",iterations:f+1,direction:m==="reverse"?"alternate":"normal"})}export{y as startWaapiAnimation};
+//# sourceMappingURL=index.mjs.map
