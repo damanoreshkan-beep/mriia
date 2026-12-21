@@ -269,7 +269,7 @@ export function proxView({ S, t, openScreen, closeScreen }) {
     openScreen("card");
   };
   const close = () => { closeScreen(); $sel.set(null); $selEntry.set(null); };
-  const sel = CARDS.find((c) => c.key === selKey) || null;
+  const sel = screen === "card" ? CARDS.find((c) => c.key === selKey) : null;
 
   return html`<div class="flex flex-col gap-3 px-[var(--ms-pad)] pb-[calc(var(--dock-h)+2rem)]">
     ${blocked || err ? html`<div class="prox-disabled">
@@ -305,8 +305,8 @@ export function proxView({ S, t, openScreen, closeScreen }) {
         entry=${seen[card.key]} now=${now} t=${t} onOpen=${() => open(card.key)} />`)}
     </div>
 
-    <${CardSheet} card=${sel} entry=${selEntry} t=${t}
-      open=${screen === "card" && !!sel} onClose=${close} />
+    <${CardSheet} card=${sel} entry=${sel ? selEntry : null} t=${t}
+      open=${!!sel} onClose=${close} />
   </div>`;
 }
 

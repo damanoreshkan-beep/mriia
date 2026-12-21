@@ -1,5 +1,11 @@
 const ready = async (h) => { for (let i = 0; i < 30; i++) { if ((await h.count("[data-frame][data-live]")) > 0) break; await h.wait(200); } };
 
+const pickLast = async (h) => {
+  h.expect(await h.until('document.querySelector("[data-src-last]")', 3000), "немає останньої картинки");
+  await h.click("[data-src-last]");
+  h.expect(await h.until('document.querySelectorAll("[data-picture]").length === 1', 3000), "картинка не стала першим кадром");
+};
+
 export default [
   {
     name: "кадр на місці: кліп на сцені, транспорт, рейка моделей, Зняти увімкнена", run: async (h) => {
@@ -42,15 +48,14 @@ export default [
       h.expect(await h.until('document.querySelector("[data-prime]")', 3000), "камера не відкрилася");
       await h.back();
       h.expect(await h.until('!document.querySelector("[data-prime]") && document.querySelector("[data-src-camera]")', 3000), "Back не повернув вибір першого кадру");
-      await h.click("[data-src-last]"); await h.wait(300);
-      h.expect((await h.count("[data-picture]")) === 1, "картинка не стала першим кадром");
+      await pickLast(h);
       h.expect((await h.attr("[data-rk-mode]", "data-rk-mode")) === "picture", "режим не picture");
       h.expect((await h.count("[data-model]")) === 4, "з фото рейка має показати і i2v-ряд");
       h.expect(/Оживити|Animate/.test(await h.text("[data-generate]")), "кнопка не каже Оживити");
       await h.tap("[data-remove-picture]"); await h.wait(300);
       h.expect((await h.count("[data-picture]")) === 0, "× не прибрав фото");
       h.expect((await h.attr("[data-rk-mode]", "data-rk-mode")) === "text", "режим не повернувся до text");
-      await h.click("[data-src-last]"); await h.wait(300);
+      await pickLast(h);
       await h.tap("[data-generate]"); await h.wait(700);
       h.expect((await h.attr("[data-rk-phase]", "data-rk-phase")) === "done", "оживлення не дійшло до done");
       h.expect((await h.count("[data-picture]")) === 0, "фото лишилось поверх кліпу");
