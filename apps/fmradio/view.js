@@ -12,7 +12,8 @@ import { holdAudio } from "/_rt/mediasession.js";
 import { gate } from "/_rt/gate.js";
 import { OUT_RATE } from "/_rt/fmradio.js";
 import { ptyName } from "/_rt/rds.js";
-import { usbSupported, USB_FILTERS } from "/_rt/hackrf.js";
+import { USB_FILTERS } from "/_rt/hackrf.js";
+import { receiverPort, useReceiver } from "/_rt/usb-ui.js";
 import { createUsbSession } from "/_rt/usbsession.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""}></iconify-icon>`;
@@ -56,11 +57,11 @@ function pushAudio(f32) {
 const rssiLevel = (db) => Math.max(0, Math.min(1, (db + 60) / 40));
 const npTitle = () => { const ps = $rds.get().ps; return ps ? `${ps} · ${fmMhz($freq.get())} FM` : `FM ${fmMhz($freq.get())} MHz`; };
 
+const transport = receiverPort(USB_FILTERS);
 const rf = createUsbSession({
   atom,
   spawn: () => new Worker(new URL("./dsp.worker.js", import.meta.url), { type: "module" }),
-  supported: usbSupported,
-  filters: USB_FILTERS,
+  transport,
   onOpen: () => { const c = ensureAudio(); c?.resume?.(); },
   start: () => ({ type: "start", freq: $freq.get(), lna: $lna.get(), vga: $vga.get(), amp: $amp.get(), tcUs: $tc.get() }),
   reset: () => { $rds.set({ ...EMPTY_RDS }); $signal.set(0); $scan.set({ active: false, frac: 0 }); },
@@ -74,7 +75,7 @@ const rf = createUsbSession({
     else if (m.type === "seekDone") { $freq.set(m.freq); $scan.set({ active: false, frac: 0 }); if (np) np.meta(npTitle()); }
   },
 });
-const $connected = rf.$connected, $usbOk = rf.$usbOk;
+const $connected = rf.$connected;
 function mergeStations(found) {
   const known = $known.get();
   $stations.set(found.map((s) => ({ ...s, ps: known[s.freq]?.ps || "" })));
@@ -114,7 +115,8 @@ function setTc(tc) { $tc.set(tc); rf.post({ type: "deemph", tcUs: tc }); }
 
 export function fmradioView({ S, screen, openScreen, closeScreen, undo }) {
   const t = useStore(S.t), loc = useStore(S.locale);
-  const connected = useStore($connected), usbOk = useStore($usbOk);
+  const usb = useReceiver(transport, rf, t);
+  const connected = useStore($connected);
   const freq = useStore($freq), signal = useStore($signal), playing = useStore($playing);
   const rds = useStore($rds), stereo = useStore($stereo), scanSt = useStore($scan), stations = useStore($stations);
   const known = useStore($known), savedList = useStore($saved);
@@ -134,17 +136,17 @@ export function fmradioView({ S, screen, openScreen, closeScreen, undo }) {
   }, []);
 
   if (!connected) {
-    const supported = usbSupported() && usbOk;
+    const supported = usb.available;
     return html`<div class="flex flex-col gap-4 w-full max-w-sm mx-auto" data-connected="false">
-      <${DeviceIntro} kind="dial" title=${T(t, "title")} status=${T(t, "connectTitle")}>
+      <${DeviceIntro} kind="dial" title=${T(t, "title")} status=${supported ? usb.status : T(t, "connectTitle")}>
         <details class="text-base-content/80">
           <summary class="cursor-pointer py-3 font-medium text-base-content">${T(t, "deviceHelp")}</summary>
           <p class="text-sm leading-relaxed">${T(t, "connectBody")}</p>
         </details>
       <//>
       ${supported
-        ? html`<button id="connect" data-connect class="btn btn-primary btn-lg gap-2 mt-1" onClick=${connect}>${Icon("lucide:usb")}${T(t, "connectBtn")}</button>`
-        : html`<div class="alert bg-warning/12 text-warning text-sm justify-center gap-2">${Icon("lucide:triangle-alert", "shrink-0")}${T(t, "noUsb")}</div>`}
+        ? html`<button id="connect" data-connect data-usb=${usb.state} class="btn btn-primary btn-lg gap-2 mt-1" disabled=${usb.busy} onClick=${usb.action(connect)}>${Icon("lucide:usb")}${usb.button}</button>`
+        : html`<div class="alert bg-warning/12 text-warning text-sm justify-center gap-2">${Icon("lucide:triangle-alert", "shrink-0")}${usb.status}</div>`}
     </div>`;
   }
 

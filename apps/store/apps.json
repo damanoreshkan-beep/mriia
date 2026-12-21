@@ -294,10 +294,10 @@
       "en": "Homin",
       "uk": "Гомін"
     },
-    "tagline": "Почуй пульти, датчики й метеостанції довкола. Усе, що тихо перемовляється по радіо поруч із тобою. Потрібен приймач HackRF.",
+    "tagline": "Почуй пульти, датчики й метеостанції довкола. Усе, що тихо перемовляється по радіо поруч із тобою. Потрібен приймач RTL-SDR з тюнером R820T2.",
     "taglines": {
-      "en": "Hear the remotes, sensors and weather stations around you. Everything quietly talking over the radio nearby. Needs a HackRF receiver.",
-      "uk": "Почуй пульти, датчики й метеостанції довкола. Усе, що тихо перемовляється по радіо поруч із тобою. Потрібен приймач HackRF."
+      "en": "Hear the remotes, sensors and weather stations around you. Everything quietly talking over the radio nearby. Requires an RTL-SDR with an R820T2 tuner.",
+      "uk": "Почуй пульти, датчики й метеостанції довкола. Усе, що тихо перемовляється по радіо поруч із тобою. Потрібен приймач RTL-SDR з тюнером R820T2."
     },
     "glyph": "lucide:radar",
     "art": "<circle cx=\"12\" cy=\"12\" r=\"1.6\"/><path d=\"M12 6.5a5.5 5.5 0 0 1 5.5 5.5\"/><path d=\"M12 2.5A9.5 9.5 0 0 1 21.5 12\"/><path d=\"M12 17.5A5.5 5.5 0 0 1 6.5 12\"/><path d=\"M12 21.5A9.5 9.5 0 0 1 2.5 12\"/>",
@@ -2028,7 +2028,7 @@
     "bg": "#1F120C",
     "fg": "#F2784B",
     "href": "./rukh/",
-    "version": "1.37",
+    "version": "1.38",
     "category": "creative",
     "needs": [
       "camera"
@@ -3454,7 +3454,7 @@
     "bg": "#16161C",
     "fg": "#9D8CFF",
     "href": "./prox/",
-    "version": "1.35",
+    "version": "1.36",
     "category": "tools",
     "needs": []
   },

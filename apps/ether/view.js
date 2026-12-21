@@ -12,7 +12,8 @@ import { wakeLock } from "/_rt/sensors.js";
 import { holdAudio } from "/_rt/mediasession.js";
 import { gate } from "/_rt/gate.js";
 import { OUT_RATE } from "/_rt/fmradio.js";
-import { usbSupported, USB_FILTERS } from "/_rt/hackrf.js";
+import { USB_FILTERS } from "/_rt/hackrf.js";
+import { receiverPort, useReceiver } from "/_rt/usb-ui.js";
 import { createUsbSession } from "/_rt/usbsession.js";
 import { LISTEN_PRESETS } from "/_rt/bandplan.js";
 
@@ -49,11 +50,11 @@ function pushAudio(f32) {
 }
 const npTitle = (t) => { const p = presetOf($preset.get()); return p ? T(t, p.key) : T(t, "title"); };
 
+const transport = receiverPort(USB_FILTERS);
 const rf = createUsbSession({
   atom,
   spawn: () => new Worker(new URL("./sweep.worker.js", import.meta.url), { type: "module" }),
-  supported: usbSupported,
-  filters: USB_FILTERS,
+  transport,
   onOpen: () => { const c = ensureAudio(); c?.resume?.(); },
   start: () => null,
   reset: () => { $preset.set(null); $listenState.set("idle"); $signal.set(0); $scanning.set(false); },
@@ -66,7 +67,7 @@ const rf = createUsbSession({
     else if (m.type === "waterfall") $wf.set(m.wf);
   },
 });
-const $connected = rf.$connected, $usbOk = rf.$usbOk;
+const $connected = rf.$connected;
 
 const connect = () => { buzz(12); return rf.connect(); };
 function disconnect() { buzz(); pause(); rf.disconnect(); }
@@ -101,7 +102,7 @@ function scan() {
 
 export function listenView({ S, screen, openScreen, closeScreen }) {
   const t = useStore(S.t);
-  const connected = useStore($connected), usbOk = useStore($usbOk);
+  const connected = useStore($connected);
   const preset = useStore($preset), state = useStore($listenState), signal = useStore($signal);
   const playing = useStore($playing);
   const vol = useStore($vol), squelch = useStore($squelch);
@@ -112,7 +113,7 @@ export function listenView({ S, screen, openScreen, closeScreen }) {
     $connected.set(true); $preset.set("air"); $listenState.set("live"); $signal.set(0.66); $playing.set(true);
   }, []);
 
-  if (!connected) return html`<${ConnectPrime} mode="tabListen" t=${t} usbOk=${usbOk} />`;
+  if (!connected) return html`<${ConnectPrime} mode="tabListen" t=${t} />`;
 
   const p = presetOf(preset);
   return html`<${Fragment}>
@@ -187,7 +188,7 @@ function OptsSheet({ open, onClose, t, vol, squelch, demo }) {
 
 export function radarView({ S, screen, openScreen, closeScreen }) {
   const t = useStore(S.t);
-  const connected = useStore($connected), usbOk = useStore($usbOk);
+  const connected = useStore($connected);
   const scanning = useStore($scanning), radar = useStore($radar);
   const demo = gate;
 
@@ -203,7 +204,7 @@ export function radarView({ S, screen, openScreen, closeScreen }) {
     $wf.set(seedWaterfall());
   }, []);
 
-  if (!connected) return html`<${ConnectPrime} mode="tabRadar" t=${t} usbOk=${usbOk} />`;
+  if (!connected) return html`<${ConnectPrime} mode="tabRadar" t=${t} />`;
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)] max-w-[440px] mx-auto w-full pb-24"
     data-radar=${scanning ? "scanning" : radar.length ? "hits" : "empty"} data-hits=${radar.length}>
@@ -255,18 +256,19 @@ function EngineerSheet({ open, onClose, t }) {
   </${Sheet}>`;
 }
 
-function ConnectPrime({ t, usbOk, mode }) {
-  const supported = usbSupported() && usbOk;
+function ConnectPrime({ t, mode }) {
+  const usb = useReceiver(transport, rf, t);
+  const supported = usb.available;
   return html`<div class="flex flex-col gap-4 w-full max-w-sm mx-auto" data-connect-state=${supported ? "ready" : "unsupported"}>
-    <${DeviceIntro} kind=${mode === "tabListen" ? "wave" : "arcs"} icon="lucide:usb" title=${T(t, mode)} status=${T(t, "connectTitle")}>
+    <${DeviceIntro} kind=${mode === "tabListen" ? "wave" : "arcs"} icon="lucide:usb" title=${T(t, mode)} status=${supported ? usb.status : T(t, "connectTitle")}>
       <details class="text-base-content/80">
         <summary class="cursor-pointer py-3 font-medium text-base-content">${T(t, "deviceHelp")}</summary>
         <p class="text-sm leading-relaxed">${T(t, "connectBody")}</p>
       </details>
     <//>
     ${supported
-    ? html`<button id="connect" data-connect class="btn btn-primary btn-lg rounded-full gap-2 mt-1" onClick=${connect}>${Icon("lucide:usb")}${T(t, "connectBtn")}</button>`
-    : html`<${Panel} className="w-full items-center text-warning text-sm"><div class="flex items-center gap-2">${Icon("lucide:triangle-alert", "shrink-0")}<span>${T(t, "noUsb")}</span></div><//>`}
+    ? html`<button id="connect" data-connect data-usb=${usb.state} class="btn btn-primary btn-lg rounded-full gap-2 mt-1" disabled=${usb.busy} onClick=${usb.action(connect)}>${Icon("lucide:usb")}${usb.button}</button>`
+    : html`<${Panel} className="w-full items-center text-warning text-sm"><div class="flex items-center gap-2">${Icon("lucide:triangle-alert", "shrink-0")}<span>${usb.status}</span></div><//>`}
   </div>`;
 }
 

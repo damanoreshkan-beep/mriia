@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "ether",
-  version: "5eded599d7",
+  version: "14396df757",
   precache: [
     "./",
     "./i18n/en.json",
@@ -104,6 +104,8 @@ self.MS = {
     "/_rt/update.config.js",
     "/_rt/update.js",
     "/_rt/usage.js",
+    "/_rt/usb-port.js",
+    "/_rt/usb-ui.js",
     "/_rt/usbsession.js",
     "/_rt/validate.js",
     "/_rt/version.js",

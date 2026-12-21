@@ -9,7 +9,8 @@ import { T } from "/_rt/i18n.js";
 import { Segmented, Island } from "/_rt/ui.js";
 import { gate } from "/_rt/gate.js";
 import { LORA_PRESETS } from "/_rt/lora.js";
-import { usbSupported, USB_FILTERS } from "/_rt/hackrf.js";
+import { USB_FILTERS } from "/_rt/hackrf.js";
+import { receiverPort, useReceiver } from "/_rt/usb-ui.js";
 import { createUsbSession } from "/_rt/usbsession.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""}></iconify-icon>`;
@@ -29,11 +30,11 @@ const preset = () => LORA_PRESETS.find((p) => p.key === $preset.get()) || LORA_P
 
 let wfCanvas = null;
 
+const transport = receiverPort(USB_FILTERS);
 const rf = createUsbSession({
   atom,
   spawn: () => new Worker(new URL("./dsp.worker.js", import.meta.url), { type: "module" }),
-  supported: usbSupported,
-  filters: USB_FILTERS,
+  transport,
   start: () => { const p = preset(); return { type: "start", freq: p.freq, sf: p.sf, bw: p.bw }; },
   reset: () => { $detect.set(null); $active.set(false); },
   onMessage: (m) => {
@@ -43,7 +44,7 @@ const rf = createUsbSession({
     else if (m.type === "level") $active.set(!!m.active);
   },
 });
-const $connected = rf.$connected, $usbOk = rf.$usbOk;
+const $connected = rf.$connected;
 
 const connect = () => { buzz(12); return rf.connect(); };
 const disconnect = () => { buzz(); rf.disconnect(); };
@@ -81,7 +82,8 @@ function seedWaterfall(cv) {
 
 export function lorawatchView({ S, screen, openScreen, closeScreen }) {
   const t = useStore(S.t);
-  const connected = useStore($connected), usbOk = useStore($usbOk), pk = useStore($preset);
+  const usb = useReceiver(transport, rf, t);
+  const connected = useStore($connected), pk = useStore($preset);
   const detect = useStore($detect), active = useStore($active), packets = useStore($packets);
   const demo = gate;
 
@@ -115,10 +117,10 @@ export function lorawatchView({ S, screen, openScreen, closeScreen }) {
   }, [connected]);
 
   if (!connected) {
-    const supported = usbSupported() && usbOk;
+    const supported = usb.available;
     return html`<div class="flex flex-col gap-4 w-full max-w-sm mx-auto" data-lora-state="disconnected">
       ${""}
-      <${DeviceIntro} kind="orbit" icon="lucide:radio" title=${T(t, "title")} status=${T(t, "connectTitle")}>
+      <${DeviceIntro} kind="orbit" icon="lucide:radio" title=${T(t, "title")} status=${supported ? usb.status : T(t, "connectTitle")}>
         <details class="text-base-content/80">
           <summary class="cursor-pointer py-3 font-medium text-base-content">${T(t, "deviceHelp")}</summary>
           <p class="text-sm leading-relaxed">${T(t, "connectBody")}</p>
@@ -126,8 +128,8 @@ export function lorawatchView({ S, screen, openScreen, closeScreen }) {
       <//>
       ${""}
       ${supported
-        ? html`<button id="connect" data-connect class="btn btn-primary btn-lg gap-2 mt-1" onClick=${connect}>${Icon("lucide:usb")}${T(t, "connectBtn")}</button>`
-        : html`<div class="flex items-center justify-center gap-2 sf-inset rounded-[var(--ms-r)] px-4 py-3 text-sm text-base-content">${Icon("lucide:triangle-alert", "shrink-0 text-[var(--app-accent)]")}${T(t, "noUsb")}</div>`}
+        ? html`<button id="connect" data-connect data-usb=${usb.state} class="btn btn-primary btn-lg gap-2 mt-1" disabled=${usb.busy} onClick=${usb.action(connect)}>${Icon("lucide:usb")}${usb.button}</button>`
+        : html`<div class="flex items-center justify-center gap-2 sf-inset rounded-[var(--ms-r)] px-4 py-3 text-sm text-base-content">${Icon("lucide:triangle-alert", "shrink-0 text-[var(--app-accent)]")}${usb.status}</div>`}
     </div>`;
   }
 

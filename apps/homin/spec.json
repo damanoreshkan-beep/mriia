@@ -176,6 +176,7 @@
     "icon": "lucide:radar",
     "theme": true,
     "lang": true,
+    "permissions": ["usb"],
     "install": true
   }
 }

@@ -11,6 +11,7 @@
     "icon": "lucide:radio",
     "theme": true,
     "lang": true,
+    "permissions": ["usb"],
     "install": true
   }
 }

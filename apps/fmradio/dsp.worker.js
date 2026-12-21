@@ -1,3 +1,4 @@
+import { workerDevice } from "/_rt/usb-port.js";
 import { FmReceiver, pilotRatioDb, rssiFromBytes, IN_RATE, IF_RATE, OFFSET_HZ } from "/_rt/fmradio.js";
 import { Rds } from "/_rt/rds.js";
 import { HackRF } from "/_rt/hackrf.js";
@@ -5,6 +6,7 @@ import { HackRF } from "/_rt/hackrf.js";
 const IN_FLIGHT = 8;
 const BAND_LO = 87_500_000, BAND_HI = 108_000_000, STEP = 100_000;
 const PILOT_ON = 4, PILOT_VALID = 6, RSSI_DELTA = 10, MIN_SPACING = 200_000;
+let device = null;
 const post = (m, transfer) => self.postMessage(m, transfer || []);
 
 let rx = null, recv = null, rds = null, cfg = null;
@@ -15,7 +17,7 @@ const tune = (hz) => rx.setFreq(hz - OFFSET_HZ);
 
 async function run(c) {
   cfg = c;
-  rx = await HackRF.fromGranted();
+  rx = device ? new HackRF(device) : await HackRF.fromGranted();
   if (!rx) { post({ type: "error", message: "device-gone" }); return; }
   try {
     await rx.open();
@@ -27,7 +29,7 @@ async function run(c) {
   } catch (e) { post({ type: "error", message: String(e && e.message || e) }); return; }
   recv = new FmReceiver({ tcUs: cfg.tcUs }); rds = new Rds(IF_RATE);
   mode = "stream"; post({ type: "started" });
-  controller();
+  controller().catch(() => post({ type: "error" }));
 }
 
 async function controller() {
@@ -42,10 +44,10 @@ async function controller() {
 
 async function streamOnce() {
   const queue = [];
-  for (let k = 0; k < IN_FLIGHT; k++) queue.push(rx.read());
+  for (let k = 0; k < (device ? 2 : IN_FLIGHT); k++) queue.push(rx.read());
   let block = 0;
   while (mode === "stream") {
-    let bytes; try { bytes = await queue.shift(); } catch { break; }
+    let bytes; try { bytes = await queue.shift(); } catch { if (mode === "stream") { mode = "idle"; post({ type: "error" }); } break; }
     if (mode !== "stream") break;
     queue.push(rx.read());
     if (!bytes.length) continue;
@@ -106,8 +108,9 @@ async function runSeek(dir) {
 }
 
 self.onmessage = async (e) => {
+  if (e.data?.type === "usb-port") { device = workerDevice(e.data.port); return; }
   const m = e.data;
-  if (m.type === "start") { run(m); }
+  if (m.type === "start") { run(m).catch(() => post({ type: "error" })); }
   else if (m.type === "tune") { curFreq = m.freq; if (rx) try { await tune(m.freq); } catch { } rds = new Rds(IF_RATE); post({ type: "rds", pi: 0, pty: 0, ptyName: "", ps: "", rt: "", tp: 0, ms: 0 }); }
   else if (m.type === "gain") { if (rx) try { await rx.setAmp(m.amp); await rx.setLnaGain(m.lna); await rx.setVgaGain(m.vga); } catch { } }
   else if (m.type === "deemph") { if (recv) recv.setDeemphasis(m.tcUs); }

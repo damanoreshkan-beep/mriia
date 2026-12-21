@@ -77,6 +77,8 @@
   "radarStart": "Сканувати",
   "radarStop": "Спинити",
   "radarSeen": "Поруч",
+  "radarRecords": "Записів",
+  "radarServing": "Поточна",
   "radarUnnamed": "Без назви",
   "radarDenied": "Для сканування потрібен дозвіл на локацію",
   "radarOff": "Bluetooth вимкнено",

@@ -5,7 +5,7 @@
   "minimumDependencyAge": 0,
   "//core": "One exact JSR release supplies the tools, runtime and assets in vendor/. Only bump-core changes this version.",
   "imports": {
-    "@microspec/core": "jsr:@microspec/core@1.2.237",
+    "@microspec/core": "jsr:@microspec/core@1.2.238",
     "@std/assert": "jsr:@std/assert@1.0.19",
     "tailwindcss": "npm:tailwindcss@4.3.3",
     "@gltf-transform/core": "npm:@gltf-transform/core@4.1.1",

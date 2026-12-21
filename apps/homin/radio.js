@@ -1,6 +1,8 @@
 import { atom } from "nanostores";
 import { gate } from "/_rt/gate.js";
-import { USB_FILTERS, usbSupported } from "/_rt/rtlsdr.js";
+import { USB_FILTERS } from "/_rt/rtlsdr.js";
+import { createUsbSession } from "/_rt/usbsession.js";
+import { receiverPort } from "/_rt/usb-ui.js";
 import { channelCentre, LPD433 } from "/_rt/chan433.js";
 
 const SEED = [
@@ -13,12 +15,9 @@ const SEED = [
 ];
 const NO_WORKER_ENV = typeof Worker === "undefined";
 export const $events = atom(gate || NO_WORKER_ENV ? SEED.map((e) => ({ ...e, lastSeen: Date.now() })) : []);
-export const $connected = atom(false);
 export const $freshAt = atom(0);
 export const $listening = atom(null);
 
-const NO_WORKER = typeof Worker === "undefined";
-let worker = null;
 
 let ctx = null, gainNode = null, nextAt = 0;
 function audio() {
@@ -45,12 +44,14 @@ function pushAudio(pcm, rate) {
   nextAt += buf.duration;
 }
 
-export function ensureWorker() {
-  if (worker || NO_WORKER) return worker;
-  try { worker = new Worker(new URL("./radio.worker.js", import.meta.url), { type: "module" }); }
-  catch { return null; }
-  worker.onmessage = (e) => {
-    const d = e.data || {};
+export const transport = receiverPort(USB_FILTERS);
+export const rf = createUsbSession({
+  atom,
+  spawn: () => new Worker(new URL("./radio.worker.js", import.meta.url), { type: "module" }),
+  ...(gate ? { supported: () => true, requestDevice: async () => true } : { transport }),
+  start: () => ({ type: "start", gate }),
+  reset: () => $listening.set(null),
+  onMessage: (d) => {
     if (d.type === "events" && d.events?.length) {
       const by = new Map($events.get().filter((x) => x.src === "radio").map((x) => [x.id, x]));
       for (const ev of d.events) {
@@ -58,31 +59,21 @@ export function ensureWorker() {
         by.set(ev.id, { ...ev, src: "radio" });
       }
       $events.set([...by.values()]);
-    } else if (d.type === "state") {
-      $connected.set(!!d.connected);
-      if (!d.connected) $listening.set(null);
     } else if (d.type === "audio") {
       pushAudio(new Float32Array(d.buf), d.rate);
     }
-  };
-  worker.postMessage({ type: "start", gate });
-  if (gate) $connected.set(true);
-  return worker;
+  },
+});
+export const $connected = rf.$connected;
+
+if (!transport.native && !gate && typeof navigator !== "undefined") {
+  navigator.usb?.addEventListener("disconnect", ({ device }) => {
+    if (rf.running() && USB_FILTERS.some((f) => device.vendorId === f.vendorId && device.productId === f.productId)) rf.disconnect();
+  });
 }
 
-export function stopWorker() {
-  try { worker?.postMessage({ type: "stop" }); worker?.terminate(); } catch { }
-  worker = null;
-}
-
-export async function requestReceiver() {
-  if (!usbSupported()) return "unsupported";
-  try {
-    const dev = await navigator.usb.requestDevice({ filters: USB_FILTERS });
-    if (!dev) return "none";
-  } catch { return "none"; }
-  ensureWorker()?.postMessage({ type: "start", gate });
-  return "ok";
+export function ensureWorker() {
+  if (gate && !NO_WORKER_ENV && !rf.running()) rf.connect();
 }
 
 export async function listen(channel) {
@@ -94,13 +85,13 @@ export async function listen(channel) {
   } catch { }
   nextAt = 0;
   $listening.set(channel);
-  ensureWorker()?.postMessage({ type: "listen", channel });
+  rf.post({ type: "listen", channel });
 }
 
 export function stopListening() {
   $listening.set(null);
   nextAt = 0;
-  worker?.postMessage({ type: "listen", channel: null });
+  rf.post({ type: "listen", channel: null });
 }
 
 export function describe(ev, t) {

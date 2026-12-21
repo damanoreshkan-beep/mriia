@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { useReceiver } from "/_rt/usb-ui.js";
 import { DeviceIntro } from "/_rt/device-art.js";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
@@ -10,7 +11,7 @@ import { LPD433 } from "/_rt/chan433.js";
 import { gate } from "/_rt/gate.js";
 import {
   $events, $connected, $freshAt, $listening,
-  ensureWorker, requestReceiver, listen, stopListening, describe,
+  ensureWorker, transport, rf, listen, stopListening, describe,
 } from "./radio.js";
 import { useDial } from "./viz.js";
 
@@ -102,7 +103,8 @@ function Hunt({ t, target, onClose, open }) {
     <//>`;
 }
 
-export function band({ t, S, toast }) {
+export function band({ t, S }) {
+  const usb = useReceiver(transport, rf, t);
   const scr = useStore(S.screen);
   useEffect(() => { ensureWorker(); }, []);
   const events = useStore($events);
@@ -132,20 +134,21 @@ export function band({ t, S, toast }) {
       <div class="flex-1 min-h-0 relative" data-band-idle=${!connected && !sorted.length ? "1" : "0"}>
         <canvas ref=${canvasRef} aria-hidden="true"
                 class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-        ${!connected && !sorted.length ? html`<${DeviceIntro} kind="orbit" icon="lucide:radio" title=${T(t, "tabBand")} status=${T(t, "disconnected")}>
+        ${!connected && !sorted.length ? html`<${DeviceIntro} kind="orbit" icon="lucide:radio" title=${T(t, "tabBand")} status=${usb.status}>
           <p>${T(t, "deviceNote")}</p>
         <//>` : html`<${Dial} events=${sorted} t=${t} now=${now} onPick=${pick} webgl=${webgl} />`}
       </div>
       <${Island}>
         <div class="flex flex-col gap-[var(--ms-gap)]">
-          ${connected ? null : html`
-            <button class="btn btn-sm btn-primary gap-1.5 self-center" data-connect
-                    onClick=${async () => {
-                      const r = await requestReceiver();
-                      if (r !== "ok") toast(T(t, r === "unsupported" ? "noWebusb" : "noDevice"));
-                    }}>
-              ${Icon("lucide:usb")}${T(t, "connect")}
-            </button>`}
+          ${connected ? gate ? null : html`
+            <button class="btn btn-sm btn-ghost gap-1.5 self-center" data-disconnect onClick=${rf.disconnect}>
+              ${Icon("lucide:unplug")}${T(t, "disconnect")}
+            </button>` : html`
+            ${sorted.length ? html`<span role="status" class="text-sm text-center">${usb.status}</span>` : null}
+            ${usb.available ? html`<button class="btn btn-sm btn-primary gap-1.5 self-center" data-connect
+                    data-usb=${usb.state} disabled=${usb.busy} onClick=${usb.action(rf.connect)}>
+              ${Icon("lucide:usb")}${usb.button}
+            </button>` : null}`}
           ${row ? html`
             <${Transport}
               playing=${listening != null}

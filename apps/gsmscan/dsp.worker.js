@@ -1,9 +1,11 @@
+import { workerDevice } from "/_rt/usb-port.js";
 import { iqFromBytes, powerSpectrum } from "/_rt/fmradio.js";
 import { HackRF } from "/_rt/hackrf.js";
 import { BANDS, arfcnPowers, activeArfcns, steadyScore } from "/_rt/gsmband.js";
 
 const SR = 8_000_000, FFT = 8192, USABLE = SR * 0.75, STEP = 6_000_000, GRID = 50_000;
 const DISP_BINS = 360, ACTIVE_DELTA = 9;
+let device = null;
 const post = (m, transfer) => self.postMessage(m, transfer || []);
 
 let rx = null, running = false, band = "gsm900", cfg = null;
@@ -11,7 +13,7 @@ const hist = {};
 
 async function run(c) {
   cfg = c; band = c.band || "gsm900";
-  rx = await HackRF.fromGranted();
+  rx = device ? new HackRF(device) : await HackRF.fromGranted();
   if (!rx) { post({ type: "error", message: "device-gone" }); return; }
   try {
     await rx.open();
@@ -31,7 +33,7 @@ async function sweep() {
     const binHz = SR / FFT;
     for (let fc = b.dlLo; fc <= b.dlHi + STEP && running; fc += STEP) {
       let bytes;
-      try { await rx.setFreq(fc); await rx.read(); bytes = await rx.read(); } catch { break; }
+      try { await rx.setFreq(fc); await rx.read(); bytes = await rx.read(); } catch { running = false; break; }
       if (!bytes || !bytes.length) continue;
       const { i, q } = iqFromBytes(bytes);
       const spec = powerSpectrum(i, q, FFT, 0);
@@ -61,6 +63,7 @@ async function sweep() {
 }
 
 self.onmessage = async (e) => {
+  if (e.data?.type === "usb-port") { device = workerDevice(e.data.port); return; }
   const m = e.data;
   if (m.type === "start") run(m);
   else if (m.type === "band") { band = m.band; for (const k of Object.keys(hist)) delete hist[k]; }

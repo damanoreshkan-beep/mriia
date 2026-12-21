@@ -1,13 +1,15 @@
+import { workerDevice } from "/_rt/usb-port.js";
 import { HackRF } from "/_rt/hackrf.js";
 import { iqFromBytes, powerSpectrum, firLowpass } from "/_rt/fmradio.js";
 import { decodeLoraSignal } from "/_rt/lora.js";
 
 const SR = 2_000_000, WF_FFT = 256, WF_KEEP = 20, DECODE_EVERY = 4;
+let device = null;
 const post = (m, transfer) => self.postMessage(m, transfer || []);
 let rx = null, running = false;
 
 async function run(cfg) {
-  rx = await HackRF.fromGranted();
+  rx = device ? new HackRF(device) : await HackRF.fromGranted();
   if (!rx) { post({ type: "error", message: "device-gone" }); return; }
   const decim = Math.max(1, Math.round(SR / cfg.bw)), bwRate = SR / decim;
   const taps = firLowpass(33, cfg.bw * 0.5, SR);
@@ -66,4 +68,6 @@ async function run(cfg) {
   post({ type: "stopped" });
 }
 
-self.onmessage = async (e) => { const m = e.data; if (m.type === "start") run(m); else if (m.type === "stop") running = false; };
+self.onmessage = async (e) => {
+  if (e.data?.type === "usb-port") { device = workerDevice(e.data.port); return; }
+  const m = e.data; if (m.type === "start") run(m); else if (m.type === "stop") running = false; };

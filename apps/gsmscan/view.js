@@ -9,7 +9,8 @@ import { T } from "/_rt/i18n.js";
 import { Sheet, Segmented, Island, Slider, Panel } from "/_rt/ui.js";
 import { gate } from "/_rt/gate.js";
 import { BANDS, arfcnToFreq } from "/_rt/gsmband.js";
-import { usbSupported, USB_FILTERS } from "/_rt/hackrf.js";
+import { USB_FILTERS } from "/_rt/hackrf.js";
+import { receiverPort, useReceiver } from "/_rt/usb-ui.js";
 import { createUsbSession } from "/_rt/usbsession.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""}></iconify-icon>`;
@@ -25,11 +26,11 @@ const $band = persistentAtom("gsmscan:band", "gsm900", { encode: String, decode:
 const $lna = persistentAtom("gsmscan:lna", 24, { encode: String, decode: Number });
 const $vga = persistentAtom("gsmscan:vga", 32, { encode: String, decode: Number });
 
+const transport = receiverPort(USB_FILTERS);
 const rf = createUsbSession({
   atom,
   spawn: () => new Worker(new URL("./dsp.worker.js", import.meta.url), { type: "module" }),
-  supported: usbSupported,
-  filters: USB_FILTERS,
+  transport,
   start: () => ({ type: "start", band: $band.get(), lna: $lna.get(), vga: $vga.get() }),
   reset: () => { $spectrum.set(null); $arfcns.set([]); $sweep.set({ active: false, frac: 0 }); },
   onMessage: (m) => {
@@ -37,7 +38,7 @@ const rf = createUsbSession({
     else if (m.type === "sweepProgress") $sweep.set({ active: true, frac: m.frac ?? $sweep.get().frac });
   },
 });
-const $connected = rf.$connected, $usbOk = rf.$usbOk;
+const $connected = rf.$connected;
 
 const connect = () => { buzz(12); return rf.connect(); };
 const disconnect = () => { buzz(); rf.disconnect(); };
@@ -106,7 +107,8 @@ function seedBand(n, phase = 0) {
 
 export function gsmscanView({ S, screen, openScreen, closeScreen }) {
   const t = useStore(S.t), theme = useStore(S.theme);
-  const connected = useStore($connected), usbOk = useStore($usbOk), band = useStore($band);
+  const usb = useReceiver(transport, rf, t);
+  const connected = useStore($connected), band = useStore($band);
   const spectrum = useStore($spectrum), arfcns = useStore($arfcns), sweep = useStore($sweep);
   const demo = gate;
 
@@ -122,18 +124,18 @@ export function gsmscanView({ S, screen, openScreen, closeScreen }) {
   }, []);
 
   if (!connected) {
-    const supported = usbSupported() && usbOk;
+    const supported = usb.available;
     return html`<div class="flex flex-col gap-4 w-full max-w-sm mx-auto" data-connect-state=${supported ? "ready" : "unsupported"}>
       ${""}
-      <${DeviceIntro} kind="grid" icon="lucide:antenna" title=${T(t, "deviceHeading")} status=${T(t, "connectTitle")}>
+      <${DeviceIntro} kind="grid" icon="lucide:antenna" title=${T(t, "deviceHeading")} status=${supported ? usb.status : T(t, "connectTitle")}>
         <details class="text-base-content/80">
           <summary class="cursor-pointer py-3 font-medium text-base-content">${T(t, "deviceHelp")}</summary>
           <p class="text-sm leading-relaxed">${T(t, "connectBody")}</p>
         </details>
       <//>
       ${supported
-        ? html`<button id="connect" data-connect class="btn btn-primary btn-lg rounded-full gap-2 mt-1" onClick=${connect}>${Icon("lucide:usb")}${T(t, "connectBtn")}</button>`
-        : html`<${Panel} className="w-full items-center text-warning text-sm"><div class="flex items-center gap-2">${Icon("lucide:triangle-alert", "shrink-0")}<span>${T(t, "noUsb")}</span></div><//>`}
+        ? html`<button id="connect" data-connect data-usb=${usb.state} class="btn btn-primary btn-lg rounded-full gap-2 mt-1" disabled=${usb.busy} onClick=${usb.action(connect)}>${Icon("lucide:usb")}${usb.button}</button>`
+        : html`<${Panel} className="w-full items-center text-warning text-sm"><div class="flex items-center gap-2">${Icon("lucide:triangle-alert", "shrink-0")}<span>${usb.status}</span></div><//>`}
     </div>`;
   }
 

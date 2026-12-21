@@ -1,4 +1,5 @@
-import { RtlSdr, usbSupported } from "/_rt/rtlsdr.js";
+import { RtlSdr } from "/_rt/rtlsdr.js";
+import { workerDevice } from "/_rt/usb-port.js";
 import { channelPowers, findRuns, channelFloor, classifyChannel, extractChannel, DEFAULT_GEOM, CROWDED_CHANNEL } from "/_rt/scan433.js";
 import { LPD433, TUNE_HZ, channelCentre } from "/_rt/chan433.js";
 import { detectCtcss } from "/_rt/ctcss.js";
@@ -13,6 +14,7 @@ const SAMPLE_RATE = 2_400_000;
 const CHUNK_MS = CONFIG.synthChunkMs;
 const tried = (fx) => Effect.tryPromise({ try: async () => fx(), catch: (e) => e });
 
+let device = null;
 let mode = "idle", rx = null, gate = false, listenCh = null;
 const seen = new Map();
 
@@ -123,8 +125,7 @@ function demod(bytes) {
 }
 
 async function openRadio() {
-  if (!usbSupported()) return null;
-  const dev = await RtlSdr.fromGranted();
+  const dev = device ? new RtlSdr(device) : await RtlSdr.fromGranted();
   if (!dev) return null;
   await dev.open();
   await dev.setSampleRate(SAMPLE_RATE);
@@ -141,8 +142,8 @@ const synthScan = (bytes) => Effect.sync(() => heard(bytes)).pipe(
   Effect.asVoid,
 );
 const opened = tried(openRadio).pipe(Effect.catch(() => Effect.succeed(null)));
-const absent = Effect.sync(() => { post({ type: "state", connected: false }); mode = "idle"; });
-const connected = Effect.sync(() => post({ type: "state", connected: true }));
+const absent = Effect.sync(() => { post({ type: "error" }); mode = "idle"; });
+const connected = Effect.sync(() => post({ type: "started" }));
 const streamed = (dev) => tried(async () => {
   while (mode === "scan") {
     let bytes;
@@ -153,7 +154,7 @@ const streamed = (dev) => tried(async () => {
 });
 const released = (dev) => tried(() => dev.stop()).pipe(
   Effect.ignore,
-  Effect.andThen(Effect.sync(() => { rx = null; post({ type: "state", connected: false }); })),
+  Effect.andThen(Effect.sync(() => { rx = null; post({ type: "stopped" }); })),
 );
 const scan = opened.pipe(
   Effect.tap((dev) => Effect.sync(() => { rx = dev; })),
@@ -168,6 +169,7 @@ async function run() {
 
 self.onmessage = async (e) => {
   const m = e.data || {};
+  if (m.type === "usb-port") { device = workerDevice(m.port); return; }
   if (m.type === "start") { gate = !!m.gate; if (mode !== "scan") await run(); }
   else if (m.type === "stop") { mode = "idle"; }
   else if (m.type === "listen") { listenCh = m.channel ?? null; }

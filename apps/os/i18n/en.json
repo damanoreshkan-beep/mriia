@@ -77,6 +77,8 @@
   "radarStart": "Scan",
   "radarStop": "Stop",
   "radarSeen": "In range",
+  "radarRecords": "Records",
+  "radarServing": "Serving",
   "radarUnnamed": "Unnamed device",
   "radarDenied": "Location permission is required to scan",
   "radarOff": "Bluetooth is off",

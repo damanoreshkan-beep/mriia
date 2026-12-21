@@ -11,6 +11,43 @@ import { Icon, LABEL } from "./ui.js";
 import { Effect } from "/_rt/fx.js";
 import { probe, offered } from "./probe.js";
 import { identify } from "./devices.js";
+import { cellGroups } from "./cell-groups.js";
+
+function CellGroup({ group, t, expanded, toggle }) {
+  const { type, rows, serving } = group;
+  const id = `os-cells-${encodeURIComponent(type)}`;
+  const name = type || T(t, "cap_cell");
+  const marker = () => html`<span class="os-cell-serving">${T(t, "radarServing")}</span>`;
+  return html`<div data-cell-group=${type} class="min-w-0 border-b border-base-content/10 last:border-0">
+    <button type="button" class="os-cell-heading" aria-expanded=${expanded} aria-controls=${id} onClick=${() => toggle(type)}>
+      ${Icon("lucide:radio-tower", serving ? "text-primary" : "text-muted")}
+      <span class="flex items-center flex-wrap min-w-0 gap-2 flex-1">
+        <span class="font-semibold">${name}</span>
+        <span class="os-cell-count"><span class="sr-only">${T(t, "radarRecords")} </span>${rows.length}</span>
+        ${serving ? marker() : null}
+      </span>
+      ${Icon("lucide:chevron-down", "os-cell-arrow text-muted")}
+    </button>
+    <div id=${id} hidden=${!expanded}>
+      ${rows.map((c, i) => {
+        const key = `${c.type}-${c.pci ?? ""}-${c.cid ?? ""}-${c.arfcn ?? ""}`;
+        const sub = [c.pci != null ? `PCI ${c.pci}` : "", c.cid != null ? `CID ${c.cid}` : "", c.arfcn != null ? `ARFCN ${c.arfcn}` : ""].filter(Boolean).join(" · ");
+        return html`<div key=${`${key}:${i}`} data-dev=${key} data-kind="cell" data-serving=${c.serving ? "" : null}
+            class="flex items-center gap-2 py-2 border-t border-base-content/10">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center flex-wrap gap-2 text-sm">
+              <span>${c.mcc ? `${c.mcc}-${c.mnc ?? ""}` : name}</span>
+              ${c.serving ? marker() : null}
+            </div>
+            ${sub ? html`<div class=${`${LABEL} text-muted`}>${sub}</div>` : null}
+          </div>
+          <div class="font-mono text-sm tabular-nums shrink-0">${c.rssi != null && c.rssi > -999
+            ? html`${c.rssi}<span class=${`${LABEL} text-muted`}>dBm</span>` : "—"}</div>
+        </div>`;
+      })}
+    </div>
+  </div>`;
+}
 
 const HOP = [1, 6, 11, 36, 40, 44, 48, 149, 153, 157, 161];
 
@@ -73,6 +110,13 @@ export function radar({ S, t, toast }) {
 
   const [show, setShow] = useState({ ble: true, wifi: true, cell: true, lan: true });
   const toggle = (k) => setShow((s) => ({ ...s, [k]: !s[k] }));
+  const [expandedCells, setExpandedCells] = useState(() => new Set());
+  const toggleCells = (type) => setExpandedCells((current) => {
+    const next = new Set(current);
+    if (next.has(type)) next.delete(type);
+    else next.add(type);
+    return next;
+  });
 
   const ipSort = (a, b) => {
     const n = (s) => s.split(".").reduce((v, o) => v * 256 + (parseInt(o, 10) || 0), 0);
@@ -418,24 +462,19 @@ export function radar({ S, t, toast }) {
       })}
     <//>` : null}
 
-    <!-- ONE list for one radar. Sorted by signal across both radios, because "what is closest" is the
-         question the screen answers and splitting it in two would make that unanswerable at a glance. -->
     ${(show.ble ? devices.length : 0) + (show.wifi ? nets.length : 0) + (show.cell ? cells.length : 0)
       ? html`<${Panel} title=${T(t, "radarSeen")}>
       ${[
         ...(show.ble ? devices : []).map((d) => ({ key: d.addr, kind: "ble", name: d.name || T(t, "radarUnnamed"), sub: d.addr, rssi: d.rssi })),
         ...(show.wifi ? nets : []).map((n) => ({ key: n.bssid || n.ssid, kind: "wifi", name: n.ssid || T(t, "radarHidden"), rssi: n.rssi,
           sub: [band(n.freq), n.bssid].filter(Boolean).join(" · ") })),
-        ...(show.cell ? cells : []).map((c) => ({
-          key: `${c.type}-${c.pci ?? ""}-${c.cid ?? ""}-${c.arfcn ?? ""}`, kind: "cell", strong: !!c.serving,
-          name: [c.type ? c.type.toUpperCase() : "", c.mcc ? `${c.mcc}-${c.mnc ?? ""}` : ""].filter(Boolean).join(" · "),
-          sub: [c.pci != null ? `PCI ${c.pci}` : "", c.cid != null ? `CID ${c.cid}` : "", c.arfcn != null ? `ARFCN ${c.arfcn}` : ""].filter(Boolean).join(" · "),
-          rssi: c.rssi ?? -999,
-        })),
-      ].sort((a, b) => b.rssi - a.rssi).map((e) => html`<div key=${e.key} data-dev=${e.key} data-kind=${e.kind}
+        ...(show.cell ? cellGroups(cells) : []),
+      ].sort((a, b) => b.rssi - a.rssi).map((e) => e.kind === "cell"
+        ? html`<${CellGroup} key=${e.key} group=${e} t=${t} expanded=${expandedCells.has(e.type)} toggle=${toggleCells} />`
+        : html`<div key=${e.key} data-dev=${e.key} data-kind=${e.kind}
           class="flex items-center gap-3 py-2 border-b border-base-content/10 last:border-0">
-        ${Icon(e.kind === "wifi" ? "lucide:wifi" : e.kind === "cell" ? "lucide:radio-tower" : "lucide:bluetooth",
-          `text-base shrink-0 ${e.kind === "ble" ? "text-primary" : e.strong ? "text-base-content" : "text-muted"}`)}
+        ${Icon(e.kind === "wifi" ? "lucide:wifi" : "lucide:bluetooth",
+          `text-base shrink-0 ${e.kind === "ble" ? "text-primary" : "text-muted"}`)}
         <div class="min-w-0 flex-1">
           <div class="text-sm truncate">${e.name}</div>
           <div class=${`${LABEL} text-muted truncate`}>${e.sub}</div>

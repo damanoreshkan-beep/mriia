@@ -4,7 +4,7 @@
 
 # Homin
 
-**Hear the remotes, sensors and weather stations around you. Everything quietly talking over the radio nearby. Needs a HackRF receiver.**
+**Hear the remotes, sensors and weather stations around you. Everything quietly talking over the radio nearby. Requires an RTL-SDR with an R820T2 tuner.**
 
 ![](https://img.shields.io/badge/-hackrf-C13BFF?style=flat-square) ![](https://img.shields.io/badge/-offline-1F6B42?style=flat-square) ![](https://img.shields.io/badge/-installable-000000?style=flat-square)
 

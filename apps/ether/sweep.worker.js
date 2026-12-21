@@ -1,9 +1,11 @@
+import { workerDevice } from "/_rt/usb-port.js";
 import { HackRF, MODE } from "/_rt/hackrf.js";
 import { initSweepTransfer, sweepBlocks, blockSpectrum, planRange, noiseFloor, peaks, DEFAULT_SAMPLE_RATE, DEFAULT_BB_FILTER } from "/_rt/sweep.js";
 import { Demodulator } from "/_rt/demod.js";
 import { bandAt, RADAR_SPAN } from "/_rt/bandplan.js";
 import { IN_RATE, OFFSET_HZ, rssiFromBytes } from "/_rt/fmradio.js";
 
+let device = null;
 const post = (m, transfer) => self.postMessage(m, transfer || []);
 const SWEEP_FFT = 64;
 const FIND_FFT = 256;
@@ -16,7 +18,7 @@ const wfBuf = [];
 
 async function ensureOpen() {
   if (rx) return true;
-  rx = await HackRF.fromGranted();
+  rx = device ? new HackRF(device) : await HackRF.fromGranted();
   if (!rx) { post({ type: "error" }); return false; }
   try { await rx.open(); return true; } catch { post({ type: "error" }); rx = null; return false; }
 }
@@ -34,7 +36,7 @@ async function sweepOnce(ranges, fftSize, maxTransfers) {
   const acc = new Map(), startHz = planned[0][0] * 1e6;
   let transfers = 0, sawStart = 0;
   while (mode !== "idle" && mode !== "stopReq" && transfers < maxTransfers) {
-    let bytes; try { bytes = await rx.read(); } catch { break; }
+    let bytes; try { bytes = await rx.read(); } catch { if (mode !== "stopReq") post({ type: "error" }); break; }
     transfers++;
     for (const { headerHz, iq } of sweepBlocks(bytes)) {
       if (iq.length < 2 * fftSize) continue;
@@ -113,10 +115,10 @@ async function tuneListen(hz) {
   streamListen();
 }
 async function streamListen() {
-  const queue = []; for (let k = 0; k < 8; k++) queue.push(rx.read());
+  const queue = []; for (let k = 0; k < (device ? 2 : 8); k++) queue.push(rx.read());
   let block = 0;
   while (mode === "listen") {
-    let bytes; try { bytes = await queue.shift(); } catch { break; }
+    let bytes; try { bytes = await queue.shift(); } catch { if (mode === "listen") post({ type: "error" }); break; }
     if (mode !== "listen") break;
     queue.push(rx.read());
     if (!bytes.length) continue;
@@ -137,12 +139,13 @@ async function nextChannel() {
 }
 
 self.onmessage = async (e) => {
+  if (e.data?.type === "usb-port") { device = workerDevice(e.data.port); return; }
   const m = e.data;
   try {
     if (m.type === "listen") { if (mode === "listen") mode = "find"; await startListen(m.preset); }
     else if (m.type === "next") { if (mode === "listen") { mode = "find"; await nextChannel(); } }
     else if (m.type === "scan") { if (mode === "listen") mode = "find"; await radar(); }
     else if (m.type === "squelch") { squelch = !!m.on; }
-    else if (m.type === "stop") { mode = "stopReq"; try { await rx?.stop(); } catch { } rx = null; mode = "idle"; }
+    else if (m.type === "stop") { mode = "stopReq"; try { await rx?.stop(); } catch { } rx = null; mode = "idle"; post({ type: "stopped" }); }
   } catch (err) { post({ type: "error", message: String(err && err.message || err) }); }
 };
