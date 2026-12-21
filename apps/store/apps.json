@@ -3048,7 +3048,7 @@
     "bg": "#0A0A0B",
     "fg": "#B7ADEB",
     "href": "./fmradio/",
-    "version": "1.37",
+    "version": "1.38",
     "category": "hackrf",
     "needs": [
       "usb",

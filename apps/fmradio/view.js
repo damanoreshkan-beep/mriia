@@ -1,7 +1,7 @@
 import { html } from "htm/preact";
 import { DeviceIntro } from "/_rt/device-art.js";
 import { Fragment } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
@@ -16,14 +16,13 @@ import { USB_FILTERS } from "/_rt/hackrf.js";
 import { receiverPort, useReceiver } from "/_rt/usb-ui.js";
 import { createUsbSession } from "/_rt/usbsession.js";
 import { audioStart } from "./playback.js";
+import { Dial } from "./dial.js";
+import { clampHz, fmMhz, STEP_HZ } from "./tuning.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""}></iconify-icon>`;
 const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { } };
 const LABEL = "font-mono text-[length:var(--ms-label)] uppercase tracking-wider text-base-content/70";
 
-const FM_LO = 87.5, FM_HI = 108.0, STEP_HZ = 100_000;
-const clampHz = (hz) => Math.max(FM_LO * 1e6, Math.min(FM_HI * 1e6, Math.round(hz / STEP_HZ) * STEP_HZ));
-const fmMhz = (hz) => (hz / 1e6).toFixed(1);
 const JC = (init) => ({ encode: JSON.stringify, decode: (s) => { try { return JSON.parse(s); } catch { return init; } } });
 const EMPTY_RDS = { pi: 0, pty: 0, ptyName: "", ps: "", rt: "", tp: 0, ms: 0 };
 
@@ -67,9 +66,11 @@ const rf = createUsbSession({
   start: () => ({ type: "start", freq: $freq.get(), lna: $lna.get(), vga: $vga.get(), amp: $amp.get(), tcUs: $tc.get() }),
   reset: () => { pause(); $rds.set({ ...EMPTY_RDS }); $signal.set(0); $stereo.set(false); $scan.set({ active: false, frac: 0 }); },
   onMessage: (m) => {
+    if ((m.type === "rds" || m.type === "signal") && m.freq != null && m.freq !== $freq.get()) return;
     if (m.type === "audio") pushAudio(new Float32Array(m.buf));
     else if (m.type === "signal") { $signal.set(rssiLevel(m.rssi)); $stereo.set(!!m.stereo); }
-    else if (m.type === "rds") { const { type, ...s } = m; $rds.set(s); if (s.ps && !s.dynamic) rememberStation($freq.get(), s); if (np) np.meta(npTitle()); }
+    else if (m.type === "rds") { $rds.set(m); if (m.ps && !m.dynamic) rememberStation($freq.get(), m); if (np) np.meta(npTitle()); }
+    else if (!$scan.get().active) return;
     else if (m.type === "scanStart") $scan.set({ active: true, frac: 0 });
     else if (m.type === "scanProgress") $scan.set({ active: true, frac: m.frac ?? $scan.get().frac });
     else if (m.type === "scanDone") { mergeStations(m.stations); $scan.set({ active: false, frac: 1 }); }
@@ -113,7 +114,15 @@ function pause() {
   if (wl) { wl.release(); wl = null; }
   if (np) { np.release(); np = null; }
 }
-function setFreq(hz) { const f = clampHz(hz); $freq.set(f); $rds.set({ ...EMPTY_RDS }); rf.post({ type: "tune", freq: f }); if (np) np.meta(npTitle()); }
+function setFreq(hz) {
+  const freq = clampHz(hz);
+  if ($freq.get() === freq && !$scan.get().active) return;
+  $scan.set({ active: false, frac: 0 });
+  $freq.set(freq);
+  $rds.set({ ...EMPTY_RDS });
+  rf.post({ type: "tune", freq });
+  if (np) np.meta(npTitle());
+}
 function seek(dir) { buzz(12); if (gate || !rf.running()) { setFreq($freq.get() + dir * STEP_HZ); return; } $scan.set({ active: true, frac: 0 }); rf.post({ type: "seek", dir }); }
 function scan() { buzz(12); if (gate || !rf.running()) return; $scan.set({ active: true, frac: 0 }); rf.post({ type: "scan" }); }
 function setVol(v) { $vol.set(v); if (gainNode && $playing.get()) gainNode.gain.value = v; }
@@ -167,16 +176,14 @@ export function fmradioView({ S, screen, openScreen, closeScreen, undo }) {
     { id: "disconnect", icon: "lucide:power", label: T(t, "disconnect"), onClick: () => { if (!demo) disconnect(); }, attr: { "data-disconnect": true } },
   ];
   return html`<${Fragment}>
-    <!-- body: a compact tuner header, then the station list — this is what scrolls -->
-    <div class="flex flex-col gap-1.5 max-w-[440px] mx-auto w-full pb-[9.5rem]" data-connected="true" data-freq=${fmMhz(freq)} data-scanning=${scanSt.active} data-tuned=${!!name}>
-      <div class="flex items-end gap-[var(--ms-gap)] pt-0.5 pb-1">
-        <div class="flex-1 min-w-0">
-          <${Slider} id="band" attr="data-band" label=${T(t, "band")} min=${FM_LO} max=${FM_HI} step=${0.1} value=${(freq / 1e6).toFixed(1)} onInput=${(v) => setFreq(v * 1e6)} />
-        </div>
-        ${""}
-        <button data-scan aria-label=${T(t, "scan")} aria-busy=${scanSt.active} disabled=${scanSt.active} onClick=${scan} class="btn btn-sm gap-1.5 shrink-0">${Icon("lucide:radar", "text-base")}${T(t, "scan")}</button>
+    <div class="fm-receiver flex flex-col gap-1.5 max-w-[440px] mx-auto w-full pb-[9.5rem]" data-connected="true" data-freq=${fmMhz(freq)} data-scanning=${scanSt.active} data-tuned=${!!name}>
+      <${Dial} freq=${freq} tune=${setFreq} stations=${stations} saved=${savedList} t=${t} />
+      <div class="fm-stations">
+        <h2>${T(t, "stations")}${stations.length ? html`<span>${stations.length}</span>` : null}</h2>
+        <button data-scan data-scan-empty=${stations.length ? null : ""} aria-busy=${scanSt.active} disabled=${scanSt.active} onClick=${scan} class="btn btn-sm gap-1.5 shrink-0">
+          ${Icon("lucide:radar", "text-base")}${T(t, stations.length ? "scan" : "scanHint")}
+        </button>
       </div>
-      ${""}
       ${scanSt.active ? html`<div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--sf-track-face)" data-scanbar><div class="h-full bg-primary transition-[width] duration-200" style=${`width:${Math.round((scanSt.frac || 0) * 100)}%`}></div></div>` : null}
       ${stations.length ? stations.slice().sort((a, b) => a.freq - b.freq).map((s) => {
     const on = Math.abs(s.freq - freq) < STEP_HZ / 2;
@@ -186,7 +193,7 @@ export function fmradioView({ S, screen, openScreen, closeScreen, undo }) {
         <span class="flex-1 min-w-0 truncate text-sm ${on && rds.ps ? "text-base-content" : "text-muted"}">${on && rds.ps ? rds.ps : s.ps || (s.stereo ? T(t, "stereo") : T(t, "mono"))}</span>
         ${s.stereo ? Icon("lucide:radio", "text-muted text-base shrink-0") : null}
       </button>`;
-  }) : html`<button data-scan-empty onClick=${scan} disabled=${scanSt.active} class="btn btn-ghost btn-sm justify-start gap-2 text-muted mt-1">${Icon("lucide:radar")}${T(t, "scanHint")}</button>`}
+  }) : null}
     </div>
 
     <!-- floating player island: now-playing + the kit's transport (seek · listen · seek + the app's actions) -->

@@ -5,3 +5,67 @@
 .fm-shelf h1 {margin-bottom:8dvh}
 .fm-shelf p {color:var(--color-base-muted);line-height:1.45}
 [data-saved-count] [data-del] {min-height:2.75rem;min-width:2.75rem}
+.fm-tuner {
+  position:sticky;
+  top:var(--hdr-h);
+  z-index:5;
+  background:var(--color-base-100);
+  padding-block:var(--ms-gap);
+  border-bottom:1px solid var(--sf-rim);
+}
+.fm-readout,.fm-stations,.fm-stations h2 {display:flex;align-items:center;justify-content:space-between;gap:var(--ms-gap)}
+.fm-readout button {width:2.75rem;height:2.75rem;border-radius:50%;box-shadow:var(--sf-lift2);font-size:1.28rem}
+.fm-digits {
+  display:flex;
+  align-items:baseline;
+  gap:.55rem;
+  font-variant-numeric:tabular-nums;
+  font-size:clamp(2rem,min(13vw,7.3dvh),3.7rem);
+  font-weight:530;
+  letter-spacing:-.055em;
+  line-height:1.08;
+}
+.fm-digits span,.fm-track {font-family:var(--font-mono,monospace);font-size:.8rem;font-weight:550;letter-spacing:.025em}
+.fm-digits span,.fm-stations h2 span {color:var(--color-base-muted)}
+.fm-tuner [data-band] {
+  position:relative;
+  height:76px;
+  margin-top:var(--ms-gap);
+  overflow:hidden;
+  touch-action:pan-y;
+  user-select:none;
+  -webkit-user-select:none;
+  cursor:grab;
+  outline-offset:3px;
+  mask-image:linear-gradient(to right,transparent,currentColor 9% 91%,transparent);
+}
+.fm-tuner [data-band]:focus-visible {outline:2px solid var(--app-accent);outline-offset:-2px}
+.fm-track {position:absolute;left:50%;top:0;width:max-content;transition:transform .19s var(--ease-out,ease-out);pointer-events:none}
+.fm-track svg {max-width:none;overflow:visible}
+[data-band][data-moving="true"] {cursor:grabbing}
+[data-band][data-moving="true"] .fm-track {transition:none}
+.fm-needle {
+  position:absolute;
+  top:0;
+  left:50%;
+  transform:translateX(-50%);
+  height:51px;
+  width:3px;
+  border-radius:2px;
+  background:var(--app-accent);
+  box-shadow:0 0 0 2px var(--color-base-100),0 0 12px var(--lm-bloom-hi);
+  pointer-events:none;
+}
+.fm-needle::before {content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);border-inline:6px solid transparent;border-top:8px solid var(--app-accent)}
+.fm-stations {padding-block:var(--ms-gap) .25rem}
+.fm-stations h2 {font-size:var(--ms-title);font-weight:600;letter-spacing:-.02em}
+.fm-stations h2 span {font-size:.84rem;font-variant-numeric:tabular-nums}
+.fm-stations button {border-radius:999px;min-height:2.75rem;padding-inline:var(--ms-pad)}
+.fm-receiver [data-station] {min-height:2.75rem;scroll-margin-block:13rem;transition:background-color .16s ease,box-shadow .16s ease}
+.fm-receiver [data-station][aria-current=true] {box-shadow:inset 3px 0 var(--app-accent),var(--sf-lift2)}
+@media (max-height:590px) {
+  .fm-tuner {position:relative;top:auto}
+}
+@media (prefers-reduced-motion:reduce) {
+  .fm-track,.fm-receiver [data-station] {transition:none}
+}

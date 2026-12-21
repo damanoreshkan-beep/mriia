@@ -3,9 +3,10 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "fmradio",
-  version: "dfb2f2757a",
+  version: "a0b6c450ab",
   precache: [
     "./",
+    "./dial.js",
     "./i18n/en.json",
     "./i18n/uk.json",
     "./icon.svg",
@@ -16,6 +17,7 @@ self.MS = {
     "./screen.css",
     "./screens.json",
     "./spec.json",
+    "./tuning.js",
     "./view.js",
     "/_rt/account.js",
     "/_rt/ai-core.config.js",
