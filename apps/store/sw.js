@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "store",
-  version: "0ff5d81d77",
+  version: "8db85fe0e2",
   precache: [
     "./",
     "./apps.json",
@@ -13,6 +13,7 @@ self.MS = {
     "./icons/apple-touch-icon.png",
     "./index.html",
     "./manifest.json",
+    "./pan.js",
     "./screen.css",
     "./screens.json",
     "./shelf.js",
@@ -93,6 +94,8 @@ self.MS = {
     "/_rt/themes.json",
     "/_rt/tma.config.js",
     "/_rt/tma.js",
+    "/_rt/transition-plan.js",
+    "/_rt/transitions.js",
     "/_rt/translate.config.js",
     "/_rt/translate.js",
     "/_rt/ui.js",

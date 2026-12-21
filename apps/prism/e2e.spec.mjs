@@ -51,6 +51,17 @@ export default [
     },
   },
   {
+    name: "Back повертає з камери до вибору нового фото", run: async (h) => {
+      await ready(h);
+      await h.click("[data-new]");
+      h.expect(await h.until('document.querySelector("[data-src-camera]")', 3000), "вибір фото не з'явився");
+      await h.click("[data-src-camera]");
+      h.expect(await h.until('document.querySelector("[data-prime]")', 3000), "камера не відкрилася");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("[data-prime]") && document.querySelector("[data-src-camera]")', 3000), "Back не повернув вибір фото");
+    },
+  },
+  {
     name: "i18n EN/UA", run: async (h) => {
       await h.click('[data-tab="me"]'); await h.wait(150);
       await h.click('[data-loc="en"]'); await h.wait(250);

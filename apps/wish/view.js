@@ -21,7 +21,7 @@ const wishesColl = collection("wishes");
 const $lists = atom([]);
 const $wishes = atom([]);
 const $active = atom(null);
-const $ready = atom(false);
+const $read = atom("loading");
 const $draft = atom(null);
 const $ldraft = atom(null);
 const $busy = atom(false);
@@ -33,18 +33,27 @@ const uid = (p) => p + Date.now().toString(36) + Math.floor(performance.now()).t
 
 function wantSeed() { return typeof location !== "undefined" && location.search.includes("seed"); }
 
+const readLists = async () => ({ ls: await listsColl.all(), ws: await wishesColl.all() });
+let reading = false;
 async function loadAll() {
+  if (!idbSupported) { $read.set("ready"); return; }
+  if (reading) return;
+  reading = true;
   try {
-    const ls = await listsColl.all();
-    if (!ls.length && wantSeed()) { await seed(); return loadAll(); }
-    const ws = await wishesColl.all();
+    let { ls, ws } = await readLists();
+    if (!ls.length && !ws.length && wantSeed()) {
+      await seed();
+      ({ ls, ws } = await readLists());
+    }
+    let saved;
+    try { saved = localStorage.getItem("wish:active"); } catch { }
     $lists.set(ls.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)));
     $wishes.set(ws);
-    const saved = localStorage.getItem("wish:active");
     const ids = ls.map((l) => l.id);
     $active.set(ids.includes(saved) ? saved : (ids[0] || null));
-  } catch { }
-  $ready.set(true);
+    $read.set("ready");
+  } catch { $read.set("error"); }
+  finally { reading = false; }
 }
 
 function setActive(id) { $active.set(id); try { id ? localStorage.setItem("wish:active", id) : localStorage.removeItem("wish:active"); } catch { } }
@@ -287,9 +296,20 @@ const ListSwitcher = ({ lists, wishes, active, t, onAdd }) => html`<div class="f
 
 export function wish({ S, closeScreen, confirm, undo }) {
   const t = useStore(S.t), lists = useStore($lists), wishes = useStore($wishes), active = useStore($active),
-    ready = useStore($ready), screen = useStore(S.screen), sheet = useStore(S.sheet);
-  useEffect(() => { loadAll(); }, []);
+    read = useStore($read), screen = useStore(S.screen), sheet = useStore(S.sheet);
+  useEffect(() => { if (!new URLSearchParams(location.search).has("__hold")) loadAll(); }, []);
   useEffect(() => { if (screen !== "list" && $ldraft.get()) $ldraft.set(null); }, [screen]);
+
+  if (read === "loading") return html`<div data-skel role="status" aria-busy="true" aria-label=${T(t, "readStatus")} class="wish-skel">
+    <div aria-hidden="true" class="wish-skel-head"><i/><i/></div>
+    ${["74%", "52%", "65%"].map((width) => html`<div aria-hidden="true" key=${width} class="wish-skel-row">
+      <i/><span><i style=${{ width }}/><i/></span><i/>
+    </div>`)}
+  </div>`;
+  if (read === "error") return html`<div class="wish-blank">
+    <p role="alert">${T(t, "readError")}</p>
+    <button type="button" class="btn btn-primary" data-read-retry onClick=${() => location.reload()}>${T(t, "retry")}</button>
+  </div>`;
 
   const activeList = lists.find((l) => l.id === active) || lists[0] || null;
   const listId = activeList?.id;
@@ -304,7 +324,7 @@ export function wish({ S, closeScreen, confirm, undo }) {
   const openDetail = (id) => S.screen.set("wish:" + id);
 
   return html`<${Fragment}>
-    ${!ready ? null : lists.length === 0 ? html`
+    ${lists.length === 0 ? html`
       <div class="wish-intro" data-lists="0">
         <h1>${T(t, "title")}</h1>
         <svg viewBox="0 0 320 240" aria-hidden="true" fill="none" stroke="var(--color-secondary)" stroke-linejoin="round" stroke-width="2">

@@ -78,6 +78,12 @@ export default [
       h.expect((await h.attr("[data-wallet]", "data-wallet")) === "1250", `гаманець під гейтом не 1250: ${await h.attr("[data-wallet]", "data-wallet")}`);
       await h.tap("[data-topup]"); await h.wait(300);
       h.expect((await h.count("dialog[open] [data-paysheet]")) === 1 && (await h.count("[data-pay-packs] [data-pay-pack]")) === 3, "«Поповнити» не відкрило модалку оплати з трьома пакетами");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("dialog[open]") && document.querySelector("[data-gen-open]")', 3000), "Back не повернув до персонажів після поповнення");
+      await h.tap("[data-gen-open]");
+      h.expect(await h.until('document.querySelector("dialog[open] [data-gen-form]")', 3000), "форма не відкрилася повторно");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("dialog[open]") && document.querySelector("[data-gen-open]")', 3000), "Back не закрив форму персонажа");
       await h.click('[data-tab="stage"]'); await h.wait(120);
     },
   },

@@ -86,6 +86,12 @@ export default [
       await h.click("[data-layout-open]");
       h.expect(await h.until('!!document.querySelector("[data-layout] [data-frame]")'), "макет без рамки кліпу");
       h.expect((await h.count("[data-lrect]")) === 4, "у макеті не чотири шари");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("[data-layout]") && document.querySelector("[data-dash]")?.dataset.mode === "pick" && !document.documentElement.hasAttribute("data-immersive")'), "Back не повернув ручний режим панелі");
+      h.expect((await h.count("[data-layer]")) === 4, "після Back змінилася кількість шарів");
+      h.expect((await h.attr("[data-layer-open=vis-bars]", "aria-expanded")) === "true", "після Back загубився вибраний шар");
+      await h.click("[data-layout-open]");
+      h.expect(await h.until('document.querySelectorAll("[data-layout] [data-lrect]").length === 4'), "макет не відкрився повторно з усіма шарами");
       await h.click("[data-layout-done]");
       h.expect(await h.until('!document.querySelector("[data-layout]") && !!document.querySelector("[data-dash]")'), "«Готово» не повернуло панель");
       await h.click('[data-vmode="mix"]');

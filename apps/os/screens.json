@@ -1,6 +1,6 @@
 {
   "home": {"layout":"flower"},
-  "radar": {"layout":"device"},
+  "radar": {"layout":"device","motion":"fade"},
   "files": {"layout":"library"},
   "alarms": {"layout":"calendar"},
   "me": {"layout":"profile","caption":{"uk":"Доступ до пристрою","en":"Device access"}}

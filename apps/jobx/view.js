@@ -6,6 +6,7 @@ import { atom } from "nanostores";
 import { Island, Segmented } from "/_rt/ui.js";
 import { T } from "/_rt/i18n.js";
 import { isGate } from "/_rt/gate.js";
+import { useBackLayer } from "/_rt/overlay.js";
 import { CITIES, $loadError, empKey, cityName, inCity, $city, $jobs, $loading, $glReady, $sent, $err, loadJobs, shortSalary, streetOf } from "./jobs.js";
 import { MapStage } from "./map.js";
 import { Icon, JobRow, Screens } from "./pages.js";
@@ -129,8 +130,12 @@ export function listView({ t, S, screen, openScreen, closeScreen }) {
   const [sentinel, setSentinel] = useState(null);
   const inputRef = useRef(null), scrollRef = useRef(null);
   const searching = screen === "search";
+  const [child, setChild] = useState(null);
+  const openPage = searching ? setChild : openScreen;
+  const closeChild = () => setChild(null);
+  useBackLayer(!!child, closeChild);
   useEffect(() => { loadJobs(); }, []);
-  useEffect(() => { if (!searching && !String(screen || "").startsWith("job:")) setQ(""); }, [screen]);
+  useEffect(() => { if (!searching) setQ(""); }, [searching]);
   useEffect(() => { if (searching && inputRef.current) inputRef.current.focus(); }, [searching]);
   const cityJobs = jobs.filter((j) => inCity(j, city));
   const ql = q.trim().toLowerCase();
@@ -149,7 +154,7 @@ export function listView({ t, S, screen, openScreen, closeScreen }) {
 
   return html`<div class="h-full min-h-0 flex flex-col">
     <div class="jx-filters flex items-center gap-2">
-      <button data-city class="btn btn-ghost btn-sm gap-1.5 rounded-full shrink-0 px-3" onClick=${() => openScreen("city")}>
+      <button data-city class="btn btn-ghost btn-sm gap-1.5 rounded-full shrink-0 px-3" onClick=${() => openPage("city")}>
         ${Icon("lucide:map-pin", "text-[1.05em] text-primary")}<span class="font-semibold">${cityName(city, loc)}</span>${Icon("lucide:chevron-down", "text-[0.85em] opacity-60")}
       </button>
       ${searching
@@ -166,15 +171,15 @@ export function listView({ t, S, screen, openScreen, closeScreen }) {
         ? html`<div class="py-10 text-center text-muted">${T(t, "loadingJobs")}</div>`
         : list.length
           ? html`<div class="flex flex-col gap-[var(--ms-gap)] pt-1">
-              ${list.slice(0, shown).map((j) => html`<${JobRow} t=${t} j=${j} loc=${loc} key=${j.id} onOpen=${() => openScreen(`job:${j.id}`)} />`)}
+              ${list.slice(0, shown).map((j) => html`<${JobRow} t=${t} j=${j} loc=${loc} key=${j.id} onOpen=${() => openPage(`job:${j.id}`)} />`)}
               ${shown < list.length ? html`<div ref=${setSentinel} data-more aria-hidden="true" class="h-px"></div>` : null}
             </div>`
           : loadError ? null : html`<div class="jx-status" role="status">
               ${T(t, cityJobs.length && (ql || emp !== "all") ? "noMatch" : "emptyJobs")}
               ${cityJobs.length ? html`<button class="btn rounded-full" onClick=${() => { setQ(""); setEmp("all"); }}>${T(t, "resetSearch")}</button>`
-                : html`<button class="btn rounded-full" onClick=${() => openScreen("city")}>${T(t, "cityTitle")}</button>`}
+                : html`<button class="btn rounded-full" onClick=${() => openPage("city")}>${T(t, "cityTitle")}</button>`}
             </div>`}
     </div>
-    <${Screens} t=${t} loc=${loc} screen=${screen} close=${closeScreen} />
+    <${Screens} t=${t} loc=${loc} screen=${child || screen} close=${child ? closeChild : closeScreen} />
   </div>`;
 }

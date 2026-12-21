@@ -1,3 +1,14 @@
+.hb-skel {display:grid;gap:.625rem;pointer-events:none;--hb-ghost:color-mix(in srgb,var(--color-base-content) 11%,transparent)}
+.hb-skel > div {display:grid;grid-template-columns:2.75rem minmax(0,1fr) 2.85rem;align-items:center;gap:.75rem;padding-block:.75rem;border-bottom:1px solid var(--mr-hairline)}
+.hb-skel svg {width:100%;aspect-ratio:1;fill:var(--hb-ghost)}
+.hb-skel > div > i {height:2.85rem;border-radius:50%;border:2px solid var(--hb-ghost)}
+.hb-skel span {display:grid;gap:.55rem}
+.hb-skel span i {height:1rem;width:68%;border-radius:1rem;background:var(--hb-ghost)}
+.hb-skel > div:nth-child(2) i:first-child {width:47%}
+.hb-skel span i:last-child {height:.65rem;width:36%}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-mr-motion]:not([data-ms-lite]) .hb-skel {animation:msReveal var(--t-state) var(--ease-out)}
+}
 html[data-mr-page=today] [data-habits="0"] { padding:clamp(1.2rem,12vh,6rem) .5rem; gap:1.15rem }
 [data-habits="0"] .font-semibold { font-size:clamp(1.25rem,6.6vw,1.9rem); line-height:1.14; letter-spacing:-.032em; text-wrap:balance }
 #empty-add, #add-habit { border-radius:3rem; min-height:2.9rem }

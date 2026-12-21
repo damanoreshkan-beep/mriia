@@ -36,20 +36,25 @@ export default [
     },
   },
   {
-    name: "the search unfolds in place, filters, and system Back folds it",
+    name: "Back returns from a job and the city picker to the same search, then closes it",
     async run(h) {
       await h.tap("[data-tab=list]");
-      await h.wait(200);
+      h.expect(await h.until('document.querySelectorAll("[data-job-row]").length >= 5'), "список не завантажився");
       await h.tap("[data-search-btn]");
-      await h.wait(250);
-      h.expect((await h.count("[data-search]")) === 1, "поле пошуку не розгорнулось");
+      h.expect(await h.until('!!document.querySelector("[data-search]")'), "поле пошуку не розгорнулось");
       await h.type("[data-search]", "Бариста");
-      await h.wait(250);
-      h.expect((await h.count("[data-job-row]")) === 1, "пошук не відфільтрував");
+      const filtered = 'document.querySelector("[data-search]")?.value === "Бариста" && document.querySelectorAll("[data-job-row]").length === 1 && document.querySelector("[data-job-title]")?.textContent.includes("Бариста")';
+      h.expect(await h.until(filtered), "пошук не відфільтрував");
+      await h.tap("[data-job-row]");
+      h.expect(await h.until('document.querySelector("[data-page] h1")?.textContent === "Бариста"'), "вакансія не відкрилась");
       await h.back();
-      await h.wait(300);
-      h.expect((await h.count("[data-search]")) === 0, "Back не згорнув пошук");
-      h.expect((await h.count("[data-job-row]")) >= 5, "запит не очистився після згортання");
+      h.expect(await h.until(`!document.querySelector("[data-page]") && ${filtered}`), "після вакансії втрачено пошук");
+      await h.tap("[data-city]");
+      h.expect(await h.until('!!document.querySelector("[data-city-opt]")'), "вибір міста не відкрився");
+      await h.back();
+      h.expect(await h.until(`!document.querySelector("[data-page]") && ${filtered}`), "після вибору міста втрачено пошук");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("[data-search]") && document.querySelectorAll("[data-job-row]").length >= 5'), "Back не згорнув пошук і не відновив вакансії");
     },
   },
   {

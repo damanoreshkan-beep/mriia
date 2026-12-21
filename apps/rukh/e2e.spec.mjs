@@ -38,6 +38,10 @@ export default [
     name: "перший кадр: остання картинка → фото, i2v-ряд, Оживити; × прибирає; після зйомки кліп зверху, чіп повертає фото", run: async (h) => {
       await ready(h);
       h.expect((await h.count("[data-src-upload]")) === 1 && (await h.count("[data-src-camera]")) === 1, "немає джерел фото на кадрі");
+      await h.click("[data-src-camera]");
+      h.expect(await h.until('document.querySelector("[data-prime]")', 3000), "камера не відкрилася");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("[data-prime]") && document.querySelector("[data-src-camera]")', 3000), "Back не повернув вибір першого кадру");
       await h.click("[data-src-last]"); await h.wait(300);
       h.expect((await h.count("[data-picture]")) === 1, "картинка не стала першим кадром");
       h.expect((await h.attr("[data-rk-mode]", "data-rk-mode")) === "picture", "режим не picture");

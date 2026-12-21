@@ -3,6 +3,28 @@ const machine = async (h) => { for (let i = 0; i < 40; i++) { if ((await h.attr(
 
 export default [
   {
+    name: "вітрина: рух у шести напрямках змінює центр без запуску", run: async (h) => {
+      const wheel = ".st-wheel";
+      h.expect(await h.until('document.querySelectorAll(".st-neighbor").length === 6'), "бракує сусідів");
+      const first = await h.attr(".st-central", "data-app");
+      const placement = async () => [await h.prop(".st-arrow", "offsetTop"), await h.prop("[data-store-open]", "offsetTop")].join("/");
+      const initial = await placement();
+      h.expect(await h.until('document.querySelector(".st-wheel[data-rested] .st-central .st-token")?.getBoundingClientRect().width > document.querySelector(".st-central")?.offsetWidth * 1.33'), "активна картка не виросла");
+      const drag = async (x, y, id) => {
+        await h.drag(wheel, x, y);
+        h.expect(await h.until(`document.querySelector(".st-wheel:not([data-panning]) .st-central")?.dataset.app === ${JSON.stringify(id)}`),
+          `жест ${x},${y} не перемістив ${id} в центр`);
+        h.expect(await placement() === initial, "стрілки або кнопка відкриття змістилися");
+      };
+      for (const [i, [x, y]] of [[-98, 0], [98, 0], [49, -85], [-49, 85], [-49, -85], [49, 85]].entries()) {
+        const neighbor = await h.attr(`[data-ray="${i}"]`, "data-app");
+        h.expect(!!neighbor, `немає напрямку ${i}`);
+        await drag(x, y, neighbor);
+        await drag(-x, -y, first);
+      }
+    },
+  },
+  {
     name: "вітрина змінює фокус, шукає за назвою, фільтрує категорії і відкриває соти", run: async (h) => {
       h.expect(await h.until('document.querySelectorAll(".st-neighbor").length === 6'), "немає шести сусідів");
       const first = await h.attr("[data-showcase]", "data-showcase");
@@ -10,11 +32,21 @@ export default [
       h.expect(await h.until(`document.querySelector("[data-showcase]").dataset.showcase !== ${JSON.stringify(first)}`), "фокус не змінився");
       await h.click('[data-step="-1"]');
       h.expect(await h.attr("[data-showcase]", "data-showcase") === first, "стрілка не повернула застосунок");
+      await h.click("[data-store-preview]");
+      h.expect(await h.until(`document.querySelector("[data-store-shots]")?.dataset.storeShots === ${JSON.stringify(first)} &&
+        document.querySelector(".st-strip img")?.naturalWidth > 0`), "знімки застосунку не відкрились");
       await h.click("[data-store-search]");
       h.expect(await h.until('document.querySelectorAll(".st-line").length >= 70'), "список не показав усіх");
       const total = await h.count(".st-line");
       await h.type("[data-store-query]", "Handpan");
       h.expect(await h.until('document.querySelectorAll(".st-line").length === 1 && document.querySelector(".st-line").dataset.app === "handpan"'), "застосунку немає в пошуку");
+      await h.back();
+      h.expect(await h.until(`document.querySelector("[data-store-shots]")?.dataset.storeShots === ${JSON.stringify(first)} &&
+        document.documentElement.dataset.msOverlays === "1"`), "Back не повернув перегляд екранів");
+      await h.back();
+      h.expect(await h.until(`document.querySelector(".st-central")?.dataset.app === ${JSON.stringify(first)} && document.documentElement.dataset.msOverlays === "0"`), "Back не повернув вибрану картку");
+      await h.click("[data-store-search]");
+      h.expect(await h.until('document.querySelector("[data-store-query]")?.value === ""'), "попередній запит залишився");
       await h.select("[data-collection]", "tools");
       h.expect(await h.until(`document.querySelectorAll(".st-line").length > 1 && document.querySelectorAll(".st-line").length < ${total}`), "фільтр категорії не спрацював");
       await h.select("[data-collection]", "");
@@ -23,6 +55,10 @@ export default [
       h.expect(await h.until('!!document.querySelector(".st-central")'), "вітрина не повернулася");
       await h.click("[data-store-comb]");
       h.expect(await h.until('!!document.querySelector("[data-comb]")'), "немає переходу до сот");
+      await h.back();
+      h.expect(await h.until(`document.querySelector(".st-central")?.dataset.app === ${JSON.stringify(first)}`), "Back із сот не повернув картку");
+      await h.click("[data-store-comb]");
+      h.expect(await h.until('!!document.querySelector("[data-comb]")'), "повторне відкриття сот не спрацювало");
     },
   },
   {
@@ -52,6 +88,8 @@ export default [
       await h.click('.ms-lk[data-k="⌫"]');
       h.expect(await h.until(`document.querySelectorAll("[data-app]").length === ${base}`), "⌫ не повернув усі соти");
       h.expect((await h.count("header [data-prefix]")) === 0, "назва не повернулась");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("[data-letters][data-open]") && document.querySelector("[data-comb]")'), "Back не закрив тільки клавіатуру");
     },
   },
   {
@@ -95,9 +133,9 @@ export default [
       h.expect((await h.count("[data-store-island]")) === 0, "острівець лишився у сторі");
       h.expect((await h.count("#appcard")) === 0, "у сторі є шторка картки — соти мають два стани, не шторки");
       await h.drag("[data-machine]", 24, 12);
-      h.expect(await h.until('document.querySelector("[data-comb-open]") && document.querySelector("[data-open-caption]")', 20000), "велика сота без підпису, коли поле спинилось");
-      h.expect((await h.text("[data-open-caption] h3")).trim().length > 1, "підпис без назви");
-      h.expect((await h.count("[data-open-caption] [data-card-open]")) === 1, "підпис без «Відкрити»");
+      h.expect(await h.until(`document.querySelector("[data-comb-open]") &&
+        document.querySelector("[data-open-caption] h3")?.innerText.trim().length > 1 &&
+        document.querySelectorAll("[data-open-caption] [data-card-open]").length === 1`, 20000), "велика сота без назви чи кнопки «Відкрити»");
       await h.drag("[data-machine]", 30, 0);
       h.expect(await h.until('!document.querySelector("[data-comb-open]")', 6000), "дотик не закрив велику соту");
       const has = await h.attr("[data-stage]", "data-haswebgl");
@@ -134,6 +172,11 @@ export default [
     name: "тема: профіль → віджет → «Просто» перемикає лист стилів, «Сяйво» повертає, день/ніч у тій же картці", run: async (h) => {
       await h.click('[data-tab="me"]'); await h.wait(300);
       h.expect((await h.count("#p-material")) === 1, "немає віджета «Тема»");
+      h.expect(await h.until('document.querySelectorAll("#p-tone [data-form] clipPath").length === 4 && document.querySelectorAll("[data-material-id] [data-form] clipPath").length > 1'), "кольори та теми без форм");
+      await h.click('[data-tone-id="green"]');
+      h.expect(await h.until('document.documentElement.dataset.tone === "green" && document.querySelector(\'[data-tone-id="green"][aria-checked="true"]\')'), "відтінок не змінився");
+      await h.click('[data-tone-id=""]');
+      h.expect(await h.until('!document.documentElement.dataset.tone'), "відтінок не скинувся");
       h.expect((await h.count('#p-material [data-material-id="plain"]')) === 1, "у стрічці немає картинки «Просто»");
       const bundled = (await h.count('script[type="module"][src="app.js"]')) === 1;
       const base = bundled ? 'link[rel="stylesheet"][href="app.css"]' : 'link[rel="stylesheet"][href*="daisyui"][href$="themes.css"]';
@@ -166,6 +209,27 @@ export default [
       await h.click('[data-tab="me"]');
       await h.click('[data-display="auto"] input');
       h.expect(await h.until('!!document.querySelector(\'[data-display="auto"] input:checked\')'), "Авто не відновлено");
+    },
+  },
+  {
+    name: "рух: сусідня картка росте, попередня зменшується, у спокої рух припиняється", run: async (h) => {
+      await h.goto("?__anim=1", 0);
+      h.expect(await h.until('!!document.querySelector("nav [data-tab=apps]")'), "немає острівця");
+      await h.click("nav [data-tab=apps]");
+      h.expect(await h.until('!!document.querySelector("html[data-mr-motion] .st-wheel[data-rested]") && !document.getAnimations().some(a => a.id === "store-focus")'), "вітрина не готова до руху");
+      const first = await h.attr(".st-central", "data-app");
+      const next = await h.attr('[data-ray="0"]', "data-app");
+      await h.click('[data-step="1"]');
+      h.expect(await h.until(`(() => {
+        const sizes = id => {
+          const motion = document.querySelector('[data-app="' + id + '"] .st-token')?.getAnimations().find(a => a.id === "store-focus");
+          return motion?.effect.getKeyframes().map(f => new DOMMatrix(f.transform).a) || [];
+        };
+        const incoming = sizes(${JSON.stringify(next)}), outgoing = sizes(${JSON.stringify(first)});
+        return incoming[0] < incoming[1] && outgoing[0] > outgoing[1];
+      })()`, 2000), "немає одночасної зміни розмірів");
+      h.expect(await h.until(`document.querySelector(".st-central")?.dataset.app === ${JSON.stringify(next)} &&
+        !document.getAnimations().some(a => a.id === "store-focus")`), "рух не завершився на вибраній картці");
     },
   },
 ];

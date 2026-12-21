@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { Fragment } from "preact";
 import { useRef, useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { useBackLayer } from "/_rt/overlay.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { Dust } from "/_rt/dust.js";
@@ -46,6 +47,8 @@ export function mirage({ S, toast }) {
   const make = useStore(M.$make), edit = useStore(M.$edit), read = useStore(M.$read), blendSt = useStore(M.$blend), styleSt = useStore(M.$style), opts = useStore(M.$opts);
   const st = mode === "make" ? make : mode === "edit" ? edit : mode === "blend" ? blendSt : mode === "style" ? styleSt : read;
   const twoSlot = M.TWO_SLOT.includes(mode);
+  const closeCamera = () => M.patch(mode, { phase: twoSlot ? "ready" : "empty", cam: null });
+  useBackLayer(mode !== "make" && st.phase === "camera", closeCamera);
   const slides = mode === "read" ? [] : st.slides, cur = slides[st.idx] || slides[0] || null;
   const working = st.phase === "working";
   const goPath = useRef(), goForm = useRef();
@@ -59,6 +62,7 @@ export function mirage({ S, toast }) {
   const [hist, remember] = usePromptHistory(mode);
   const [hold, setHold] = useState(false);
   const [compareAll, setCompareAll] = useState(false);
+  useBackLayer(compareAll && slides.length > 1, () => setCompareAll(false));
   const album = useRef(null);
   const lite = document.documentElement.hasAttribute("data-ms-lite");
   useEffect(() => { setCompareAll(false); }, [mode, st.phase]);
@@ -147,7 +151,7 @@ export function mirage({ S, toast }) {
   const stage = () => {
     if (mode !== "make" && st.phase === "empty") return on(html`<${Chooser} loc=${loc} onPick=${(u) => M.setSource(mode, u)} onCamera=${() => M.patch(mode, { phase: "camera" })} />`);
     if (mode !== "make" && st.phase === "camera") return on(html`<${Camera} loc=${loc} privacy=${T(t, "primePrivacy")} onSettings=${() => S.screen.set("perms")} reason=${T(t, mode === "read" ? "primeReasonRead" : mode === "blend" ? "primeReasonBlend" : mode === "style" ? "primeReasonStyle" : "primeReason")}
-      onCapture=${(u) => twoSlot ? M.setSlot(mode, st.cam || "a", u) : M.setSource(mode, u)} onClose=${() => M.patch(mode, { phase: twoSlot ? "ready" : "empty", cam: null })} />`);
+      onCapture=${(u) => twoSlot ? M.setSlot(mode, st.cam || "a", u) : M.setSource(mode, u)} onClose=${closeCamera} />`);
     const caption = working ? html`<div data-working class="absolute inset-x-0 bottom-[var(--ms-pad)] flex flex-col items-center gap-1 pointer-events-none text-white">
       <div class=${`font-mono text-[0.72rem] uppercase tracking-[0.18em] tabular-nums ${gate ? "" : "mg-sh"}`}>${T(t, mode === "read" ? "reading" : live.key)} · ${fmt(elapsed)}</div>
       ${live.step ? html`<div class="font-mono text-[0.68rem] text-white/70 tabular-nums">${live.step}</div>` : null}
@@ -156,7 +160,7 @@ export function mirage({ S, toast }) {
       ${slides.length > 1 ? html`<button data-variants aria-pressed=${compareAll} onClick=${() => setCompareAll(!compareAll)}>
         ${Icon(compareAll ? "lucide:expand" : "lucide:layout-grid")}${T(t, compareAll ? "fullPhoto" : "variants")}
       </button>` : null}
-      ${compareAll && slides.length > 1 ? html`<div class="mg-grid">
+      ${compareAll && slides.length > 1 ? html`<div data-variant-grid class="mg-grid">
         ${slides.map((slide, i) => html`<button key=${slide.url} aria-pressed=${i === st.idx} onClick=${() => pickVariant(i)} aria-label=${T(t, "variant", { n: i + 1 })}>
           <img src=${slide.url} alt="" loading="lazy" decoding="async" />
         </button>`)}

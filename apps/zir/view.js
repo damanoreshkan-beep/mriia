@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { Fragment } from "preact";
 import { useRef, useEffect, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { useBackLayer } from "/_rt/overlay.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { GlStage } from "/_rt/glstage.js";
@@ -60,6 +61,8 @@ function Compare({ before, after, ratio, caption, t, onOpen }) {
 export function zir({ S, toast }) {
   const t = useStore(S.t), loc = useStore(S.locale), screen = useStore(S.screen);
   const st = useStore(M.$st), opts = useStore(M.$opts), models = useStore(M.$models);
+  const closeCamera = () => M.patch({ phase: "empty" });
+  useBackLayer(st.phase === "camera", closeCamera);
   const working = st.phase === "working";
   const shown = st.out?.url || st.src || null;
   const [estimate, setEstimate] = useState(null);
@@ -101,7 +104,7 @@ export function zir({ S, toast }) {
   const frame = "max-w-full max-h-full rounded-[var(--ms-r)] object-contain sf-raised";
   const stage = () => {
     if (st.phase === "empty") return html`<${Chooser} loc=${loc} onPick=${M.setSource} onCamera=${() => M.patch({ phase: "camera" })} />`;
-    if (st.phase === "camera") return html`<${Camera} loc=${loc} reason=${T(t, "primeReason")} privacy=${T(t, "primePrivacy")} onSettings=${() => S.screen.set("perms")} onCapture=${M.setSource} onClose=${() => M.patch({ phase: "empty" })} />`;
+    if (st.phase === "camera") return html`<${Camera} loc=${loc} reason=${T(t, "primeReason")} privacy=${T(t, "primePrivacy")} onSettings=${() => S.screen.set("perms")} onCapture=${M.setSource} onClose=${closeCamera} />`;
     if (hasResult) return html`<div class="absolute inset-0 p-[var(--ms-gap)]">
       <div data-arrive class="relative w-full h-full ms-reveal"><${Compare} before=${st.src} after=${st.out.url} ratio=${st.inW && st.inH ? st.inW / st.inH : 0} caption=${px} t=${t} onOpen=${() => S.screen.set("view")} /></div>
     </div>`;

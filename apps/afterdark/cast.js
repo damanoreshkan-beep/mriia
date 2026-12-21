@@ -1,6 +1,7 @@
 import { html } from "htm/preact";
 import { useEffect, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { useBackLayer } from "/_rt/overlay.js";
 import { persistentAtom } from "@nanostores/persistent";
 import { Segmented, Sheet } from "/_rt/ui.js";
 import { T } from "/_rt/i18n.js";
@@ -87,6 +88,10 @@ export function castView({ S }) {
   const cast = getCast(), moves = getMoves(), mine = getMyChars();
   const newChar = useStore($newChar), genStage = useStore($genCharLoading);
   const [genOpen, setGenOpen] = useState(false), [coinOpen, setCoinOpen] = useState(false);
+  useBackLayer(section === "chars" && (genOpen || coinOpen), () => {
+    setGenOpen(false);
+    setCoinOpen(false);
+  });
   const onStage = new Set(cast), onFloor = new Set(moves);
   const [kind, setKind] = useState("all");
   const [capHint, setCapHint] = useState(false);

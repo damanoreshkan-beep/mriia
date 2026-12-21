@@ -5,6 +5,11 @@ export default [
     name: "живий потік наповнює стрічку + лічильник", run: async (h) => {
       await seed(h);
       h.expect((await h.count("[data-feed] .card")) > 3, "стрічка порожня");
+      h.expect(await h.until(`(() => {
+        const query = document.querySelector(".pulse-filter textarea")?.getBoundingClientRect();
+        const scope = document.querySelector("#scope")?.getBoundingClientRect();
+        return query && scope && query.width > scope.width * .7 && query.bottom <= scope.top;
+      })()`), "пошук перекриває фільтри");
       h.expect(/^\d[\d\s]*$/.test((await h.text("#rate")).trim()), "лічильник не число");
       h.expect(/наживо|live/i.test(await h.bodyText()), "немає статусу наживо");
     },

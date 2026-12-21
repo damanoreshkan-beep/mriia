@@ -21,7 +21,7 @@ const marksColl = collection("marks");
 
 const $habits = atom([]);
 const $marks = atom({});
-const $ready = atom(false);
+const $read = atom("loading");
 const $draft = atom({ name: "", icon: "lucide:check", color: "#10b981" });
 
 const COLORS = ["#10b981", "#f59e0b", "#3b82f6", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316"];
@@ -67,18 +67,29 @@ const seeded = Effect.forEach(CONFIG.seedHabits, ([name, icon, color], i) => tri
   Effect.andThen(Effect.forEach(pipe(range(0, CONFIG.seedDays), filter((d) => (d * 3 + i * 5) % 4 !== 0)),
     (d) => tried(() => marksColl.put("seed" + i + "|" + ymd(addDays(new Date(), -d)), { d: 1 })), { discard: true })),
 ), { discard: true });
-const shelf = Effect.gen(function* () {
+const readHabits = Effect.gen(function* () {
   const hs = yield* tried(() => habitsColl.all());
-  if (!hs.length && wantsSeed()) { yield* seeded; return true; }
   const ms = yield* tried(() => marksColl.all());
-  $habits.set(pipe(hs, sortBy((h) => h.createdAt || 0)));
-  $marks.set(pipe(ms, map((m) => [m.id, 1]), fromEntries()));
-  return false;
+  return { hs, ms };
 });
+const shelf = Effect.gen(function* () {
+  let { hs, ms } = yield* readHabits;
+  if (!hs.length && !ms.length && wantsSeed()) {
+    yield* seeded;
+    ({ hs, ms } = yield* readHabits);
+  }
+  const marks = pipe(ms, map((m) => [m.id, 1]), fromEntries());
+  $habits.set(pipe(hs, sortBy((h) => h.createdAt || 0)));
+  $marks.set(marks);
+});
+let reading = false;
 async function loadAll() {
-  const again = await Effect.runPromise(shelf.pipe(Effect.catchCause(() => Effect.succeed(false))));
-  if (again) return loadAll();
-  $ready.set(true);
+  if (!idbSupported) { $read.set("ready"); return; }
+  if (reading) return;
+  reading = true;
+  try { await Effect.runPromise(shelf); $read.set("ready"); }
+  catch { $read.set("error"); }
+  finally { reading = false; }
 }
 async function addHabit(name, icon, color) {
   const id = "h" + Date.now().toString(36) + Math.floor(performance.now()).toString(36);
@@ -208,9 +219,9 @@ function DetailSheet({ open, id, t, onClose, confirm }) {
 }
 
 export function habits({ S, closeScreen, confirm }) {
-  const t = useStore(S.t), hs = useStore($habits), marks = useStore($marks), ready = useStore($ready), screen = useStore(S.screen), sheet = useStore(S.sheet);
+  const t = useStore(S.t), hs = useStore($habits), marks = useStore($marks), read = useStore($read), screen = useStore(S.screen), sheet = useStore(S.sheet);
   const [stamp, setStamp] = useState(today);
-  useEffect(() => { loadAll(); }, []);
+  useEffect(() => { if (!new URLSearchParams(location.search).has("__hold")) loadAll(); }, []);
   useEffect(() => {
     let timer;
     const sync = () => {
@@ -225,11 +236,21 @@ export function habits({ S, closeScreen, confirm }) {
     return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", sync); };
   }, []);
 
+  if (read === "loading") return html`<div data-skel role="status" aria-busy="true" aria-label=${T(t, "readStatus")} class="hb-skel">
+    ${["Flower", "Cookie6Sided", "Clover8Leaf"].map((form) => html`<div aria-hidden="true" key=${form}>
+      <svg viewBox="0 0 1 1"><path d=${pathOf(form)}/></svg><span><i/><i/></span><i/>
+    </div>`)}
+  </div>`;
+  if (read === "error") return html`<div class="grid gap-4 py-10 text-center">
+    <p role="alert">${T(t, "readError")}</p>
+    <button type="button" class="btn btn-primary rounded-full" data-read-retry onClick=${() => location.reload()}>${T(t, "retry")}</button>
+  </div>`;
+
   const detailId = typeof screen === "string" && screen.startsWith("habit:") ? screen.slice(6) : null;
   const forms = formsOf(hs);
 
   return html`<${Fragment}>
-    ${!ready ? null : hs.length === 0 ? html`
+    ${hs.length === 0 ? html`
       <div data-habits="0" class="flex flex-col items-center justify-center text-center gap-3 py-16 px-6 text-muted">
         ${Icon("lucide:sprout", "text-5xl text-primary/70")}
         <div class="font-semibold text-base-content">${T(t, "emptyTitle")}</div>

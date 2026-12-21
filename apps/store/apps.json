@@ -787,7 +787,7 @@
     "bg": "#1A1410",
     "fg": "#E0A94B",
     "href": "./kalimba/",
-    "version": "1.34",
+    "version": "1.35",
     "category": "sound",
     "needs": []
   },
@@ -1737,7 +1737,7 @@
     "bg": "#0A0906",
     "fg": "#E0B25A",
     "href": "./posol/",
-    "version": "1.10",
+    "version": "1.11",
     "category": "tools",
     "needs": [
       "auth"
@@ -1994,7 +1994,7 @@
     "bg": "#000000",
     "fg": "#5CE4DC",
     "href": "./rozriad/",
-    "version": "1.10",
+    "version": "1.11",
     "category": "creative",
     "needs": [],
     "added": "2026-11-07"
@@ -2530,7 +2530,7 @@
     "bg": "#0E0B1A",
     "fg": "#C0A9F5",
     "href": "./transit/",
-    "version": "1.38",
+    "version": "1.39",
     "category": "science",
     "needs": []
   },
@@ -3307,7 +3307,7 @@
     "bg": "#0A0A0F",
     "fg": "#5EC8A8",
     "href": "./os/",
-    "version": "1.60",
+    "version": "1.61",
     "category": "tools",
     "needs": []
   },

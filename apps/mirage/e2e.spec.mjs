@@ -1,5 +1,15 @@
 const ready = async (h) => { for (let i = 0; i < 20; i++) { if ((await h.count("[data-result]")) > 0) break; await h.wait(300); } };
 const mode = async (h, m) => { await h.click(`[data-mode="${m}"]`); await h.wait(250); };
+const backFromCamera = async (h, slot = "") => {
+  const selector = slot ? `[data-slot=${slot}] [data-src-camera]` : "[data-src-camera]";
+  const other = slot && `[data-slot=${slot === "a" ? "b" : "a"}] img`;
+  const photo = other && await h.attr(other, "src");
+  await h.click(selector);
+  h.expect(await h.until('document.querySelector("[data-prime]")', 3000), "камера не відкрилася");
+  await h.back();
+  h.expect(await h.until(`!document.querySelector("[data-prime]") && document.querySelector("${selector}")`, 3000), "Back не повернув вибір фото");
+  if (other) h.expect(photo && await h.attr(other, "src") === photo, "Back змінив друге фото");
+};
 const changed = async (h, before, n = 15) => { for (let i = 0; i < n; i++) { const now = await h.attr("[data-result]", "src"); if (now && now !== before) return true; await h.wait(250); } return false; };
 
 export default [
@@ -9,8 +19,8 @@ export default [
       h.expect((await h.count("[data-act=enhance]")) === 1, "немає кнопки Покращити");
       h.expect((await h.attr("[data-act=enhance]", "aria-pressed")) === "false", "ще нічого не покращено");
       const before = await h.attr("[data-result]", "src");
-      await h.tap("[data-act=enhance]"); await h.wait(150);
-      h.expect((await h.attr("[data-act=enhance]", "aria-busy")) === "true", "кнопка не показує роботу");
+      await h.tap("[data-act=enhance]");
+      h.expect(await h.until('document.querySelector("[data-act=enhance]")?.getAttribute("aria-busy") === "true"'), "кнопка не показує роботу");
       h.expect(await changed(h, before), "слайд не замінився покращеним");
       h.expect((await h.attr("[data-act=enhance]", "aria-pressed")) === "true", "кнопка не каже Покращено");
       h.expect((await h.prop("[data-act=enhance]", "disabled")) === true, "покращене можна покращувати знову");
@@ -27,6 +37,10 @@ export default [
       h.expect((await h.count("[data-act=save]")) === 1, "немає збереження");
       h.expect((await h.count("[data-act=share]")) === 1, "немає поділитися");
       h.expect(await h.attr('[data-mode="make"]', "aria-pressed") === "true", "режим Твори не активний");
+      await h.click("[data-variants]");
+      h.expect(await h.until('document.querySelectorAll("[data-variant-grid] button").length === 4', 3000), "сітка варіантів не відкрилася");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("[data-variant-grid]") && document.querySelector("[data-variants]")', 3000), "Back не закрив сітку варіантів");
     },
   },
   {
@@ -157,6 +171,7 @@ export default [
       h.expect((await h.count("[data-source]")) === 1, "вибір джерела не з'явився");
       h.expect((await h.count("[data-src-upload]")) === 1 && (await h.count("[data-src-camera]")) === 1, "немає кнопок джерела");
       h.expect((await h.count("[data-go]:disabled")) === 1, "дія не вимкнена без джерела");
+      await backFromCamera(h);
     },
   },
   {
@@ -211,11 +226,20 @@ export default [
     },
   },
   {
+    name: "Back повертає з камери до вибору фото в режимі опису", run: async (h) => {
+      await mode(h, "read");
+      await h.click("[data-new]");
+      h.expect(await h.until('document.querySelector("[data-src-camera]")', 3000), "немає вибору фото");
+      await backFromCamera(h);
+    },
+  },
+  {
     name: "поєднай: прибрати слот → вибір, заповнити знову, інструкція → 4 варіанти", run: async (h) => {
       await mode(h, "blend");
       h.expect((await h.count("[data-slot=a] img")) === 1 && (await h.count("[data-slot=b] img")) === 1, "обидва слоти мають бути заповнені");
       await h.click("[data-slot-clear=b]"); await h.wait(250);
       h.expect((await h.count("[data-slot=b] [data-src-upload]")) === 1, "вибір джерела для слота B не повернувся");
+      await backFromCamera(h, "b");
       await h.type("#prompt", "постав друге фото на перше"); await h.wait(100);
       h.expect((await h.count("[data-go]:disabled")) === 1, "дія не вимкнена без другого фото");
       await h.click("[data-slot=b] [data-src-last]"); await h.wait(250);
@@ -239,6 +263,7 @@ export default [
       h.expect((await h.count("[data-q]")) === 0, "якість показана поза режимом Твори");
       await h.back(); await h.wait(300);
       await h.click("[data-slot-clear=b]"); await h.wait(250);
+      await backFromCamera(h, "b");
       await h.type("#prompt", "жінка на балконі надвечір"); await h.wait(100);
       h.expect((await h.count("[data-go]:disabled")) === 1, "дія не вимкнена без зображення стилю");
       await h.click("[data-slot=b] [data-src-last]"); await h.wait(250);

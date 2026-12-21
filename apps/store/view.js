@@ -1,7 +1,8 @@
 import { html } from "htm/preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { atom } from "nanostores";
-import { Shelf } from "./shelf.js";
+import { Shelf, useShelf } from "./shelf.js";
+import { useBackLayer } from "/_rt/overlay.js";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
 import { collection } from "/_rt/db.js";
@@ -83,6 +84,9 @@ export function store({ S }) {
   const lineOf = (a) => sloganOf(a) || subtitleOf(a);
   const [bloom, setBloom] = useState(null);
   const [shotIx, setShotIx] = useState(0);
+  const shelf = useShelf(LEAD?.id);
+  const returnToShelf = () => { setBloom(null); $storeView.set("showcase"); };
+  useBackLayer(classic, returnToShelf);
   const shotAt = (a, i, light) => (a.shots?.length ? `./assets/shot-${a.id}--${a.shots[Math.min(i, a.shots.length - 1)]}${light ? "--light" : ""}.webp` : "");
   const shot = (a, light) => shotAt(a, bloom && bloom.app.id === a.id ? shotIx : 0, light);
   const items = classic && ORDER.map((a) => ({ id: a.id, name: nameOf(a), icon: a.icon ? `../${a.id}/icon.svg` : null, window: a.shots?.length ? { dark: shot(a), light: shot(a, true) } : null, color: a.fg || "accent", mark: markOf(a), form: formOf(a), group: GROUP_OF.get(a.id) || 0 }));
@@ -105,7 +109,7 @@ export function store({ S }) {
   }, [classic]);
 
   if (!classic) return html`<div data-store-mode="today" data-store-used=${USED.length} data-store-lead=${LEAD?.id}>
-    <${Shelf} t=${t} all=${ORDER} categories=${CATS} nameOf=${nameOf} lineOf=${lineOf}
+    <${Shelf} state=${shelf} t=${t} locale=${locale} shotAt=${shotAt} all=${ORDER} categories=${CATS} nameOf=${nameOf} lineOf=${lineOf}
       groupName=${(id) => T(t, catKey(id))} launch=${launch} tile=${Tile} markOf=${markOf} installed=${installed}
       onComb=${() => $storeView.set("comb")} />
     <${Forms} />
@@ -136,7 +140,7 @@ export function store({ S }) {
     <div ref=${headRef} class="relative z-10 flex items-center justify-between pointer-events-none [&_button]:pointer-events-auto">
       ${headRow}
       <button type="button" class="st-icon" data-store-return aria-label=${T(t, "showShelf")}
-        onClick=${() => { setBloom(null); $storeView.set("showcase"); }}>${Icon("lucide:circle-dot")}</button>
+        onClick=${returnToShelf}>${Icon("lucide:circle-dot")}</button>
     </div>
     <${Comb} items=${items} groups=${groups} cell=${cellOf} top=${headH + 32} onOpen=${(it) => { const a = byId.get(it.id); if (a) tap(a); }} onFocus=${(it) => setFocus(byId.get(it.id) || null)}
       onBloom=${(it, at) => { const a = it ? byId.get(it.id) : null; if (a) { setShotIx(0); setBloom({ app: a, at }); } else setBloom(null); }} />

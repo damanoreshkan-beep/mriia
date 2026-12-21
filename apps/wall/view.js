@@ -182,7 +182,7 @@ export function wallView({ t, S, openScreen, closeScreen }) {
 
     <div class="min-h-0 min-w-0 px-[var(--ms-pad)] py-2">
       <div data-fitbox ref=${boxRef} class="w-full h-full flex items-center justify-center">
-        <span data-poster ref=${textRef} aria-label=${T(t, on ? "posterLabel" : "localDraft")}
+        <span data-poster ref=${textRef} role="group" aria-label=${T(t, on ? "posterLabel" : "localDraft")}
           class=${`w-full text-center font-bold ${on ? "text-white" : "text-white/60"}`} style=${FIT_CSS}>${text}</span>
       </div>
     </div>

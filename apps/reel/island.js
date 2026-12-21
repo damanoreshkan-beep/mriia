@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
+import { useBackLayer } from "/_rt/overlay.js";
 import { Island } from "/_rt/ui.js";
 import { resolveSearch, buildSearchUrl } from "/_rt/urlquery.js";
 import { hostOf, siteName } from "/_rt/sitelabel.js";
@@ -93,6 +94,8 @@ export function SourceIsland({ S, t, src, title, clip, depth, channel, page }) {
   const act = "btn btn-ghost btn-sm btn-circle shrink-0 border border-white/20 bg-white/10 text-white";
   const drawer = useStore($drawer), bases = useStore($searchBases);
   const base = searchBaseFor(src, bases);
+  const closeDrawer = () => $drawer.set("");
+  useBackLayer(!!drawer, closeDrawer);
   useEffect(() => { if ($drawer.get() === "cast") $drawer.set(""); }, [page]);
   useEffect(() => { $drawer.set(""); }, [src]);
   const row = html`<div class="flex items-center gap-1 min-w-0 max-w-full">
@@ -108,10 +111,10 @@ export function SourceIsland({ S, t, src, title, clip, depth, channel, page }) {
     </div>`;
   return html`<${Island} pinned at="bottom" tone="dark"
       className=${`flex flex-col gap-1 min-w-0 max-w-full ${drawer ? "rounded-[1.6rem] w-[min(30rem,100%)]" : "rounded-full"}`}>
-    ${drawer === "cast" ? html`<${CastDrawer} t=${t} onGo=${(p) => { $drawer.set(""); diveTo(S, p.url, p.name); }} />` : null}
+    ${drawer === "cast" ? html`<${CastDrawer} t=${t} onGo=${(p) => { closeDrawer(); diveTo(S, p.url, p.name); }} />` : null}
     ${drawer === "search"
-      ? html`<${SearchDrawer} t=${t} base=${base} onClose=${() => $drawer.set("")}
-          onFind=${(term) => { $drawer.set(""); openAsSource(S, buildSearchUrl(base, term), term, false); }} />`
+      ? html`<${SearchDrawer} t=${t} base=${base} onClose=${closeDrawer}
+          onFind=${(term) => { closeDrawer(); openAsSource(S, buildSearchUrl(base, term), term, false); }} />`
       : row}
   <//>`;
 }

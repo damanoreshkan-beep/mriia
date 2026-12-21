@@ -1,6 +1,8 @@
 const search = async (h, q) => {
-  for (const c of q) await h.keyDown(c);
-  await h.until('document.querySelectorAll("[data-fav]").length > 0');
+  if ((await h.prop(".mr-search textarea", "value"))?.toLowerCase() !== q.toLowerCase()) {
+    for (const c of q) await h.keyDown(c);
+  }
+  h.expect(await h.until('document.querySelectorAll("[data-fav]").length > 0'), "пошук не повернув статей");
 };
 
 export default [
@@ -20,7 +22,7 @@ export default [
     },
   },
   {
-    name: "тап по картці → сторінка статті, Back закриває", run: async (h) => {
+    name: "Back зі статті й сот повертає пошук, наступний Back очищує запит", run: async (h) => {
       await search(h, "Київ");
       await h.click(".aw-tap");
       h.expect(await h.until('document.querySelectorAll("[role=dialog]").length === 1'), "деталі не відкрились");
@@ -29,6 +31,13 @@ export default [
       await h.back();
       h.expect(await h.until('document.querySelectorAll("[role=dialog]").length === 0'), "Back не закрив деталі");
       h.expect((await h.count(".card")) > 0, "Back вийшов замість закрити деталі");
+      h.expect((await h.prop(".mr-search textarea", "value")).toLowerCase() === "київ", "після статті втрачено запит");
+      await h.click("[data-catalog-mode=list]");
+      h.expect(await h.until('!!document.querySelector("[data-comb]")'), "соти не відкрились");
+      await h.back();
+      h.expect(await h.until('document.querySelector(".mr-search textarea")?.value.toLowerCase() === "київ" && !!document.querySelector(".card")'), "після сот втрачено запит або знайдені статті");
+      await h.back();
+      h.expect(await h.until('document.querySelector(".mr-search textarea")?.value === "" && !document.querySelector(".card") && /Пошук у Вікіпедії/.test(document.body.textContent)'), "Back мав скинути весь запит і повернути підказку");
     },
   },
   {

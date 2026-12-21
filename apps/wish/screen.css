@@ -1,3 +1,17 @@
+.wish-skel {display:grid;gap:.625rem;pointer-events:none;--wish-ghost:color-mix(in srgb,var(--color-base-content) 11%,transparent)}
+.wish-skel i {display:block;background:var(--wish-ghost);border-radius:1rem}
+.wish-skel-head {display:grid;gap:var(--ms-gap);padding-bottom:.5rem}
+.wish-skel-head i:first-child {height:2.75rem;border-radius:2rem;width:86%}
+.wish-skel-head i:last-child {width:52%;height:1.35rem}
+.wish-skel-row {display:grid;grid-template-columns:2.75rem minmax(0,1fr) 2.75rem;align-items:center;gap:var(--ms-gap);padding:calc(var(--ms-pad)*.75);border-radius:var(--ms-r);background:var(--color-base-200)}
+.wish-skel-row > i {height:2.75rem;border-radius:var(--ms-r-in)}
+.wish-skel-row > i:last-child {border-radius:50%}
+.wish-skel-row span {display:grid;gap:.6rem}
+.wish-skel-row span i {height:.9rem}
+.wish-skel-row span i:last-child {width:38%;height:.65rem}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-mr-motion]:not([data-ms-lite]) .wish-skel {animation:msReveal var(--t-state) var(--ease-out)}
+}
 .wish-intro,.wish-blank {display:grid;align-content:center;gap:.95rem}
 .wish-intro h1 {font-size:1.28rem;font-weight:570;letter-spacing:-.03em}
 .wish-intro svg {width:100%;height:auto;max-height:34dvh}

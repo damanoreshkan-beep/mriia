@@ -4,7 +4,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { atom } from "nanostores";
-import { T } from "/_rt/i18n.js";
+import { media, T } from "/_rt/i18n.js";
 import { Player } from "/_rt/video.js";
 import { Segmented } from "/_rt/ui.js";
 import { Pixels } from "/_rt/skeleton.js";
@@ -125,7 +125,15 @@ export function iptv({ S }) {
         value=${cat} onChange=${(id) => $cat.set(id === cat ? "" : id)} />` : null}
       </div>
 
-      ${loading ? html`<div class="tv-grid">${Array.from({ length: 12 }).map((_, i) => html`<div key=${i} class="flex flex-col gap-1"><div class="aspect-video rounded-lg overflow-hidden"><${Pixels} cls="w-full h-full" /></div></div>`)}</div>`
+      ${loading ? html`<${Fragment}>
+          <div role="status" class="tv-count">${media("loading", loc)}</div>
+          <div class="tv-grid" data-skel aria-hidden="true">
+            ${Array.from({ length: 12 }, (_, i) => html`<div key=${i} class="tv-channel">
+              <span class="tv-image">${!lite && html`<${Pixels} cls="absolute inset-0" />`}</span>
+              <span class="tv-name"></span>
+            </div>`)}
+          </div>
+        </${Fragment}>`
         : err ? html`<div class="flex flex-col items-center gap-2 py-16 text-muted">${Icon("lucide:cloud-off", "text-4xl")}<div>${T(t, "loadErr")}</div><button class="btn btn-sm btn-outline rounded-2xl" onClick=${() => loadCountry(country)}>${T(t, "retry")}</button></div>`
         : !filtered.length ? html`<div class="flex flex-col items-center gap-2 py-16 text-muted">${Icon("lucide:tv-minimal", "text-4xl")}<div>${T(t, "noChannels")}</div></div>`
         : html`<${Fragment}>

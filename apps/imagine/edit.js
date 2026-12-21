@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { Fragment } from "preact";
 import { useState, useRef, useEffect } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { useBackLayer } from "/_rt/overlay.js";
 import { useKept } from "./kept.js";
 import { T, sys } from "/_rt/i18n.js";
 import { VPS_PROXY } from "/_rt/feed.js";
@@ -66,6 +67,7 @@ export function retouch({ S, toast }) {
     setSrcUrl(own(url)); setOriginal(url); setPhase("ready");
   };
   const backToChooser = () => { setPhase("empty"); };
+  useBackLayer(phase === "camera", backToChooser);
 
   const fail = (run, key) => { if (run !== runRef.current) return; holdRef.current?.(); holdRef.current = null; jobRef.current = null; setError(key); setPhase("error"); };
 

@@ -38,12 +38,18 @@ export default [
     },
   },
   {
-    name: "деталі бажання відкриваються, Back закриває", run: async (h) => {
-      await h.click("[data-open]"); await h.wait(250);
-      h.expect((await h.prop("#w-detail", "open")) === true, "деталі не відкрились");
+    name: "Back скасовує редагування бажання, наступний Back закриває деталі", run: async (h) => {
+      await h.click("[data-open]");
+      h.expect(await h.until('document.querySelector("#w-detail")?.open === true'), "деталі не відкрились");
       h.expect((await h.count("#d-del")) === 1, "немає кнопки видалення в деталях");
-      await h.back(); await h.wait(250);
-      h.expect((await h.prop("#w-detail", "open")) !== true, "Back не закрив деталі");
+      await h.click("#d-edit");
+      h.expect(await h.until('document.querySelector("#w-sheet")?.open && document.querySelector("#w-name")?.value === "Велосипед"'), "редактор не відкрив бажання");
+      await h.type("#w-name", "Незбережена зміна");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("#w-sheet")?.open && document.querySelector("#w-detail")?.open === true'), "Back мав закрити лише редактор");
+      h.expect((await h.text("#w-detail")).includes("Велосипед"), "чернетка змінила назву бажання");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("#w-detail")?.open && !!document.querySelector("[data-wish]")'), "Back не повернув список бажань");
     },
   },
   {

@@ -1,6 +1,7 @@
 import { html } from "htm/preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { useBackLayer } from "/_rt/overlay.js";
 import { T } from "/_rt/i18n.js";
 import { Sheet, Island, Stage, Transport, Segmented } from "/_rt/ui.js";
 import { Chooser, Camera } from "/_rt/intake.js";
@@ -23,6 +24,8 @@ export function rukh({ t, S, screen, closeScreen, toast, undo }) {
   const model = useStore($model), models = useStore($models), loc = useStore(S.locale);
   const reel = useStore($reel), reelJob = useStore($reelJob), length = useStore($length);
   const [cam, setCam] = useState(false);
+  const closeCamera = () => setCam(false);
+  useBackLayer(cam, closeCamera);
   const videoRef = useRef();
   useEffect(() => { boot(); }, []);
   useEffect(() => { attachVideo(videoRef.current || null); return () => attachVideo(null); }, []);
@@ -51,7 +54,7 @@ export function rukh({ t, S, screen, closeScreen, toast, undo }) {
         ${""}
         <video ref=${videoRef} data-clip=${clip ? clip.id : null} playsinline loop muted preload="metadata" class=${`absolute inset-0 w-full h-full object-contain bg-black ${showClip ? "" : "hidden"}`}></video>
         ${cam ? html`<${Camera} loc=${loc} reason=${T(t, "camReason")} privacy=${T(t, "primePrivacy")}
-            onCapture=${(d) => { setSrc(d); setCam(false); }} onClose=${() => setCam(false)} onSettings=${() => permRequest("camera")} />`
+            onCapture=${(d) => { setSrc(d); setCam(false); }} onClose=${closeCamera} onSettings=${() => permRequest("camera")} />`
           : src ? html`<img data-picture src=${src} alt="" class="absolute inset-0 w-full h-full object-contain bg-black" />
             <button data-remove-picture data-haptic="bump" aria-label=${T(t, "removePicture")} class="rk-chip absolute top-3 left-3 z-10 btn btn-circle btn-sm border-0"
               onClick=${() => { const restore = removeSrc(); undo && undo(restore, T(t, "pictureRemoved")); }}>${Icon("lucide:x", "text-base")}</button>

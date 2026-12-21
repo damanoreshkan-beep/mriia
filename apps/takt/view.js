@@ -6,6 +6,7 @@ import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
 import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
+import { useBackLayer } from "/_rt/overlay.js";
 import { haptic, wakeLock } from "/_rt/sensors.js";
 import { holdAudio } from "/_rt/mediasession.js";
 import { gate } from "/_rt/gate.js";
@@ -1082,6 +1083,7 @@ function Editor({ t, d, toast }) {
 export function taktDash({ t, toast }) {
   const d = useStore($dash);
   const editing = useStore($edit);
+  useBackLayer(editing, () => $edit.set(false));
   const [sec, setSec] = useState("layers");
   const [expanded, setExpanded] = useState(() => globalThis.innerHeight < 600);
   const add = useAddPic(t, toast);

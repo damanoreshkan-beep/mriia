@@ -31,6 +31,10 @@ export default [
       h.expect((await h.count("[data-photo]")) === 0, "фото не прибралось");
       h.expect((await h.count("[data-go]")) === 1, "немає кнопки ліпки");
       h.expect(await h.attr("[data-go]", "disabled") !== null, "ліпка активна без фото");
+      await h.click("[data-src-camera]");
+      h.expect(await h.until('document.querySelector("[data-prime]")', 3000), "камера не відкрилася");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("[data-prime]") && document.querySelector("[data-src-camera]")', 3000), "Back не повернув вибір фото");
     },
   },
 ];

@@ -1,6 +1,9 @@
-const layouts = new Set("board books breath calendar camera chart device dial empty feed flower form game instrument jobs ledger library map mixer people player posters profile saved shop stage steps".split(" "));
+import { pageMotion } from "../rt/transition-plan.js";
+
+const layouts = new Set(Object.keys(pageMotion));
+const motions = new Set(Object.values(pageMotion));
 const artwork = new Set("columns icon initial jacket mark portrait poster rank thumbnail ticker".split(" "));
-const fields = new Set("layout caption shortcut title art emptyTo streamKey image note controls fullName updated".split(" "));
+const fields = new Set("layout motion caption shortcut title art emptyTo streamKey image note controls fullName updated currency".split(" "));
 const label = (v) => ["uk", "en"].every((language) => typeof v?.[language] === "string" && v[language].trim());
 
 export function initialScreens(spec, dictionaries) {
@@ -34,8 +37,9 @@ export function checkScreens(spec, pages) {
     const page = pages[id];
     if (!page || !layouts.has(page.layout)) fail(id, "unknown or missing layout");
     for (const key of Object.keys(page)) if (!fields.has(key)) fail(id, `unknown field ${key}`);
+    if ("motion" in page && (!motions.has(page.motion) || ["profile", "list"].includes(tab.type))) fail(id, "invalid motion");
     if ((page.layout === "profile") !== (tab.type === "profile")) fail(id, "unexpected profile layout");
-    for (const key of ["art", "title", "controls", "streamKey", "image", "updated", "emptyTo", "note", "fullName"]) {
+    for (const key of ["art", "title", "controls", "streamKey", "image", "updated", "emptyTo", "note", "fullName", "currency"]) {
       if (key in page && tab.type !== "list") fail(id, `${key} needs a list`);
     }
     for (const key of ["caption", "shortcut"]) {
@@ -48,7 +52,13 @@ export function checkScreens(spec, pages) {
         if (!c || !["toggle", "select", "segment"].includes(c.type) || c.type !== "toggle" && !c.options?.length) fail(id, `unknown control ${key}`);
       }
     }
-    for (const key of ["updated", "fullName"]) if (key in page && typeof page[key] !== "boolean") fail(id, `invalid ${key}`);
+    for (const key of ["updated", "fullName", "currency"]) if (key in page && typeof page[key] !== "boolean") fail(id, `invalid ${key}`);
+    if ("currency" in page) {
+      const { lead, trailing } = tab.card || {};
+      if (page.art !== "ticker" || lead === trailing || ![lead, trailing].every((v) => typeof v === "string" && v.trim())) {
+        fail(id, "currency needs a ticker with distinct lead and trailing fields");
+      }
+    }
     if ("note" in page && !label(page.note)) fail(id, "missing note translation");
     if (tab.type === "profile" && !label(page.caption)) fail(id, "missing profile caption");
     if (tab.type === "list" && (!label(page.title) || !artwork.has(page.art))) fail(id, "missing list title or art");

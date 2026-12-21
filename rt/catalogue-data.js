@@ -51,6 +51,23 @@ export function initialsOf(value) {
   return (String(value || "").match(/[\p{L}\d]+/gu) || []).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 }
 
+const currencyFormats = new Map();
+
+export function currencyQuote(item, card, locale) {
+  if (!currencyFormats.has(locale)) {
+    currencyFormats.set(locale, {
+      names: Intl.DisplayNames && new Intl.DisplayNames(locale, { type: "currency", fallback: "none" }),
+      rates: new Intl.NumberFormat(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4, useGrouping: false }),
+    });
+  }
+  const { names, rates } = currencyFormats.get(locale);
+  const code = item[card.lead], source = item[card.title], value = item[card.trailing];
+  const name = typeof code === "string" && /^[A-Z]{3}$/i.test(code) ? names?.of(code) : null;
+  const title = name ? name[0].toLocaleUpperCase(locale) + name.slice(1) : source || code;
+  const aliases = [...new Set([title, source, code])].filter(Boolean).join(" ");
+  return { title, aliases, amount: Number.isFinite(value) ? rates.format(value) : null };
+}
+
 export function currentPages(load) {
   let active;
   return (params) => {

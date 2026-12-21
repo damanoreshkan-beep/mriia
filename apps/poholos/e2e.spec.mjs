@@ -47,6 +47,11 @@ export default [
       await h.tap('[data-nick-save]');
       await h.wait(250);
       h.expect(/тест123/.test(await h.text('[data-me]')), "новий нік не застосувався на карті");
+      await h.tap('[data-me]');
+      h.expect(await h.until('document.querySelector("[data-nick-input]")?.value === "тест123"'), "збережений нік не потрапив у поле");
+      await h.type('[data-nick-input]', "чернетка");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("[data-nick-input]") && document.querySelector("[data-me]")?.textContent === "тест123"'), "Back не скасував редагування ніка");
     },
   },
   {
@@ -57,6 +62,13 @@ export default [
       await h.tap('[data-node]');
       await h.wait(400);
       h.expect((await h.count('[data-thread]')) === 1, "тап по точці не відкрив приватну гілку");
+      const peer = await h.attr('[data-thread]', 'data-thread');
+      await h.type('[data-say]', "чернетка");
+      h.expect(await h.until('document.querySelector("[data-say]")?.value === "чернетка"'), "чернетку не введено");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("[data-thread]") && document.querySelectorAll("[data-peer]").length === 2'), "Back не повернув до списку співрозмовників");
+      await h.tap(`[data-peer]:not([data-peer="${peer}"])`);
+      h.expect(await h.until('document.querySelector("[data-thread] [data-say]")?.value === ""'), "чернетка перейшла в іншу гілку");
       await h.tap('[data-thread-back]');
       await h.wait(200);
     },

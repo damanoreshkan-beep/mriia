@@ -1,5 +1,5 @@
 {
-  "rates": {"layout":"ledger","title":{"uk":"Курси до USD","en":"Rates in USD"},"art":"ticker"},
+  "rates": {"layout":"ledger","title":{"uk":"Курси до USD","en":"Rates in USD"},"art":"ticker","currency":true},
   "convert": {"layout":"ledger"},
   "me": {"layout":"profile","caption":{"uk":"Джерело курсів","en":"Exchange rate source"}}
 }

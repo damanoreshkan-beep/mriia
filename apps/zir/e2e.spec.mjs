@@ -80,6 +80,10 @@ export default [
       await h.click("[data-new]"); await h.wait(200);
       h.expect((await h.count("[data-source]")) === 1, "вибір джерела не показано");
       h.expect((await h.count("[data-src-upload]")) === 1 && (await h.count("[data-src-camera]")) === 1 && (await h.count("[data-src-last]")) === 1, "не всі три джерела");
+      await h.click("[data-src-camera]");
+      h.expect(await h.until('document.querySelector("[data-prime]")', 3000), "камера не відкрилася");
+      await h.back();
+      h.expect(await h.until('!document.querySelector("[data-prime]") && document.querySelector("[data-src-camera]")', 3000), "Back не повернув вибір фото");
       await h.click("[data-src-last]"); await h.wait(200);
       h.expect((await h.count("[data-result]")) === 1, "остання картинка не стала джерелом");
       h.expect((await h.count("[data-go]:disabled")) === 0, "кнопка дії вимкнена при наявному фото");

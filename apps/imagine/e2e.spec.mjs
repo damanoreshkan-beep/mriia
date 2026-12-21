@@ -10,6 +10,12 @@ export default [
       h.expect((await h.count("#prompt")) === 1, "немає поля опису");
       h.expect((await h.count("[data-go]")) === 1, "немає кнопки генерації");
       h.expect((await h.count("[data-save]")) === 1, "немає кнопки збереження");
+      h.expect(await h.until(`(() => {
+        const panel = document.querySelector(".im-composer")?.getBoundingClientRect();
+        const go = document.querySelector("[data-go]")?.getBoundingClientRect();
+        const dock = document.querySelector("[data-dock]")?.getBoundingClientRect();
+        return panel && go && dock && panel.width > innerWidth * .6 && go.left >= panel.left && go.right <= panel.right && go.bottom <= dock.top + 1;
+      })()`), "зона керування обрізана або перекрита навігацією");
     },
   },
   {
@@ -151,6 +157,12 @@ export default [
       h.expect((await h.count("[data-tags] .badge")) >= 3, "немає тегів під текстом");
       h.expect((await h.count("[data-copy]")) === 1, "немає кнопки копіювання");
       h.expect((await h.count("[data-ask]")) === 1, "немає кнопки «спитати ще»");
+      const description = await h.text("[data-text]");
+      await h.click("[data-text-size]");
+      h.expect(await h.until('document.querySelector("[data-text-size]")?.getAttribute("aria-expanded") === "true"', 3000), "опис не розгорнувся");
+      await h.back();
+      h.expect(await h.until('document.querySelector("[data-text-size]")?.getAttribute("aria-expanded") === "false"', 3000), "Back не згорнув опис");
+      h.expect(await h.text("[data-text]") === description, "після Back змінився опис");
     },
   },
   {
@@ -181,6 +193,21 @@ export default [
       h.expect((await h.count("[data-edit]")) === 1, "не перейшло в Онови");
       h.expect((await h.attr("[data-result]", "src")) === photo, "фото з Опиши не стало джерелом в Онови");
       h.expect(/Гірське озеро/.test(await h.prop("#prompt", "value")), "опис не став інструкцією");
+    },
+  },
+  {
+    name: "Back повертає з камери до вибору фото в редакторі й читанні", run: async (h) => {
+      for (const tab of ["edit", "read"]) {
+        await h.click(`[data-tab="${tab}"]`);
+        const panel = tab === "edit" ? "[data-edit]" : "[data-read]";
+        h.expect(await h.until(`document.querySelector("${panel}") && document.querySelector("[data-new]")`, 3000), `не відкрився розділ ${tab}`);
+        await h.click("[data-new]");
+        h.expect(await h.until('document.querySelector("[data-src-camera]")', 3000), `${tab} не пропонує камеру`);
+        await h.click("[data-src-camera]");
+        h.expect(await h.until('document.querySelector("[data-prime]")', 3000), `${tab} не відкрив камеру`);
+        await h.back();
+        h.expect(await h.until('!document.querySelector("[data-prime]") && document.querySelector("[data-src-camera]")', 3000), `Back не закрив камеру в ${tab}`);
+      }
     },
   },
   {

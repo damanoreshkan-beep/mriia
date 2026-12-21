@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { Fragment } from "preact";
 import { useState, useRef, useEffect } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { useBackLayer } from "/_rt/overlay.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { taskCall } from "/_rt/task.js";
@@ -39,6 +40,7 @@ export function describe({ S, toast }) {
   const [phase, setPhase] = useState(gate ? "done" : "empty");
   const [srcUrl, setSrcUrl] = useState(gate ? mockArt(5) : null);
   const [expanded, setExpanded] = useState(false);
+  useBackLayer(phase === "done" && expanded, () => setExpanded(false));
   useEffect(() => { setExpanded(false); }, [phase]);
   const [question, setQuestion] = useState("");
   const [text, setText] = useState(gate ? gateText : "");
@@ -51,6 +53,7 @@ export function describe({ S, toast }) {
 
   const loadSource = (url) => { runRef.current++; setText(""); setError(null); setQuestion(""); setSrcUrl(own(url)); setPhase("ready"); };
   const backToChooser = () => { runRef.current++; setText(""); setError(null); setPhase("empty"); };
+  useBackLayer(phase === "camera", backToChooser);
   const fail = (run, key) => { if (run === runRef.current) { setError(key); setPhase("error"); } };
 
   const read = async () => {

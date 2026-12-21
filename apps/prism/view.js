@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { useBackLayer } from "/_rt/overlay.js";
 import { T } from "/_rt/i18n.js";
 import { Segmented, Sheet } from "/_rt/ui.js";
 import { downloadUrl, shareFile } from "/_rt/apk.js";
@@ -34,6 +35,8 @@ export function prism({ S, toast }) {
   const t = useStore(S.t), loc = useStore(S.locale), screen = useStore(S.screen), theme = useStore(S.theme), materials = useStore(S.materials);
   const src = useStore(M.$src), tiles = useStore(M.$tiles), styles = useStore(M.$styles), err = useStore(M.$err), sess = useStore(session);
   const [camera, setCamera] = useState(false);
+  const closeCamera = () => setCamera(false);
+  useBackLayer(camera, closeCamera);
   const [mode, setMode] = useState(theme === "signal-light" ? "light" : "dark");   
   useEffect(() => { setMode(theme === "signal-light" ? "light" : "dark"); }, [theme]);
   useEffect(() => { M.loadStyles(); }, [sess?.sid]);
@@ -51,7 +54,7 @@ export function prism({ S, toast }) {
   const share = async () => { if (!viewTile?.url) return; try { const r = await shareFile(viewTile.blob || await (await fetch(viewTile.url)).blob(), fileName()); if (r === "saved") toast?.(T(t, "saved")); } catch { toast?.(T(t, "eFailed")); } };
 
   if (camera) return html`<div class="relative h-full min-h-0"><${Camera} loc=${loc} reason=${T(t, "primeReason")} privacy=${T(t, "primePrivacy")} onSettings=${() => S.screen.set("perms")}
-    onCapture=${(u) => { setCamera(false); M.setSource(u); }} onClose=${() => setCamera(false)} /></div>`;
+    onCapture=${(u) => { setCamera(false); M.setSource(u); }} onClose=${closeCamera} /></div>`;
 
   return html`<div data-prism data-mode=${mode} data-done=${done} class="flex flex-col gap-[var(--ms-gap)] p-[var(--ms-pad)]">
     ${!src ? html`<section data-empty class="flex flex-col gap-[var(--ms-gap)]">

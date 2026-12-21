@@ -2,8 +2,8 @@
 .pulse-reading #rate {font-size:clamp(2.5rem,15vw,4.7rem);font-weight:550;letter-spacing:-.055em;line-height:1.04}
 .pulse-reading [data-top] {min-height:2.1rem;min-width:2.75rem;background:var(--mr-wash);color:var(--color-base-content);border:0}
 [data-scope] .pulse-filter {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:0;box-shadow:none;background:none;border-radius:0}
-.pulse-filter > .input,.pulse-filter > select {min-width:0;width:100%;height:2.85rem}
-.pulse-filter > .input {padding-inline:.75rem}
+.pulse-filter > .input,.pulse-filter > select {grid-column:1/-1;min-width:0;width:100%;min-height:2.85rem}
+.pulse-filter > .input {padding:.45rem .75rem;height:auto}
 .pulse-filter textarea {min-width:0;width:100%;font-size:1rem}
 .pulse-filter > div {grid-column:span 2}
 .pulse-filter [data-filter] {min-height:2.75rem;height:auto;padding-block:.4rem;font-weight:510}

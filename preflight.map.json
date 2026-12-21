@@ -16,8 +16,8 @@
     "wabt": "npm:wabt@1.0.36",
     "motion": "https://esm.sh/motion@11.18.2",
     "lodash-es": "https://esm.sh/lodash-es@4.17.21",
-    "@microspec/core/preflight": "jsr:@microspec/core@1.2.235/preflight",
-    "canvas": "https://jsr.io/@microspec/core/1.2.235/packages/gates/canvas-stub.js",
+    "@microspec/core/preflight": "jsr:@microspec/core@1.2.237/preflight",
+    "canvas": "https://jsr.io/@microspec/core/1.2.237/packages/gates/canvas-stub.js",
     "/_rt/acts.js": "./rt/acts.js",
     "/_rt/afterbeat.js": "./rt/afterbeat.js",
     "/_rt/afterdark.js": "./rt/afterdark.js",
@@ -122,6 +122,8 @@
     "/_rt/tide.js": "./rt/tide.js",
     "/_rt/timescale.js": "./rt/timescale.js",
     "/_rt/trace.js": "./rt/trace.js",
+    "/_rt/transition-plan.js": "./rt/transition-plan.js",
+    "/_rt/transitions.js": "./rt/transitions.js",
     "/_rt/underrated.js": "./rt/underrated.js",
     "/_rt/urlsafe.js": "./rt/urlsafe.js",
     "/_rt/v2m.js": "./rt/v2m.js",
@@ -136,8 +138,8 @@
     "/_rt/ytlikes.js": "./rt/ytlikes.js",
     "/_rt/zhym.js": "./rt/zhym.js",
     "/_rt/zodiac.js": "./rt/zodiac.js",
-    "https://jsr.io/@microspec/core/1.2.235/packages/runtime/backend.js": "./rt/backend.js",
-    "/_rt/": "https://jsr.io/@microspec/core/1.2.235/packages/runtime/",
-    "@microspec/core/runtime/": "https://jsr.io/@microspec/core/1.2.235/packages/runtime/"
+    "https://jsr.io/@microspec/core/1.2.237/packages/runtime/backend.js": "./rt/backend.js",
+    "/_rt/": "https://jsr.io/@microspec/core/1.2.237/packages/runtime/",
+    "@microspec/core/runtime/": "https://jsr.io/@microspec/core/1.2.237/packages/runtime/"
   }
 }

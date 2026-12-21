@@ -2,6 +2,24 @@ const load = async (h) => { for (let i = 0; i < 24; i++) { if ((await h.count("[
 export default [
   { name: "стрічка вантажиться з картками", run: async (h) => { await load(h);
     h.expect((await h.count(".card")) > 3, "немає карток"); } },
+  { name: "Back із сот відновлює пошук, наступний Back повертає каталог", run: async (h) => {
+    const field = ".mr-search textarea";
+    h.expect(await h.until('document.querySelectorAll("[data-results] [data-item]").length > 3'), "каталог не завантажився");
+    const title = (await h.prop(".mr-results .mr-open strong", "textContent")).trim();
+    const count = await h.attr("[data-results]", "data-results");
+    await h.scrollTo(120);
+    const y = await h.scrollY();
+    await h.type(field, title.slice(0, 1));
+    await h.type(field, title);
+    const match = `document.querySelector(".mr-search textarea")?.value === ${JSON.stringify(title)} && document.querySelectorAll("[data-results] [data-item]").length === 1`;
+    h.expect(await h.until(match), "запит не знайшов книжку");
+    await h.click("[data-catalog-mode=list]");
+    h.expect(await h.until('!!document.querySelector("[data-comb]")'), "соти не відкрились");
+    await h.back();
+    h.expect(await h.until(match), "після сот втрачено запит або його результат");
+    await h.back();
+    h.expect(await h.until(`document.querySelector(".mr-search textarea")?.value === "" && document.querySelector("[data-results]")?.dataset.results === "${count}" && Math.abs(scrollY - ${y}) <= 1`), "один Back мав скинути весь запит і повернути список на місце");
+  } },
   { name: "картка відкриває деталі, а не викидає з апки", run: async (h) => { await load(h);
     h.expect((await h.count(".card[href]")) === 0, "картка — зовнішнє посилання; тап має вести в деталі");
     await h.click(".aw-tap"); await h.wait(350);
@@ -14,6 +32,11 @@ export default [
     h.expect(await h.until('!!document.querySelector("[data-letters][data-open]")'), "літери не розгорнулись");
     await h.click('.ms-lk[data-lit]:not([data-k="⇄"]):not([data-k="⌫"])');
     h.expect(await h.until(`document.querySelectorAll("[data-item]").length < ${base} && document.querySelectorAll("[data-item]").length > 0`), "літера не звузила соти");
+    const filtered = await h.count("[data-item]");
+    await h.back();
+    h.expect(await h.until(`!document.querySelector("[data-letters][data-open]") && document.querySelectorAll("[data-item]").length === ${filtered}`), "Back мав згорнути лише клавіатуру");
+    await h.click(".ms-letters-hit");
+    h.expect(await h.until('!!document.querySelector("[data-letters][data-open]")'), "літери не відкрились повторно");
     await h.click('.ms-lk[data-k="⌫"]');
     h.expect(await h.until(`document.querySelectorAll("[data-item]").length === ${base}`), "⌫ не повернув усі соти"); } },
   { name: "збереження: закладка → Збережені", run: async (h) => { await load(h);

@@ -7,7 +7,10 @@
 .tv-filters [data-cat] {min-height:2.65rem;font-size:.91rem}
 .tv-count {font:500 .84rem/1.35 var(--font-mono);color:var(--mr-quiet)}
 .tv-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.15rem .8rem}
-.tv-channel {display:grid;gap:.45rem;position:relative;text-align:start;align-content:start;min-width:0;cursor:pointer}
+.tv-channel {display:grid;gap:.45rem;position:relative;text-align:start;align-content:start;min-width:0}
+button.tv-channel {cursor:pointer}
+.tv-grid[data-skel] .tv-image {width:100%}
+.tv-grid[data-skel] .tv-name::before {content:"";display:block;width:70%;height:.75em;margin-block:.28em;border-radius:1em;background:var(--color-base-200)}
 .tv-image {display:grid;place-items:center;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:var(--ms-r-in);background:var(--mr-wash)}
 .tv-channel:nth-child(3n+1) .tv-image {background:color-mix(in srgb,var(--color-accent) 9%,var(--color-base-100))}
 .tv-image strong {font-size:1.6rem;letter-spacing:-.04em;font-weight:560}

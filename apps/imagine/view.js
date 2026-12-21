@@ -190,7 +190,7 @@ export function imagine({ S, toast }) {
         ${more ? html`<span class="w-1.5 h-1.5 rounded-full bg-current im-more"></span>` : null}
       </div>` : null}
 
-      <div ref=${islandRef} class="im-form p-[var(--ms-gap)] pt-0 pointer-events-auto">
+      <div ref=${islandRef} class="im-composer p-[var(--ms-gap)] pt-0 pointer-events-auto">
       ${phase === "idle" ? html`<div class="im-intro"><h2>${T(t, "makeHeading")}</h2></div>` : null}
       <${Island} className="w-full max-w-xl mx-auto flex flex-col gap-[var(--ms-gap)]">
         ${""}

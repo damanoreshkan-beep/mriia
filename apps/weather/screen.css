@@ -1,4 +1,4 @@
-html[data-mr-page=now] button[data-live] {
+html[data-mr-page=now] [data-dash-place] {
   margin-bottom: .3rem;
   padding: .5rem .85rem;
   gap: .45rem;
@@ -14,11 +14,12 @@ html[data-mr-page=now] button[data-live] {
   border-radius: var(--ms-ctl);
   background: color-mix(in srgb,var(--color-base-100) 80%,transparent);
 }
-html[data-mr-page=now] button[data-live] + div {
+html[data-mr-page=now] [data-dash-place][data-dash-blank] { background: var(--mr-hairline); }
+html[data-mr-page=now] [data-dash-place] + div {
   padding-bottom: .3rem;
   letter-spacing: -.04em;
 }
-html[data-mr-page=now] button[data-live] ~ .divide-x {
+html[data-mr-page=now] [data-dash-place] ~ .divide-x {
   max-width: 100%;
   margin-block-start: .65rem;
   row-gap: .5rem;
@@ -28,20 +29,20 @@ html[data-mr-page=now] [role=group]:has([data-curve]) { scroll-snap-type:x proxi
 html[data-mr-page=now] [role=group] div:has(> [data-striptime]) { scroll-snap-align:start; }
 html[data-mr-page=now] [data-striptime] { font-size: .82rem; }
 html[data-mr-page=now] [data-daybar] { height: .45rem; }
-html[data-mr-page=now] div:has(> [data-daybar]) { min-height: var(--ms-ctl); }
-html[data-mr-page=now] div:has(> [data-daybar]) iconify-icon { color: var(--color-base-content); }
+html[data-mr-page=now] [data-dash-day] { min-height: var(--ms-ctl); }
+html[data-mr-page=now] [data-dash-day] iconify-icon { color: var(--color-base-content); }
 html[data-mr-page=now][data-ms-lite] [data-stage] {
   background: linear-gradient(170deg, color-mix(in srgb,var(--app-accent) 11%,var(--color-base-100)), transparent 75%);
 }
 @media (max-height:680px), (max-width:345px) {
-  html[data-mr-page=now] div:has(>button[data-live]) {
+  html[data-mr-page=now] div:has(>[data-dash-place]) {
     display:grid;
     grid-template-columns: auto minmax(0,1fr);
     gap: .25rem .75rem;
   }
-  html[data-mr-page=now] button[data-live],
-  html[data-mr-page=now] button[data-live] ~ .divide-x { grid-column:1/-1; justify-self:center; }
-  html[data-mr-page=now] button[data-live] + div { --ms-hero: clamp(2.6rem,15vw,4.4rem); }
-  html[data-mr-page=now] button[data-live] ~ .divide-x > div { padding-inline:.5rem; }
-  html[data-mr-page=now] div:has(> [data-daybar]) { gap:.45rem; }
+  html[data-mr-page=now] [data-dash-place],
+  html[data-mr-page=now] [data-dash-place] ~ .divide-x { grid-column:1/-1; justify-self:center; }
+  html[data-mr-page=now] [data-dash-place] + div { --ms-hero: clamp(2.6rem,15vw,4.4rem); }
+  html[data-mr-page=now] [data-dash-place] ~ .divide-x > div { padding-inline:.5rem; }
+  html[data-mr-page=now] [data-dash-day] { gap:.45rem; }
 }

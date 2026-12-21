@@ -7,6 +7,7 @@ import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
+import { useBackLayer } from "/_rt/overlay.js";
 import { Island } from "/_rt/ui.js";
 import { permRequest } from "/_rt/permissions.js";
 import { shell } from "/_rt/shell.js";
@@ -19,6 +20,7 @@ const near = (t, n) => n === 0 ? T(t, "nearNone") : n === 1 ? T(t, "nearOne") : 
 const RCPT = { sent: "rcptSent", delivered: "rcptDelivered", read: "rcptRead", queued: "rcptQueued" };
 
 const $peer = atom(null);
+const closeThread = () => $peer.set(null);
 
 const $nick = persistentAtom("poholos:nick", "", { encode: String, decode: String });
 const JC = (init) => ({ encode: JSON.stringify, decode: (s) => { try { return JSON.parse(s); } catch { return init; } } });
@@ -78,6 +80,8 @@ function Field({ t, peers, onPeer }) {
   const [draft, setDraft] = useState("");
   const myName = nick || s.nick || "";
   const openEdit = () => { setDraft(myName); setEditing(true); };
+  const cancel = () => setEditing(false);
+  useBackLayer(editing, cancel);
   const commit = () => { const v = draft.trim().slice(0, 24); if (v) { $nick.set(v); setNick(v); } setEditing(false); };
   const ref = useRef(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -117,7 +121,7 @@ function Field({ t, peers, onPeer }) {
                 <textarea rows="1" data-line class="ph-nick-input" data-nick-input autofocus value=${draft} maxLength="24"
                   placeholder=${T(t, "you")} aria-label=${T(t, "nick")} spellcheck="false"
                   onInput=${(e) => setDraft(e.currentTarget.value)}
-                  onKeyDown=${(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } else if (e.key === "Escape") { setEditing(false); } }}></textarea>
+                  onKeyDown=${(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } else if (e.key === "Escape") { cancel(); } }}></textarea>
                 <button class="ph-nick-save" data-nick-save aria-label=${T(t, "send")} onClick=${commit}>${Icon("lucide:check")}</button>
               </span>`
             : html`<button class="ph-site-name ph-me-edit" data-me aria-label=${T(t, "nick")}
@@ -230,9 +234,10 @@ export function dm({ S }) {
   const threads = useStore($threads);
   const seen = useStore($seen);
   const open = useStore($peer);
+  useBackLayer(!!open, closeThread);
   useEffect(() => { start().then(ensureNick); }, []);
 
-  if (open) return Thread({ t, loc, peerID: open });
+  if (open) return html`<${Thread} key=${open} t=${t} loc=${loc} peerID=${open} />`;
 
   if (peers.length === 0) return html`<${Fragment}>
     <div class="ph-wrap h-full">
@@ -360,7 +365,7 @@ function Thread({ t, loc, peerID }) {
   return html`<${Fragment}>
     <div class="ph-wrap h-full" data-thread=${peerID}>
       <div class="flex items-center gap-2">
-        <button class="btn btn-ghost btn-sm btn-circle shrink-0" data-thread-back aria-label="←" onClick=${() => $peer.set(null)}>
+        <button class="btn btn-ghost btn-sm btn-circle shrink-0" data-thread-back aria-label="←" onClick=${closeThread}>
           ${Icon("lucide:arrow-left")}</button>
         <div class="flex-1 min-w-0">
           <div class="truncate font-medium leading-tight">${peer?.nick || peerID}</div>

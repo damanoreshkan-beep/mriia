@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { useBackLayer } from "/_rt/overlay.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { Island, Stage } from "/_rt/ui.js";
@@ -23,6 +24,8 @@ const CSS = `.lp-scan{position:absolute;left:0;right:0;height:2px;background:lin
 export function lipka({ S, toast }) {
   const t = useStore(S.t), loc = useStore(S.locale);
   const st = useStore(M.$st);
+  const closeCamera = () => M.patch({ phase: "empty" });
+  useBackLayer(st.phase === "camera", closeCamera);
   const working = st.phase === "working", done = st.phase === "done" && !!st.out;
   const ctx = { t, loc };
   const [, tick] = useState(0);
@@ -34,7 +37,7 @@ export function lipka({ S, toast }) {
 
   const stage = () => {
     if (st.phase === "empty") return html`<${Chooser} loc=${loc} onPick=${M.setSource} onCamera=${() => M.patch({ phase: "camera" })} />`;
-    if (st.phase === "camera") return html`<${Camera} loc=${loc} reason=${T(t, "primeReason")} privacy=${T(t, "primePrivacy")} onSettings=${() => S.screen.set("perms")} onCapture=${M.setSource} onClose=${() => M.patch({ phase: "empty" })} />`;
+    if (st.phase === "camera") return html`<${Camera} loc=${loc} reason=${T(t, "primeReason")} privacy=${T(t, "primePrivacy")} onSettings=${() => S.screen.set("perms")} onCapture=${M.setSource} onClose=${closeCamera} />`;
     return html`<div class="absolute inset-0 flex items-center justify-center p-[var(--ms-gap)] pb-6">
       <div class="relative max-w-full max-h-full">
         <img data-photo src=${st.src} alt="" class=${`max-w-full max-h-full rounded-[var(--ms-r)] object-contain sf-raised ${working ? "opacity-70" : ""} transition-opacity duration-[var(--t-state)] ease-[var(--ease-out)]`} />
