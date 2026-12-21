@@ -15,6 +15,7 @@ import { ptyName } from "/_rt/rds.js";
 import { USB_FILTERS } from "/_rt/hackrf.js";
 import { receiverPort, useReceiver } from "/_rt/usb-ui.js";
 import { createUsbSession } from "/_rt/usbsession.js";
+import { audioStart } from "./playback.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""}></iconify-icon>`;
 const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { } };
@@ -48,10 +49,10 @@ function ensureAudio() {
   return audioCtx;
 }
 function pushAudio(f32) {
-  const c = audioCtx; if (!c || !f32.length) return;
+  const c = audioCtx; if (!c || !f32.length || !$playing.get() || c.state !== "running") return;
   const buf = c.createBuffer(1, f32.length, OUT_RATE); buf.copyToChannel(f32, 0);
   const s = c.createBufferSource(); s.buffer = buf; s.connect(gainNode);
-  const now = c.currentTime; if (nextT < now + 0.08) nextT = now + 0.08;
+  nextT = audioStart(c.currentTime, nextT);
   s.start(nextT); nextT += f32.length / OUT_RATE;
 }
 const rssiLevel = (db) => Math.max(0, Math.min(1, (db + 60) / 40));
@@ -64,7 +65,7 @@ const rf = createUsbSession({
   transport,
   onOpen: () => { const c = ensureAudio(); c?.resume?.(); },
   start: () => ({ type: "start", freq: $freq.get(), lna: $lna.get(), vga: $vga.get(), amp: $amp.get(), tcUs: $tc.get() }),
-  reset: () => { $rds.set({ ...EMPTY_RDS }); $signal.set(0); $scan.set({ active: false, frac: 0 }); },
+  reset: () => { pause(); $rds.set({ ...EMPTY_RDS }); $signal.set(0); $stereo.set(false); $scan.set({ active: false, frac: 0 }); },
   onMessage: (m) => {
     if (m.type === "audio") pushAudio(new Float32Array(m.buf));
     else if (m.type === "signal") { $signal.set(rssiLevel(m.rssi)); $stereo.set(!!m.stereo); }
@@ -94,7 +95,7 @@ function toggleSave(undo) {
 }
 
 const connect = () => { buzz(12); return rf.connect(); };
-function disconnect() { buzz(); pause(); rf.disconnect(); }
+function disconnect() { buzz(); rf.disconnect(); }
 
 function play() {
   buzz(12);
@@ -105,7 +106,13 @@ function play() {
   np = holdAudio({ title: npTitle(), artist: "microspec", onPlay: () => { if (!$playing.get()) play(); }, onPause: () => pause(), resumeCtx: () => c?.resume?.() });
   np.setPlaying(npTitle());
 }
-function pause() { if (gainNode) gainNode.gain.value = 0; $playing.set(false); if (wl) { wl.release(); wl = null; } if (np) { np.release(); np = null; } }
+function pause() {
+  if (gainNode) gainNode.gain.value = 0;
+  nextT = 0;
+  $playing.set(false);
+  if (wl) { wl.release(); wl = null; }
+  if (np) { np.release(); np = null; }
+}
 function setFreq(hz) { const f = clampHz(hz); $freq.set(f); $rds.set({ ...EMPTY_RDS }); rf.post({ type: "tune", freq: f }); if (np) np.meta(npTitle()); }
 function seek(dir) { buzz(12); if (gate || !rf.running()) { setFreq($freq.get() + dir * STEP_HZ); return; } $scan.set({ active: true, frac: 0 }); rf.post({ type: "seek", dir }); }
 function scan() { buzz(12); if (gate || !rf.running()) return; $scan.set({ active: true, frac: 0 }); rf.post({ type: "scan" }); }

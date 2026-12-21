@@ -29,6 +29,7 @@ import "./tests/earn_test.js";
 import "./tests/earshot_test.js";
 import "./tests/edgetap_test.js";
 import "./tests/fmradio_test.js";
+import "./tests/fm-playback_test.js";
 import "./tests/genchar_test.js";
 import "./tests/glb_test.js";
 import "./tests/grain_test.js";

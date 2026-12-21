@@ -1,4 +1,5 @@
 import { workerDevice } from "/_rt/usb-port.js";
+import { playBlocks } from "./playback.js";
 import { FmReceiver, pilotRatioDb, rssiFromBytes, IN_RATE, IF_RATE, OFFSET_HZ } from "/_rt/fmradio.js";
 import { Rds } from "/_rt/rds.js";
 import { HackRF } from "/_rt/hackrf.js";
@@ -29,7 +30,11 @@ async function run(c) {
   } catch (e) { post({ type: "error", message: String(e && e.message || e) }); return; }
   recv = new FmReceiver({ tcUs: cfg.tcUs }); rds = new Rds(IF_RATE);
   mode = "stream"; post({ type: "started" });
-  controller().catch(() => post({ type: "error" }));
+  controller().catch(async (err) => {
+    mode = "idle";
+    try { await rx.stop(); } catch { }
+    post({ type: "error", message: err?.code || "playback" });
+  });
 }
 
 async function controller() {
@@ -43,22 +48,15 @@ async function controller() {
 }
 
 async function streamOnce() {
-  const queue = [];
-  for (let k = 0; k < (device ? 2 : IN_FLIGHT); k++) queue.push(rx.read());
   let block = 0;
-  while (mode === "stream") {
-    let bytes; try { bytes = await queue.shift(); } catch { if (mode === "stream") { mode = "idle"; post({ type: "error" }); } break; }
-    if (mode !== "stream") break;
-    queue.push(rx.read());
-    if (!bytes.length) continue;
+  await playBlocks(() => rx.read(), device ? 3 : IN_FLIGHT, () => mode === "stream", (bytes) => {
     const { audio, mpx } = recv.process(bytes);
     if (audio.length) post({ type: "audio", buf: audio.buffer }, [audio.buffer]);
     rds.process(mpx);
     if (block % 12 === 0) post({ type: "signal", rssi: rssiFromBytes(bytes), stereo: pilotRatioDb(mpx) > PILOT_ON });
     if (block % 24 === 0) post({ type: "rds", ...rds.parser.snapshot() });
     block++;
-  }
-  await Promise.allSettled(queue);
+  });
 }
 
 async function measure(f, sr) {
