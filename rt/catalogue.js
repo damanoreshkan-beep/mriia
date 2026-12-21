@@ -128,7 +128,7 @@ function Rows({ page, tab, loc, t, S, memory }) {
   const more = html`<${More} rows=${hits} shown=${shown} setShown=${setShown} data=${data} paginate=${paginate} manual=${manual || !hits.length} loc=${loc} />`;
   const list = () => {
     if (prompt) return Empty(tab.prompt?.icon || "lucide:search", T(t, tab.prompt?.text || "searchPrompt"), t[tab.prompt?.hint || "searchPromptHint"]);
-    if (busy && (!hits.length || tab.searchFetch && q !== query)) return html`<div data-skel aria-busy="true" class="mr-wait" aria-label=${t.statusLoading || t.title}><i/><i/><i/><i/></div>`;
+    if (busy && (!hits.length || tab.searchFetch && q !== query)) return html`<div data-skel role="status" aria-busy="true" class="mr-wait" aria-label=${t.statusLoading || t.title}><i/><i/><i/><i/></div>`;
     if (!saved && data.error && !hits.length) return html`<div class="mr-empty">
       ${Empty("lucide:cloud-off", t.statusError || (uk ? "Дані недоступні" : "Data unavailable"), t.errorHint)}
       ${A.canRefresh && action(uk ? "Оновити" : "Retry", A.load)}

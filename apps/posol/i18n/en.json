@@ -51,7 +51,7 @@
   "errFailed": "The envoy brought no answer. Try again or another country.",
   "errCatalog": "The catalog did not load. Check the connection.",
   "aRetry": "Try again",
-  "serviceTitle": "Service catalogue",
+  "serviceTitle": "Catalog of services",
   "direction": "Category",
   "allDirections": "All categories"
 }

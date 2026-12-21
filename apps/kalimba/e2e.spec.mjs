@@ -57,10 +57,16 @@ export default [
   {
     name: "тап по пелюстці підсвічує її", run: async (h) => {
       await ready(h);
-      await h.click('[data-tine="8"]'); await h.wait(70);
-      h.expect((await h.attr('[data-tine="8"]', "class")).includes("ring-primary"), "пелюстка не підсвітилась при тапі");
-      await h.wait(300);
-      h.expect(!(await h.attr('[data-tine="8"]', "class")).includes("ring-primary"), "підсвітка не згасла");
+      const key = '[data-tine="8"]';
+      const idle = `!!document.querySelector('${key}:not([data-hit])')`;
+      h.expect(await h.until(idle), "пелюстка не згасла після пісні");
+      const background = await h.css(key, "background-color");
+      await h.click(key);
+      h.expect(await h.until(`(() => {
+        const tine = document.querySelector('${key}[data-hit="1"]');
+        return !!tine && getComputedStyle(tine).backgroundColor !== ${JSON.stringify(background)};
+      })()`), "пелюстка не підсвітилась при тапі");
+      h.expect(await h.until(idle), "підсвітка не згасла");
     },
   },
   {

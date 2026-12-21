@@ -24,15 +24,15 @@
 [data-dock-fade]::before, [data-dock-fade]::after {
   content: "";
   position: absolute;
-  bottom: -58px;
-  width: 150px; height: 150px;
+  bottom: 0;
+  width: 108px; height: 92px;
   z-index: 0;
   pointer-events: none;
-  background: var(--ds-corner) center / contain no-repeat;
+  background: var(--ds-corner) left top / 150px 150px no-repeat;
   opacity: var(--ds-corner-a);
 }
-[data-dock-fade]::before { left: -42px; transform: scaleX(-1); }
-[data-dock-fade]::after { right: -42px; }
+[data-dock-fade]::before { left: 0; transform: scaleX(-1); }
+[data-dock-fade]::after { right: 0; }
 @media (max-width: 300px) { [data-dock-fade]::before, [data-dock-fade]::after { display: none; } }
 
 

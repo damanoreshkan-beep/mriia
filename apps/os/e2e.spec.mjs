@@ -212,6 +212,7 @@ export default [
   {
     name: "ports: a claim carries the evidence that earned it", run: async (h) => {
       await openSection(h, "ports");
+      h.expect(await h.until(`!!document.querySelector('[data-port="8080"]')`), "підписка не оновила список");
       const rows = await h.count("[data-port]");
       h.expect(rows >= 5, `очікував заповнений список портів під гейтом, знайшов ${rows}`);
       h.expect((await h.count('[data-port="8080"]')) === 1, "кадр із каталогу не дійшов через subscribe");
