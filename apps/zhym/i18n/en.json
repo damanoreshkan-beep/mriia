@@ -36,7 +36,7 @@
   "rStart": "Start",
   "rBottom": "Bottom",
   "rEnd": "End",
-  "noSets": "No sets yet. Start one on the Set tab.",
+  "noSets": "No sets yet",
   "noDay": "No sets on this day",
   "profTheme": "Dark theme",
   "profLang": "Language",
@@ -52,5 +52,8 @@
   "permEnable": "Turn on camera",
   "permUnavailable": "Camera is not available here",
   "toastSaved": "Saved",
-  "toastRemoved": "Removed"
+  "toastRemoved": "Removed",
+  "cancelSet": "Cancel",
+  "countdown": "Countdown",
+  "firstSet": "Start training"
 }

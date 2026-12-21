@@ -7,7 +7,6 @@ import { gate } from "/_rt/gate.js";
 import { taskCall } from "/_rt/task.js";
 import { Island, Panel } from "/_rt/ui.js";
 import { Chooser, Camera, mockArt, toDataURL } from "/_rt/intake.js";
-import { Scramble } from "/_rt/skeleton.js";
 import { promptHandoff, editHandoff } from "./handoff.js";
 import { usePromptHistory, HistorySheet } from "./history.js";
 import { Effect } from "/_rt/fx.js";
@@ -39,6 +38,8 @@ export function describe({ S, toast }) {
   const t = useStore(S.t), loc = useStore(S.locale), screen = useStore(S.screen);
   const [phase, setPhase] = useState(gate ? "done" : "empty");
   const [srcUrl, setSrcUrl] = useState(gate ? mockArt(5) : null);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => { setExpanded(false); }, [phase]);
   const [question, setQuestion] = useState("");
   const [text, setText] = useState(gate ? gateText : "");
   const [error, setError] = useState(null);
@@ -82,6 +83,7 @@ export function describe({ S, toast }) {
   const placeholder = T(t, "dsPlaceholder");
 
   return html`<div class="ms-stage z-20 bg-base-100 flex flex-col" data-phase=${phase}>
+    ${phase === "empty" ? html`<div class="im-intro"><h2>${T(t, "readHeading")}</h2><p>${T(t, "readHint")}</p></div>` : null}
     <${HistorySheet} id="hist-read" open=${screen === "hist"} onClose=${() => S.screen.set(null)} items=${hist} onPick=${setQuestion} t=${t} locale=${loc} />
 
     ${""}
@@ -97,11 +99,12 @@ export function describe({ S, toast }) {
     </div>
 
     ${""}
-    ${phase === "reading" || phase === "done" ? html`<div class="shrink-0 p-[var(--ms-gap)] max-h-[45%] flex flex-col min-h-0">
+    ${phase === "reading" || phase === "done" ? html`<div data-expanded=${String(expanded)} class="im-reader shrink-0 p-[var(--ms-gap)] flex flex-col min-h-0">
     <${Panel} data-read className="w-full max-w-xl mx-auto min-h-0 overflow-y-auto">
       ${phase === "reading"
-        ? html`<div role="status" aria-busy="true" class="flex flex-col gap-2 text-sm text-muted">${[26, 30, 22, 14].map((n, i) => html`<div key=${i} class="truncate"><${Scramble} len=${n} /></div>`)}</div>`
+        ? html`<div role="status" aria-busy="true" class="text-sm text-muted">${T(t, "readingNow")}</div>`
         : html`<${Fragment}>
+          <button data-text-size aria-expanded=${expanded} onClick=${() => setExpanded(!expanded)}>${T(t, expanded ? "readLess" : "readFull")}</button>
           <p data-text class="text-[0.95rem] leading-relaxed whitespace-pre-line">${body}</p>
           ${tags.length ? html`<div data-tags class="flex flex-wrap gap-1.5">${tags.map((tg) => html`<span key=${tg} class="badge badge-ghost rounded-full font-mono text-[length:var(--ms-label)] uppercase tracking-wider">${tg}</span>`)}</div>` : null}
           <div class="flex gap-2">

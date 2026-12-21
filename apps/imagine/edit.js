@@ -33,6 +33,8 @@ const tool = "btn btn-ghost btn-sm btn-circle text-base-content/70 ms-press";
 export function retouch({ S, toast }) {
   const t = useStore(S.t), loc = useStore(S.locale), screen = useStore(S.screen);
   const [phase, setPhase] = useKept("edit.phase", gate ? "ready" : "empty");
+  const [comparing, setComparing] = useState(false);
+  useEffect(() => { setComparing(false); }, [phase]);
   const [srcUrl, setSrcUrl] = useKept("edit.src", gate ? mockArt(3) : null);
   const [original, setOriginal] = useKept("edit.original", gate ? mockArt(3) : null);
   const [slides, setSlides] = useKept("edit.slides", []);
@@ -146,6 +148,7 @@ export function retouch({ S, toast }) {
 
   return html`<div class="ms-stage z-20 bg-base-100 flex flex-col" data-phase=${phase}>
     <${Lightbox} open=${screen === "view" && !!(isDone ? cur?.url : srcUrl)} slides=${isDone ? slides : null} src=${isDone ? null : srcUrl} index=${idx} onIndex=${setIdx} alt=${prompt} onClose=${() => S.screen.set(null)} />
+    ${phase === "empty" ? html`<div class="im-intro"><h2>${T(t, "editHeading")}</h2><p>${T(t, "editHint")}</p></div>` : null}
     <${HistorySheet} id="hist-edit" open=${screen === "hist"} onClose=${() => S.screen.set(null)} items=${hist} onPick=${setPrompt} t=${t} locale=${loc} />
 
     ${""}
@@ -163,6 +166,11 @@ export function retouch({ S, toast }) {
       </div>` : null}
       ${(phase === "ready" || phase === "editing" || phase === "done" || phase === "error") && srcUrl ? html`<${Fragment}>
         ${isDone ? null : html`<img data-result src=${srcUrl} alt="" class=${`absolute inset-0 w-full h-full object-contain transition-opacity duration-[var(--t-state)] ease-[var(--ease-out)] ${phase === "editing" ? "opacity-30" : "opacity-100"}`} onClick=${() => phase === "ready" && S.screen.set("view")} />`}
+        ${isDone && comparing ? html`<img class="im-original" src=${original || srcUrl} alt=${T(t, "before")} />` : null}
+        ${isDone ? html`<div class="im-compare" role="group" aria-label=${T(t, "editHeading")}>
+          <button aria-pressed=${comparing} onClick=${() => setComparing(true)}>${T(t, "before")}</button>
+          <button aria-pressed=${!comparing} onClick=${() => setComparing(false)}>${T(t, "after")}</button>
+        </div>` : null}
         ${isDone ? html`<button data-new aria-label=${T(t, "newImg")} class="absolute top-3 left-3 btn btn-circle btn-sm im-chip border-0" onClick=${() => { revert(); setPhase("empty"); }}>${Icon("lucide:x", "text-base")}</button>` : null}
       </${Fragment}>` : null}
 

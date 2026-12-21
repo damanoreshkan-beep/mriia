@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
+import { Availability } from "./availability.js";
 import { Panel } from "/_rt/ui.js";
 import { gate } from "/_rt/gate.js";
 import { shell, ERR } from "/_rt/shell.js";
@@ -266,7 +267,10 @@ export function radar({ S, t, toast }) {
     : air.state === "error" ? air.err
     : `${T(t, "airFrames")} ${air.frames || 0} · ${T(t, "airCh")} ${air.ch ?? "—"}`;
 
+  if (why && !shell.present) return html`<${Availability} S=${S} t=${t} why=${why} title="tabRadar" caption="radarScope" kind="orbit" icon="lucide:radar" />`;
+
   return html`<div class="flex flex-col gap-[var(--ms-gap)] pt-1">
+    <h1 class="os-heading">${T(t, "tabRadar")}</h1>
     <${Panel}>
       <div data-radar class="relative mx-auto w-full max-w-[20rem] aspect-square">
         <svg viewBox="0 0 200 200" class="w-full h-full text-base-content" aria-hidden="true">

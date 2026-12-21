@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "handpan",
-  version: "bba9607d54",
+  version: "a6affe811f",
   precache: [
     "./",
     "./i18n/en.json",
@@ -12,6 +12,8 @@ self.MS = {
     "./icons/apple-touch-icon.png",
     "./index.html",
     "./manifest.json",
+    "./screen.css",
+    "./screens.json",
     "./spec.json",
     "./view.js",
     "./viz.js",
@@ -38,6 +40,7 @@ self.MS = {
     "/_rt/enrich.js",
     "/_rt/feed.config.js",
     "/_rt/feed.js",
+    "/_rt/folio.css",
     "/_rt/fx.js",
     "/_rt/gate.js",
     "/_rt/geomag.js",
@@ -62,6 +65,7 @@ self.MS = {
     "/_rt/permissions.js",
     "/_rt/playback.js",
     "/_rt/player.js",
+    "/_rt/present.js",
     "/_rt/profile.config.js",
     "/_rt/profile.js",
     "/_rt/qrcode.js",
@@ -86,6 +90,7 @@ self.MS = {
     "/_rt/signin.js",
     "/_rt/skeleton.js",
     "/_rt/spectrum.js",
+    "/_rt/steps.js",
     "/_rt/store.js",
     "/_rt/swipe.js",
     "/_rt/telemetry.js",

@@ -1,0 +1,14 @@
+.lp-work [data-source] { max-width:21rem; background:var(--color-base-100); border-radius:1.65rem; padding:1.1rem; box-shadow:var(--sf-lift2) }
+.lp-work [data-source] > div:first-child { font:560 clamp(1.2rem,5.5vw,1.6rem)/1.16 Geist,sans-serif; text-transform:none; letter-spacing:-.025em; color:var(--color-base-content) }
+.lp-work [data-source] button { min-height:2.85rem; justify-content:center }
+.lp-work .lp-guide { display:grid; gap:.38rem; padding:.15rem .25rem; line-height:1.38; text-wrap:pretty }
+.lp-work .lp-guide strong { font-size:1.2rem; font-weight:560; letter-spacing:-.025em }
+.lp-work .lp-guide span { font-size:.9rem; color:var(--color-base-muted) }
+.lp-work [data-ready] { bottom:.65rem; font-size:.87rem }
+.lp-work [data-photo] { max-width:100%; max-height:100% }
+.lp-work :is([data-save],[data-go]) { min-height:2.9rem; gap:.5rem }
+@media (max-height:520px) {
+  .lp-work .lp-guide { gap:.15rem }
+  .lp-work .lp-guide span { font-size:.78rem }
+  .lp-work [data-source] { padding:.55rem }
+}

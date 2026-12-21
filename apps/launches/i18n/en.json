@@ -54,6 +54,8 @@
   "dPlace": "Spaceport",
   "dOrbit": "Orbit",
   "dSite": "About the site",
+  "showGlobe": "Show globe",
+  "closeGlobe": "Hide globe",
   "sites": "Launch sites",
   "mapEmpty": "No pad data yet",
   "calMonth": "The whole month",

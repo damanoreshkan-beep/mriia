@@ -58,6 +58,15 @@ export function mirage({ S, toast }) {
   const setText = (v) => M.patch(mode, mode === "read" ? { question: v } : { prompt: v });
   const [hist, remember] = usePromptHistory(mode);
   const [hold, setHold] = useState(false);
+  const [compareAll, setCompareAll] = useState(false);
+  const album = useRef(null);
+  const lite = document.documentElement.hasAttribute("data-ms-lite");
+  useEffect(() => { setCompareAll(false); }, [mode, st.phase]);
+  const pickVariant = (i) => {
+    M.patch(mode, { idx: i });
+    if (album.current) album.current.scrollLeft = i * album.current.clientWidth;
+    setCompareAll(false);
+  };
   const ctx = { t, loc };
 
   useEffect(() => { M.resume(ctx); }, []);
@@ -123,14 +132,14 @@ export function mirage({ S, toast }) {
   const full = "w-full h-full object-cover";
   const bleed = () => {
     if (slides.length) return html`<${Fragment}>
-      <div data-slides tabindex="0" role="region" aria-label=${T(t, "slides")} class="ms-stage z-[1] flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory outline-none" style="scrollbar-width:none" onScroll=${onScroll} onClick=${onSlidesTap}>
+      <div data-slides ref=${album} tabindex="0" role="region" aria-label=${T(t, "slides")} class="ms-stage z-[1] flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory outline-none" style="scrollbar-width:none" onScroll=${onScroll} onClick=${onSlidesTap}>
         ${slides.map((s, i) => html`<div key=${s.url} class="w-full h-full shrink-0 snap-center">
           <img data-result data-slide=${i} src=${s.url} alt=${st.prompt} class=${full} loading=${i > 1 ? "lazy" : "eager"} />
         </div>`)}
       </div>
       ${mode === "edit" && hold ? html`<div class="ms-stage z-[2] pointer-events-none"><img src=${st.original} alt=${T(t, "original")} class=${full} /></div>` : null}
     </${Fragment}>`;
-    if (working) return html`<div class="ms-stage z-[1] pointer-events-none"><${Dust} active=${true} progress=${live.pct ?? Math.min(0.9, elapsed / 40)} /></div>`;
+    if (working && !lite) return html`<div class="ms-stage z-[1] pointer-events-none"><${Dust} active=${true} progress=${live.pct ?? Math.min(0.9, elapsed / 40)} /></div>`;
     if (!twoSlot && mode !== "make" && st.src && st.phase !== "camera") return html`<div class="ms-stage z-[1]" onClick=${() => S.screen.set("view")}><img data-result src=${st.src} alt="" class=${full} /></div>`;
     return null;
   };
@@ -144,6 +153,14 @@ export function mirage({ S, toast }) {
       ${live.step ? html`<div class="font-mono text-[0.68rem] text-white/70 tabular-nums">${live.step}</div>` : null}
     </div>` : null;
     if (slides.length) return html`<${Fragment}>
+      ${slides.length > 1 ? html`<button data-variants aria-pressed=${compareAll} onClick=${() => setCompareAll(!compareAll)}>
+        ${Icon(compareAll ? "lucide:expand" : "lucide:layout-grid")}${T(t, compareAll ? "fullPhoto" : "variants")}
+      </button>` : null}
+      ${compareAll && slides.length > 1 ? html`<div class="mg-grid">
+        ${slides.map((slide, i) => html`<button key=${slide.url} aria-pressed=${i === st.idx} onClick=${() => pickVariant(i)} aria-label=${T(t, "variant", { n: i + 1 })}>
+          <img src=${slide.url} alt="" loading="lazy" decoding="async" />
+        </button>`)}
+      </div>` : null}
       ${mode === "edit" ? html`<button data-compare aria-label=${T(t, "compare")} class="absolute top-3 left-3 z-10 pointer-events-auto btn btn-sm rounded-full gap-1.5 bg-black/50 text-white border-0 font-mono uppercase tracking-wide text-[0.68rem] select-none"
         onPointerDown=${() => setHold(true)} onPointerUp=${() => setHold(false)} onPointerLeave=${() => setHold(false)} onPointerCancel=${() => setHold(false)} onContextMenu=${(e) => e.preventDefault()}>${Icon("lucide:eye", "text-sm")}${T(t, "original")}</button>` : null}
       ${slides.length > 1 || st.more ? html`<div data-dots class="absolute inset-x-0 bottom-1.5 flex justify-center items-center gap-1.5 pointer-events-none">
@@ -158,7 +175,7 @@ export function mirage({ S, toast }) {
           <img data-result src=${st[sl]} alt="" class=${full} onClick=${() => S.screen.set("view")} />
           <button data-slot-clear=${sl} aria-label=${T(t, "clearSlot")} class="absolute top-2 left-2 btn btn-circle btn-xs bg-black/50 text-white border-0" onClick=${() => M.clearSlot(mode, sl)}>${Icon("lucide:x", "text-sm")}</button>
         </${Fragment}>` : html`<${Chooser} loc=${loc} compact onPick=${(u) => M.setSlot(mode, sl, u)} onCamera=${() => M.patch(mode, { phase: "camera", cam: sl })} />`}
-        ${mode === "style" ? html`<span data-slot-label=${sl} class="absolute top-2 right-2 rounded-full bg-black/50 px-2 py-0.5 font-mono uppercase tracking-wide text-[0.62rem] text-white">${T(t, sl === "a" ? "slotPhoto" : "slotStyle")}</span>` : null}
+        <span data-slot-label=${sl} class="absolute top-2 right-2 rounded-full bg-black/50 px-2 py-0.5 font-mono uppercase tracking-wide text-[0.62rem] text-white">${T(t, mode === "style" ? (sl === "a" ? "slotPhoto" : "slotStyle") : (sl === "a" ? "firstPhoto" : "secondPhoto"))}</span>
       </div>`)}
     </div>`;
     if (st.src && mode === "read" && read.text) return html`<button data-read-open class="absolute bottom-[var(--ms-pad)] left-1/2 -translate-x-1/2 pointer-events-auto btn btn-sm rounded-full gap-1.5 bg-black/50 text-white border-0" onClick=${() => S.screen.set("read")}>${Icon("lucide:scan-eye", "text-base")}${T(t, "readTitle")}</button>`;
@@ -173,8 +190,8 @@ export function mirage({ S, toast }) {
   return html`<${Fragment}>
     <style>${SHIMMER}</style>
     <${Forms} />
-    <${GlStage} shader=${new URL("mirage.frag", import.meta.url)} seed=${((cur?.seed || 3) % 97) / 97}
-      tex=${shown} vary=${vary} texReady=${(r) => { chan.ready = r; }} zClass="z-0" />
+    ${lite ? null : html`<${GlStage} shader=${new URL("mirage.frag", import.meta.url)} seed=${((cur?.seed || 3) % 97) / 97}
+      tex=${shown} vary=${vary} texReady=${(r) => { chan.ready = r; }} zClass="z-0" />`}
 
     <${Lightbox} open=${screen === "view" && !!shown} slides=${slides.length ? slides : null} src=${slides.length ? null : (st.src || st.a)} index=${st.idx}
       onIndex=${(i) => M.patch(mode, { idx: i })} alt=${st.prompt || ""} onClose=${() => S.screen.set(null)} />
@@ -254,12 +271,16 @@ export function mirage({ S, toast }) {
     <//>
 
     ${bleed()}
-    <div class="relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)] ms-side pointer-events-none">
+    <div class="mg-compose relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)] ms-side pointer-events-none">
       <${Stage}>${stage()}<//>
 
       ${""}
       <div class="ms-side-main shrink-0 flex flex-col justify-center pointer-events-auto">
       <${Island} className="w-full max-w-xl mx-auto flex flex-col gap-[var(--ms-gap)]">
+        ${!working && !hasResult && st.phase !== "camera" ? html`<div class="mg-instructions">
+          <strong>${modeItems.find((v) => v.id === mode)?.label}</strong>
+          <span>${T(t, ({ make: "makeHint", read: "readHint", style: "styleHint", blend: "blendHint", edit: "editHint" })[mode])}</span>
+        </div>` : null}
         <${Segmented} attr="data-mode" label=${T(t, "tabStage")} items=${modeItems} value=${mode} onChange=${(m) => M.$mode.set(m)} />
 
         ${hasResult ? html`<div data-actions class="@container flex items-center gap-1.5">

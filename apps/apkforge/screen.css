@@ -1,0 +1,24 @@
+[data-forge] {
+  display:flex;
+  align-items:center;
+  min-height:clamp(6rem,20dvh,10rem);
+  margin-bottom:.65rem;
+  padding-block:.8rem;
+  border-bottom:1px solid color-mix(in srgb,var(--color-base-content) 16%,transparent);
+}
+[data-forge] :is(bdi,p) {
+  display:block;
+  color:var(--color-base-muted);
+  overflow-wrap:anywhere;
+  text-wrap:pretty;
+}
+[data-forge] bdi {font:500 .92rem/1.35 "Geist Mono",monospace}
+.forge-field {display:grid;min-width:0;gap:.55rem;font-size:.95rem;font-weight:540}
+.forge-field textarea.input {min-height:3.25rem;font-size:1rem;font-weight:440;caret-color:var(--color-secondary)}
+[data-forge-screen] [data-generate] {min-height:3.15rem;margin-top:.65rem}
+@media (max-height:550px) {
+  [data-forge] {min-height:0;padding-block:.3rem;margin-bottom:0}
+  [data-forge] .size-14 {width:2.35rem;height:2.35rem}
+  .forge-field {gap:.22rem}
+  [data-forge-screen] [data-generate] {margin-top:0}
+}

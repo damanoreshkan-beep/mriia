@@ -80,9 +80,10 @@ export function forge({ S, toast }) {
   const [intent, setIntent] = useState(gate ? DEFAULT_INTENT : "");
   const [sig, setSig] = useState(gate ? sigilPath(DEFAULT_INTENT) : null);
   const [tilted, setTilted] = useState(false);
+  const lite = document.documentElement.hasAttribute("data-ms-lite");
 
   useEffect(() => {
-    if (!immersionAvailable) return;
+    if (!immersionAvailable || lite) return;
     let alive = true;
     enableImmersion().then((ok) => { if (alive && ok) setTilted(true); });
     return () => { alive = false; disableImmersion(); };
@@ -96,16 +97,18 @@ export function forge({ S, toast }) {
   };
 
   return html`<div class="contents">
-    <${SigilStage} sigil=${sig} />
+    ${lite && !tilted ? null : html`<${SigilStage} sigil=${sig} />`}
     <div class="relative z-10 flex flex-col min-h-[70svh] px-[var(--ms-pad)] pt-[var(--ms-gap)] pb-[var(--ms-pad)] gap-[var(--ms-gap)] pointer-events-none" data-forged=${sig ? "yes" : "no"} data-tilt=${tilted ? "on" : "off"}>
       <div class="flex justify-center">${sig ? html`<div class="pointer-events-auto"><${Attribution} t=${t} sig=${sig} onOpen=${() => S.screen.set("about")} /></div>` : null}</div>
-      <div class="flex-1"></div>
+      <div class="flex-1">${lite && !tilted && sig ? html`<${SigilCanvas} sig=${sig} size=${216} />` : null}</div>
       ${""}
       <${Island} className="pointer-events-auto flex flex-col gap-[var(--ms-gap)]">
-        <textarea data-intent rows="1" data-line enterkeyhint="go" aria-label=${T(t, "intentLabel")} value=${intent} placeholder=${T(t, "intentPlaceholder")}
+        <label class="sg-label" for="sg-intent">${T(t, "intentLabel")}</label>
+        <textarea id="sg-intent" data-intent rows="1" data-line enterkeyhint="go" aria-label=${T(t, "intentLabel")} value=${intent} placeholder=${T(t, "yourIntent")}
           onInput=${(e) => setIntent(e.currentTarget.value)}
-          onKeyDown=${(e) => { if (e.key === "Enter") doForge(); }}
+          onKeyDown=${(e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); doForge(); } }}
           class="input input-ghost w-full text-base focus:outline-none bg-transparent"></textarea>
+        <span class="sg-example">${T(t, "example", { text: T(t, "intentPlaceholder") })}</span>
         <div class="flex flex-wrap items-center gap-2">
           <button data-forge onClick=${doForge} disabled=${!intent.trim()} class="btn btn-primary flex-1 min-w-0 gap-2">
             ${Icon("lucide:flame", "text-lg shrink-0")}<span class="truncate">${T(t, sig ? "reforgeBtn" : "forgeBtn")}</span>
@@ -172,6 +175,7 @@ export function grimoire({ S, toast, undo }) {
       <${Panel} className="items-center">
         ${Icon("lucide:book-marked", "text-4xl text-muted")}
         <p class="text-sm text-base-content/70">${T(t, "grimoireEmpty")}</p>
+        <button class="sg-go btn btn-primary" onClick=${() => S.tab.set("forge")}>${T(t, "makeSeal")}</button>
       </${Panel}>
     </div>`;
   }

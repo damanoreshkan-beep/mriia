@@ -1,6 +1,7 @@
 import { html } from "htm/preact";
 import { useState, useEffect, useRef, useMemo } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { Segmented, Transport, Island } from "/_rt/ui.js";
 import { CamStage } from "/_rt/camstage.js";
@@ -28,6 +29,7 @@ export function synesth({ S }) {
   const seed = useMemo(() => (gate ? { pal: palette(seedBuffer(), 5), lum: luminance(avgColor(seedBuffer())) } : null), []);
   const [pal, setPal] = useState(seed ? seed.pal : []);
   const [lum, setLum] = useState(seed ? seed.lum : 0.5);
+  const lite = liteDisplay(useStore($displayMode));
   const [scale, setScale] = useState("penta");
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
@@ -41,19 +43,19 @@ export function synesth({ S }) {
     const v = vid, cv = canvasRef.current;
     if (!v || !cv) return;
     const sample = () => {
-      if (v.readyState < 2) return;
+      if (document.hidden || v.readyState < 2) return;
       try {
-        const W = 48, H = Math.max(24, Math.round(48 * ((v.videoHeight || 4) / (v.videoWidth || 3))));
-        cv.width = W; cv.height = H;
+        const W = lite ? 32 : 48, H = Math.max(20, Math.round(W * ((v.videoHeight || 4) / (v.videoWidth || 3))));
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
         const ctx = cv.getContext("2d", { willReadFrequently: true });
         ctx.drawImage(v, 0, 0, W, H);
         const data = ctx.getImageData(0, 0, W, H).data;
         setPal(palette(data, 5)); setLum(luminance(avgColor(data)));
       } catch { }
     };
-    const timer = setInterval(sample, 400);
+    const timer = setInterval(sample, lite ? 900 : 400);
     return () => clearInterval(timer);
-  }, [vid]);
+  }, [vid, lite]);
 
   useEffect(() => {
     const eng = engRef.current, f = filterRef.current;
@@ -113,14 +115,21 @@ export function synesth({ S }) {
       <//>
     </div>
 
-    ${""}
-    <div class="shrink-0 px-[var(--ms-gap)] pb-[var(--ms-gap)] pt-[var(--ms-gap)]">
-      <${Island} className="max-w-md w-full mx-auto flex flex-col gap-[var(--ms-gap)]">
+    <div class="sy-deck shrink-0 px-[var(--ms-gap)] pb-[var(--ms-gap)] pt-[var(--ms-gap)]">
+      <div class="sy-state">
+        <span>${Icon(ready ? "lucide:camera" : "lucide:camera-off")}${T(t, ready ? "cameraActive" : "cameraIdle")}</span>
+        <span>${Icon(playing ? "lucide:volume-2" : "lucide:volume-x")}${T(t, playing ? "soundOn" : "soundOff")}</span>
+      </div>
+      ${!ready ? html`<div class="sy-sample">
+        <span>${T(t, "example")}</span>
+        ${[[220, 100, 84], [54, 184, 145], [82, 115, 214]].map((rgb) => html`<span><i style=${`background-color:${rgbToHex(rgb)}`}></i>${noteName(hueToNote(rgbToHsl(rgb)[0], SCALES[scale]))}</span>`)}
+      </div>` : null}
+      <${Island} className="sy-controls max-w-md w-full mx-auto flex flex-col gap-[var(--ms-gap)]">
         <${Segmented} attr="data-scale" scroll size="sm"
           items=${SCALE_KEYS.map(([s, k]) => ({ id: s, label: T(t, k) }))} value=${scale} onChange=${setScale} />
         
         <${Transport} form locale=${loc} playing=${playing} onToggle=${toggle}
-          subtitle=${notes.length ? notes.map(noteName).join(" · ") : "—"} />
+          subtitle=${notes.length ? notes.map(noteName).join(" · ") : T(t, SCALE_KEYS.find(([id]) => id === scale)[1])} />
       <//>
     </div>
   </div>`;

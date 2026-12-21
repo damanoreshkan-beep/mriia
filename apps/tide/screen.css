@@ -1,0 +1,26 @@
+.tide-top { display: flex; align-items: center; gap: .75rem; }
+.tide-top [data-stations] { min-width: 0; flex: 1; text-align: start; display: grid; gap: .35rem; min-height: 3rem; padding: .25rem; }
+.tide-top span { font-size: .85rem; color: var(--mr-quiet); }
+.tide-top strong { font-weight: 650; letter-spacing: -.04em; font-size: var(--mr-display); line-height: 1.1; overflow-wrap: anywhere; }
+.tide-top iconify-icon { font-size: 1.25rem; vertical-align: middle; }
+.tide-top [data-fav-btn][aria-pressed=true] { color: var(--color-secondary); background: var(--mr-wash); }
+.tide-tools { display: flex; align-items: stretch; gap: .65rem; margin-block-start: .55rem; padding-block-start: .45rem; border-block-start: 1px solid var(--mr-hairline); }
+.tide-tools button { flex: 1; display: grid; align-items: center; grid-template-columns: auto minmax(0,1fr); gap: .125rem .5rem; text-align: start; min-height: 2.75rem; font-size: .9rem; line-height: 1.2; }
+.tide-tools [data-sound] iconify-icon { grid-row: span 2; }
+.tide-tools iconify-icon { font-size: 1.2rem; }
+.tide-tools small { color: var(--mr-quiet); }
+.tide-exit { position: absolute; top: max(1rem,env(safe-area-inset-top)); right: 1rem; z-index: 1; }
+.tide-still { position: absolute; inset: 0; background: radial-gradient(ellipse at 42% 42%, hsl(var(--tide-hue) var(--tide-s) var(--tide-l) / .16), transparent 58%); }
+.tide-list-cats [role=group] { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.tide-list-cats [data-browse] { min-height: 2.75rem; padding-inline: .125rem; }
+[data-station-list] [data-pick] { height: auto; min-height: 3.25rem; border-block-end: 1px solid var(--mr-hairline); text-align: start; }
+[data-station-list] [data-pick] > span:first-of-type { display: grid; gap: .25rem; }
+[data-station-list] [data-pick] .truncate { white-space: normal; overflow-wrap: anywhere; }
+html[data-ms-lite] .tide-glyph path { transition: none; }
+@media (max-height: 510px) {
+  [data-cat][data-station] { overflow-y: auto; gap: .4rem; }
+  [data-void] { min-height: 2.8rem; }
+  .tide-top strong { font-size: 1.2rem; }
+  .tide-top span { display: none; }
+  .tide-tools { margin-top: 0; padding-top: .2rem; }
+}

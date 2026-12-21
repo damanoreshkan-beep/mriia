@@ -1,0 +1,7 @@
+{
+  "hive": {"layout":"device"},
+  "list": {"layout":"empty"},
+  "hunt": {"layout":"device"},
+  "guard": {"layout":"device"},
+  "me": {"layout":"profile","caption":{"uk":"Дозволи пристрою","en":"Device permissions"}}
+}

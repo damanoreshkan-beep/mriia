@@ -1,0 +1,4 @@
+{
+  "ruler": {"layout":"map"},
+  "me": {"layout":"profile","caption":{"uk":"Доступ до місця","en":"Location access"}}
+}

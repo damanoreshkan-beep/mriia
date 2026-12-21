@@ -19,6 +19,18 @@ export function zhymSet({ S, toast }) {
   const pos = useStore($pos), meter = useStore($meter), sets = useStore($sets), goal = Number(useStore($goal)) || 0;
   const [dur, setDur] = useState(gate ? 161374.21 : 0);
   const clockRef = useRef();
+  const [countdown, setCountdown] = useState(0);
+  useEffect(() => {
+    if (!countdown) return;
+    if (!cam || run || document.hidden) { setCountdown(0); return; }
+    const cancel = () => { if (document.hidden) setCountdown(0); };
+    const timer = setTimeout(() => {
+      setCountdown(countdown - 1);
+      if (countdown === 1 && !document.hidden && $cam.get() && !$run.get()) start();
+    }, 1000);
+    document.addEventListener("visibilitychange", cancel);
+    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", cancel); };
+  }, [countdown, cam, run]);
 
   useEffect(() => { loadSets(); }, []);
   useEffect(() => {
@@ -41,7 +53,7 @@ export function zhymSet({ S, toast }) {
 
   const verb = run
     ? html`<button class="btn btn-lg rounded-full min-w-48 gap-2 btn-neutral" data-stop onClick=${finish}>${Icon("lucide:square", "text-xl")}${T(t, "stop")}</button>`
-    : html`<button class="btn btn-primary btn-lg rounded-full min-w-48 gap-2" data-start disabled=${!cam} onClick=${start}>${Icon("lucide:play", "text-xl")}${T(t, "start")}</button>`;
+    : html`<button class="btn btn-primary btn-lg rounded-full min-w-48 gap-2" data-start disabled=${!cam} onClick=${() => setCountdown(countdown ? 0 : 3)}>${Icon(countdown ? "lucide:x" : "lucide:play", "text-xl")}${T(t, countdown ? "cancelSet" : "start")}</button>`;
 
   return html`<div class="ms-stage z-20 bg-base-200 flex flex-col" data-zhym data-running=${run ? "1" : "0"}>
     <div class="relative flex-1 min-h-0 overflow-hidden bg-black">
@@ -51,7 +63,11 @@ export function zhymSet({ S, toast }) {
           onVideo=${(el, o) => attach(el, o)}>
         <div class="zh-tint absolute inset-0 pointer-events-none" aria-hidden="true"></div>
         <div class="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-[clamp(0.25rem,1.5vh,0.75rem)] px-4 text-center pointer-events-none zh-ink">
-          <div class="font-mono font-bold tabular-nums leading-none text-white text-[clamp(4.5rem,26vmin,12rem)] [@media(max-height:460px)]:text-[3.25rem]" data-count data-live aria-label=${T(t, "reps")}>${count}</div>
+          ${!run && !countdown && !count && cam ? html`<svg class="zh-guide" viewBox="0 0 200 84" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="153" cy="33" r="13"/><path d="M12 73 123 26 139 33M121 28l-3 40h12M16 71l-4 4M4 78h192"/>
+            <rect x="134" y="69" width="38" height="5" rx="2.5"/><path d="M153 52v9m-4-4 4 4 4-4"/>
+          </svg>` : null}
+          <div class="font-mono font-bold tabular-nums leading-none text-white text-[clamp(4.5rem,26vmin,12rem)] [@media(max-height:460px)]:text-[3.25rem]" data-count data-live aria-label=${T(t, countdown ? "countdown" : "reps")}>${countdown || count}</div>
           <div class="text-base text-white/80 tabular-nums" data-today>${run || gate ? T(t, "ofGoal", { n: today, g: goal }) : T(t, "noFace")}</div>
           <div ref=${clockRef} class="font-mono tabular-nums text-white text-[clamp(1.5rem,7.5vmin,2.75rem)] leading-tight" data-clock>${fmtClock(run ? 0 : dur)}</div>
           ${tempo ? html`<div class="flex items-center gap-4 font-mono tabular-nums text-white/90 text-sm [@media(max-height:460px)]:hidden" data-tempo>

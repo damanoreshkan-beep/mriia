@@ -1,0 +1,4 @@
+{
+  "read": {"layout":"calendar"},
+  "me": {"layout":"profile","caption":{"uk":"Мова прогнозу","en":"Forecast language"}}
+}

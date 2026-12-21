@@ -1,0 +1,6 @@
+{
+  "make": {"layout":"form"},
+  "edit": {"layout":"camera"},
+  "read": {"layout":"camera"},
+  "me": {"layout":"profile","caption":{"uk":"Роботи й історія","en":"Creations and history"}}
+}

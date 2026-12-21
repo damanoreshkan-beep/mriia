@@ -1,0 +1,25 @@
+[data-scope] .pulse-reading {background:transparent;box-shadow:none;padding:.25rem 0 1rem;border-bottom:1px solid var(--mr-hairline);border-radius:0}
+.pulse-reading #rate {font-size:clamp(2.5rem,15vw,4.7rem);font-weight:550;letter-spacing:-.055em;line-height:1.04}
+.pulse-reading [data-top] {min-height:2.1rem;min-width:2.75rem;background:var(--mr-wash);color:var(--color-base-content);border:0}
+[data-scope] .pulse-filter {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:0;box-shadow:none;background:none;border-radius:0}
+.pulse-filter > .input,.pulse-filter > select {min-width:0;width:100%;height:2.85rem}
+.pulse-filter > .input {padding-inline:.75rem}
+.pulse-filter textarea {min-width:0;width:100%;font-size:1rem}
+.pulse-filter > div {grid-column:span 2}
+.pulse-filter [data-filter] {min-height:2.75rem;height:auto;padding-block:.4rem;font-weight:510}
+.pulse-filter [data-filter] span {white-space:normal;overflow-wrap:anywhere}
+.pulse-edge {height:1px;scroll-margin-block-start:16dvh}
+.pulse-jump {display:flex;align-items:center;gap:.45rem;width:max-content;max-width:90%;margin:1rem auto 0;border-radius:99rem;background:var(--color-primary);color:var(--color-primary-content);padding:.7rem 1rem;min-height:2.8rem;cursor:pointer;font-weight:570;box-shadow:var(--sf-lift2)}
+[data-scope] [data-feed] .card {content-visibility:auto;contain-intrinsic-size:auto 4.7rem;border-top:1px solid var(--mr-hairline);border-radius:0;background:transparent}
+[data-scope] [data-feed] .card-body {padding:.69rem .25rem}
+[data-scope] [data-feed] .font-medium {font-size:1rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+html[data-ms-lite] .pl-live {animation:none}
+html[data-ms-lite] .pulse-reading * {transition:none}
+@media (max-width:330px) {
+  [data-scope] .pulse-filter {display:flex;flex-direction:column}
+}
+@media (max-height:510px) {
+  [data-scope] .pulse-reading {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:.35rem}
+  .pulse-reading #rate {font-size:2rem}
+  .pulse-reading [data-top] {min-height:2rem}
+}

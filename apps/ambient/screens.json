@@ -1,0 +1,4 @@
+{
+  "mix": {"layout":"mixer"},
+  "me": {"layout":"profile","caption":{"uk":"Моя суміш","en":"My mix"}}
+}

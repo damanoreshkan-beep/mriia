@@ -41,7 +41,14 @@ export default [
     name: "соти без кнопок сортування: перекази лежать від центру", run: async (h) => {
       await seed(h);
       h.expect((await h.count("#sort, [data-sort]")) === 0, "кнопки сортування повернулись");
-      h.expect((await h.count("[data-comb]")) === 1, "немає сот");
+      h.expect(await h.until('document.querySelectorAll("[data-results] [data-item]").length > 3'), "немає списку");
+      const svg = await h.count(".mr-catalogue svg[role=img] rect");
+      h.expect(svg > 0, "у списку немає графіка");
+      await h.click('[data-catalog-mode="list"]');
+      h.expect(await h.until('document.querySelectorAll("[data-comb]").length === 1'), "немає сот");
+      h.expect((await h.count(".mr-catalogue svg[role=img] rect")) >= svg, "у сотах зник графік");
+      await h.click('[data-catalog-mode="comb"]');
+      h.expect(await h.until('document.querySelectorAll("[data-results] [data-item]").length > 3'), "не повернувся список");
     },
   },
   {

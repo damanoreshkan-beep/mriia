@@ -129,6 +129,10 @@ export function flux({ S }) {
           facing="environment" still=${null} show=${true} fullscreen=${false} gestures=${false}
           picClassName=${`fx-pic ${ghost ? "opacity-20" : "opacity-0"}`}
           onVideo=${(el) => setCam(el)} onState=${(s) => { setReady(!!s.ready); setErr(s.err || null); }}>
+        ${!ready && !err ? html`<svg class="fx-sample" viewBox="0 0 328 72" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+          ${Array.from({ length: 7 }, (_, i) => html`<path key=${i} stroke-opacity=${.28 + i * .1} d=${`M8 ${45-i*3} C78 4 93 ${120-i*8} 171 ${47-i*4} S270 ${6+i*7} 320 ${34+i*3}`} />`)}
+          <circle cx="171" cy="23" r="3" fill="var(--color-accent)"/>
+        </svg>` : null}
         <canvas ref=${sampleRef} class="hidden"></canvas>
         <canvas ref=${paintRef} class="absolute inset-0 z-[2] w-full h-full"></canvas>
         ${ready && !err ? html`<div class="absolute top-3 left-3 right-3 z-[2] flex items-center pointer-events-none">
@@ -138,10 +142,10 @@ export function flux({ S }) {
     </div>
 
     ${""}
-    <${Island} pinned className="flex items-center justify-center gap-[var(--ms-gap)]">
-      <button data-ghost aria-label=${T(t, "ghost")} aria-pressed=${ghost} onClick=${() => setGhost((g) => !g)} class=${`btn btn-ghost btn-circle w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 ms-press ${ghost ? "sf-pressed" : ""}`}>${Icon(ghost ? "lucide:eye" : "lucide:eye-off", "fx-glyph text-lg")}</button>
-      <button data-sound aria-label=${T(t, "sound")} aria-pressed=${sound} onClick=${toggleSound} class=${`btn btn-ghost btn-circle w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 ms-press ${sound ? "sf-pressed" : ""}`}>${Icon(sound ? "lucide:volume-2" : "lucide:volume-x", "fx-glyph text-lg")}</button>
-      <button data-clear aria-label=${T(t, "clear")} data-haptic="bump" onClick=${clear} class="btn btn-ghost btn-circle w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 ms-press">${Icon("lucide:trash-2", "text-lg")}</button>
+    <${Island} pinned className="fx-actions">
+      <button data-ghost aria-label=${T(t, "ghost")} aria-pressed=${ghost} onClick=${() => setGhost((g) => !g)} class=${`btn btn-ghost btn-circle w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 ms-press ${ghost ? "sf-pressed" : ""}`}>${Icon(ghost ? "lucide:eye" : "lucide:eye-off", "fx-glyph text-lg")}${T(t, "layer")}</button>
+      <button data-sound aria-label=${T(t, "sound")} aria-pressed=${sound} onClick=${toggleSound} class=${`btn btn-ghost btn-circle w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 ms-press ${sound ? "sf-pressed" : ""}`}>${Icon(sound ? "lucide:volume-2" : "lucide:volume-x", "fx-glyph text-lg")}${T(t, "sound")}</button>
+      <button data-clear aria-label=${T(t, "clear")} data-haptic="bump" onClick=${clear} class="btn btn-ghost btn-circle w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 ms-press">${Icon("lucide:eraser", "text-lg")}${T(t, "clear")}</button>
       <button data-save aria-label=${T(t, "save")} onClick=${save} class="btn btn-primary rounded-full h-[var(--ms-ctl)] min-h-0 gap-2 px-5 ms-press">${Icon("lucide:download")}${T(t, "save")}</button>
     <//>
   </div>`;

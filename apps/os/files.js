@@ -3,6 +3,7 @@ import { useState, useEffect } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { atom } from "nanostores";
 import { T } from "/_rt/i18n.js";
+import { Availability } from "./availability.js";
 import { Panel } from "/_rt/ui.js";
 import { shell, ERR } from "/_rt/shell.js";
 import { Icon, LABEL } from "./ui.js";
@@ -76,7 +77,8 @@ function Explorer({ S, t, loc, toast }) {
       Effect.catch(() => Effect.sync(() => setRoots([]))),
     ));
   };
-  useEffect(() => { if (fs.open && !fs.root) loadRoots(); }, [fs.open, fs.root]);
+  const why = shell.whyCapability("files");
+  useEffect(() => { if (!why && fs.open && !fs.root) loadRoots(); }, [why, fs.open, fs.root]);
 
   const enter = async (e) => {
     if (e.dir) { await fsOpenFolder(S, fs.root, [...fs.trail, { docId: e.docId, name: e.name }]); return; }
@@ -115,6 +117,8 @@ function Explorer({ S, t, loc, toast }) {
     } catch (e) { toast?.(e?.code || String(e)); }
   };
 
+  if (why) return html`<${Availability} S=${S} t=${t} why=${why} title="fsTitle" caption="fsScope" kind="folded" icon="lucide:folder" />`;
+
   if (fs.preview) {
     const p = fs.preview;
     return html`<${Panel}>
@@ -138,6 +142,7 @@ function Explorer({ S, t, loc, toast }) {
   if (!fs.root) {
     return html`<${Panel} title=${T(t, "fsTitle")}>
       <div data-fs-roots class="flex flex-col gap-2 pt-1">
+        <p class="text-muted text-sm">${T(t, "fsScope")}</p>
         ${(roots || []).map((r) => html`<button key=${r.uri} data-fs-root=${r.name}
             class="flex items-center gap-3 py-2.5 border-b border-base-content/10 last:border-0 text-left"
             onClick=${() => fsEnterRoot(S, r)}>
@@ -158,13 +163,14 @@ function Explorer({ S, t, loc, toast }) {
     ? fs.trail.map((f) => f.name).join(" / ")
     : `… / ${fs.trail.slice(-2).map((f) => f.name).join(" / ")}`;
   return html`<${Panel}>
-    <div class="flex items-center gap-2 pb-1">
-      <span data-fs-trail class="font-mono text-sm min-w-0 flex-1 truncate">${trail}</span>
+    <div class="os-folder">
+      <p class="text-muted text-sm">${T(t, "fsScope")}</p>
+      <span data-fs-trail title=${fs.trail.map((f) => f.name).join(" / ")}>${trail}</span>
       <button class="btn btn-xs btn-ghost btn-circle shrink-0" aria-label=${T(t, "fsSaveLog")} onClick=${saveLog}>
         ${Icon("lucide:save", "text-base")}
       </button>
-      <button class="btn btn-xs btn-ghost btn-circle shrink-0" aria-label=${T(t, "fsGrant")} onClick=${() => fsGrant(S)}>
-        ${Icon("lucide:folder-plus", "text-base")}
+      <button class="btn btn-xs btn-ghost btn-circle shrink-0" aria-label=${T(t, "fsChange")} onClick=${() => fsGrant(S)}>
+        ${Icon("lucide:folder-plus", "text-base")}<span>${T(t, "fsChange")}</span>
       </button>
     </div>
     <div data-fs-list>

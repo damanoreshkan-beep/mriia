@@ -1,0 +1,26 @@
+.sh-pitch { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; position: relative; z-index: 1 }
+.sh-pitch h1 { font-size: clamp(1.5rem, 7vw, 2rem); line-height: 1.15; font-weight: 560; letter-spacing: -.05em }
+.sh-pitch span { font: 520 .91rem ui-monospace, monospace; color: var(--color-secondary) }
+.sh-field .sh-cell { letter-spacing: .035em; font-weight: 650; text-transform: none }
+.sh-field .sh-cell span { padding: .31rem .45rem; border-radius: 2rem; background: color-mix(in srgb, var(--color-base-100) 72%, transparent); color: var(--color-base-content); text-shadow: none }
+.sh-field .sh-cell[aria-pressed=true] span { background: var(--color-primary); color: var(--color-primary-content) }
+.sh-panel .sh-rec { min-width: 6rem; justify-content: center; padding-inline: .75rem; letter-spacing: .01em }
+.sh-panel .sh-rec.is-on { background: var(--color-error); color: var(--color-error-content); border-color: var(--color-error) }
+.sh-rec.is-on .sh-dot { background: currentColor; animation: none }
+.sh-clock { font-variant-numeric: tabular-nums }
+.sh-fail { text-align: center; font-size: .86rem; color: var(--color-error) }
+[data-ms-lite] .sh-field .sh-cell { background: var(--color-base-200); transition: none }
+[data-ms-lite] .sh-field .sh-cell[aria-pressed=true] { background: var(--color-primary) }
+[data-ms-lite] .sh-field .sh-cell span { background: transparent }
+@media (width < 340px) {
+  .sh-panel > div { gap: .2rem }
+  .sh-panel [data-new] { padding-inline: .35rem }
+  .sh-panel .sh-rec { min-width: 5rem; font-size: .75rem }
+}
+@media (height < 495px) and (orientation: landscape) {
+  [data-shyp] { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); gap: .35rem }
+  .sh-pitch h1 { font-size: 1.1rem }
+  .sh-field { grid-column: 1 }
+  .sh-panel { grid-column: 2; grid-row: 1 / 3; align-self: center }
+  .sh-panel > div { flex-direction: column; gap: .4rem }
+}

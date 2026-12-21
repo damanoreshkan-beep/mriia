@@ -1,5 +1,5 @@
 import { html } from "htm/preact";
-import { useState, useMemo } from "preact/hooks";
+import { useState, useMemo, useRef, useEffect } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
 import { mulberry32 } from "/_rt/groove.js";
@@ -36,6 +36,11 @@ export function code({ S }) {
   const init = (isGate || MOCK) && seed === START_SEED ? seededStart(secret) : { rows: [], cur: [] };
   const [rows, setRows] = useState(init.rows);
   const [cur, setCur] = useState(init.cur);
+
+  const board = useRef(null);
+  useEffect(() => {
+    if (board.current) board.current.scrollTop = rows.length ? board.current.scrollHeight : 0;
+  }, [rows.length]);
 
   const last = rows[rows.length - 1];
   const won = !!last && solved(last.fb, SLOTS);
@@ -74,25 +79,24 @@ export function code({ S }) {
   };
 
   return html`<div data-code data-tries=${rows.length} data-over=${won ? "won" : lost ? "lost" : "0"} class="ms-stage z-20 bg-base-200 flex flex-col">
-    <!-- board: past guesses, newest at the bottom. The board is the one scroller on this screen: ten rows
-         plus the deck cannot fit a split window, and a board that clipped would hide the guesses the
-         deduction is made from — the instrument keeps its display (DESIGN_RUBRIC), the deck stays put. -->
-    <div class="flex-1 min-h-0 overflow-y-auto px-[var(--ms-pad)] py-[var(--ms-gap)] flex flex-col gap-[var(--ms-gap)] max-w-md w-full mx-auto">
-      <div class="flex items-center justify-between sticky top-0 bg-base-200 pb-1 z-[1]">
-        <span class=${LABEL}>${T(t, "attemptsLeft", { n: MAX - rows.length })}</span>
+    <div ref=${board} class="code-board flex-1 min-h-0 overflow-y-auto px-[var(--ms-pad)] py-[var(--ms-gap)] flex flex-col gap-[var(--ms-gap)] max-w-md w-full mx-auto">
+      <div class="code-head flex items-center justify-between sticky top-0 bg-base-200 pb-1 z-[1]">
+        <strong aria-live="polite">${over ? T(t, "attemptsLeft", { n: MAX - rows.length }) : T(t, "step", { n: rows.length + 1, total: MAX })}</strong>
         <div class="flex items-center gap-0.5">
           <button data-help aria-label=${T(t, "rulesTitle")} onClick=${() => S.screen.set("rules")} class="btn btn-ghost btn-xs btn-circle text-base-content/70">${Icon("lucide:circle-help", "text-base")}</button>
           <button aria-label=${T(t, "newGame")} data-haptic="bump" onClick=${newGame} class="btn btn-ghost btn-xs btn-circle text-base-content/70">${Icon("lucide:rotate-ccw", "text-base")}</button>
         </div>
       </div>
-      <div class="flex-1 min-h-2"></div>
-      ${Array.from({ length: MAX }, (_, i) => {
-        const r = rows[i];
-        return html`<div class="flex items-center justify-center gap-3" data-row=${r ? "1" : null} key=${i}>
-          <div class="flex gap-2">${Array.from({ length: SLOTS }, (_, s) => r
-            ? disc(r.guess[s], false)
-            : html`<span class="w-7 h-7 rounded-full sf-inset shrink-0" key=${s}></span>`)}</div>
-          <div class="w-9 shrink-0 flex justify-center">${r ? pips(r.fb) : null}</div>
+      ${rows.length ? html`<div class="flex-1 min-h-2"></div>` : html`<div class="code-intro">
+        <p>${T(t, "rulesGoal")}</p>
+        <span>${T(t, "rulesExact")}</span>
+        <span>${T(t, "rulesNear")}</span>
+      </div>`}
+      ${rows.map((r, i) => {
+        return html`<div class="flex items-center gap-3" data-row="1" key=${i}>
+          <span class="code-step">${String(i + 1).padStart(2, "0")}</span>
+          <div class="code-colors flex gap-2">${r.guess.map((peg) => disc(peg, false))}</div>
+          <div class="w-9 shrink-0 flex justify-center">${pips(r.fb)}</div>
         </div>`;
       })}
     </div>
@@ -102,13 +106,12 @@ export function code({ S }) {
          a bar welded to the bottom. -->
     <div class="shrink-0 w-full max-w-md mx-auto px-[var(--ms-pad)] pb-[var(--ms-gap)]">
       <${Island} data-deck className="w-full flex flex-col gap-[var(--ms-gap)]">
-        <div class="flex items-center justify-center gap-2 min-h-11">
+        <div class="code-guess flex items-center justify-center min-h-11">
           ${Array.from({ length: SLOTS }, (_, i) => cur[i] == null
             ? html`<span class="w-11 h-11 rounded-full sf-inset shrink-0" key=${i}></span>`
             : disc(cur[i], true, () => removePeg(i)))}
         </div>
-        <div class="flex items-center justify-center gap-2">
-          ${""}
+        <div class="code-palette">
           ${PEGS.map((p, ci) => html`<button data-peg=${ci} aria-label=${T(t, p.key)} disabled=${over || cur.length >= SLOTS} onClick=${() => addPeg(ci)}
             class="w-11 h-11 rounded-full sf-e2 inline-flex items-center justify-center font-bold text-lg shrink-0 active:scale-90 transition-transform disabled:opacity-30" style=${`background:${p.c};color:${p.ink}`} key=${ci}>${p.sym}</button>`)}
         </div>

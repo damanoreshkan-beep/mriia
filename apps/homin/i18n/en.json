@@ -9,7 +9,7 @@
   "unfavAria": "Remove from saved",
   "tabBand": "Band",
   "tabSaved": "Saved",
-  "tabMe": "Profile",
+  "tabMe": "Me",
   "bandAria": "The 433 MHz band as a dial: angle is frequency, radius is time",
   "roseAria": "Measured signal strength against compass heading",
   "connect": "Receiver",
@@ -55,5 +55,7 @@
   "colSeen": "Seen",
   "rowProto": "Protocol",
   "rowPayload": "Reading",
-  "rowRaw": "Raw bytes"
+  "rowRaw": "Raw bytes",
+  "disconnected": "Receiver disconnected",
+  "deviceNote": "Readings from a compatible USB receiver will appear here."
 }

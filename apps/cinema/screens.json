@@ -1,0 +1,5 @@
+{
+  "films": {"layout":"posters","title":{"uk":"Кіноархів","en":"Film archive"},"art":"poster","controls":["lang","era"]},
+  "saved": {"layout":"empty","title":{"uk":"Збережені фільми","en":"Saved films"},"art":"poster","emptyTo":"films"},
+  "me": {"layout":"profile","caption":{"uk":"Збережені фільми","en":"Saved films"},"shortcut":"saved"}
+}

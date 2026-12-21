@@ -21,7 +21,10 @@ export default [
     name: "транспорт спиняє прослуховування і вмикає знову", run: async (h) => {
       await ready(h);
       h.expect((await h.attr("#play", "data-playing")) === "true", "гейт має слухати одразу");
-      await h.tap("#play"); await h.wait(250);
+      await h.tap("#play");
+      h.expect(await h.until(`document.querySelector("[data-status]")?.dataset.status === "idle"`), "Не завершено вимір");
+      h.expect((await h.count("[data-macro]")) === 1, "Не можна налаштувати рівень до запуску");
+      h.expect((await h.count("[data-live]")) === 0, "Після зупинки лишились живі дані");
       h.expect((await h.attr("#play", "data-playing")) !== "true", "не спинилось");
       h.expect(/Не слухає|Idle/i.test(await h.bodyText()), "стан не став «не слухає»");
       await h.tap("#play"); await h.wait(400);
@@ -45,9 +48,14 @@ export default [
   {
     name: "журнал: очищення — конфірм, і Back його закриває", run: async (h) => {
       await h.click('[data-tab="log"]'); await h.wait(300);
-      await h.tap("[data-clear]"); await h.wait(300);
+      const rows = await h.count("[data-event]");
+      const settled = (open) => `document.querySelector("#confirm")?.open === ${open} && document.documentElement.dataset.msOverlayPending === "0"`;
+      await h.tap("[data-clear]");
+      h.expect(await h.until(settled(true)), "Підтвердження не відкрилося");
       h.expect((await h.prop("#confirm", "open")) === true, "конфірм не відкрився");
-      await h.back(); await h.wait(300);
+      await h.back();
+      h.expect(await h.until(settled(false)), "Підтвердження не закрилося");
+      h.expect((await h.count("[data-event]")) === rows, "Скасування очистило журнал");
       h.expect((await h.prop("#confirm", "open")) !== true, "Back не закрив конфірм");
     },
   },

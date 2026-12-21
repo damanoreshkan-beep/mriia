@@ -1,0 +1,16 @@
+.sy-state, .sy-sample { display: flex; align-items: center; justify-content: space-between; gap: .35rem; max-width: 28rem; margin: 0 auto .85rem; font-size: .83rem; line-height: 1.2 }
+.sy-state > span, .sy-sample > span { display: inline-flex; gap: .45rem; align-items: center }
+.sy-state iconify-icon { font-size: 1.25rem; flex-shrink: 0 }
+[data-enabled=yes] .sy-state > span:first-child, [data-playing=on] .sy-state > span:last-child { color: var(--color-secondary) }
+.sy-sample { color: var(--color-base-muted) }
+.sy-sample i { display: inline-block; width: 1.3rem; height: 1.3rem; border-radius: 50% }
+[data-ms-lite] .sy-orb > svg { filter: none }
+[data-ms-lite] .sy-orb .e { transition: none }
+@media (height < 580px) {
+  .sy-deck { padding-block: .4rem }
+  .sy-state { margin-bottom: .35rem }
+  .sy-sample { display: none }
+  .sy-controls { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; align-items: center }
+  [data-readout] { gap: .5rem; padding: .5rem }
+  [data-readout] .sy-orb { width: min(15vw, 3rem); height: min(15vw, 3rem); font-size: .85rem }
+}

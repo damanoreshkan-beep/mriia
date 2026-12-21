@@ -1,0 +1,8 @@
+[data-flux] .fx-sample { position:absolute; pointer-events:none; width:min(73vw,22rem); height:auto; inset:6% 0 auto; margin:auto; z-index:31; color:var(--color-secondary) }
+[data-flux] .fx-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr); gap:.4rem }
+[data-flux] .fx-actions > button { width:100%; min-width:0; border-radius:1.25rem; min-height:3.05rem; padding:.2rem; gap:.16rem; font-size:clamp(.65rem,2.95vw,.78rem); display:flex; flex-direction:column; line-height:1.2 }
+[data-flux] .fx-actions button[aria-pressed=true] { color:var(--color-secondary); background:color-mix(in srgb,currentColor 10%,var(--color-base-100)) }
+[data-flux] [data-readout] { background:#1514148c; height:.25rem }
+[data-flux] [data-readout] .fx-level { background:var(--color-secondary) }
+html[data-ms-lite] [data-flux] :is(.fx-sample,.fx-glyph,.fx-level) { transition:none; animation:none }
+@media (max-height:650px) { [data-flux] .fx-sample { display:none } }

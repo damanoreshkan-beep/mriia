@@ -34,5 +34,6 @@
   "installGenericHint": "У меню браузера обери «Встановити» або «Додати на головний екран».",
   "close": "Закрити",
   "toastSaved": "Збережено",
-  "toastRemoved": "Видалено"
+  "toastRemoved": "Видалено",
+  "step": "Хід {n} з {total}"
 }

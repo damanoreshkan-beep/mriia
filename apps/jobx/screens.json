@@ -1,0 +1,5 @@
+{
+  "map": {"layout":"map"},
+  "list": {"layout":"jobs"},
+  "me": {"layout":"profile","caption":{"uk":"Місто і вакансії","en":"City and jobs"}}
+}

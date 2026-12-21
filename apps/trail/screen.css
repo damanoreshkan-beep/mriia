@@ -1,0 +1,16 @@
+.tr-gate { overflow-y:auto; justify-content:safe center; padding-inline:clamp(0rem,2vw,1.2rem) }
+.tr-gate > div, .tr-empty { background:none; box-shadow:none; padding-inline:0 }
+.tr-gate h2, .tr-empty h2 { font-size:clamp(1.48rem,6.7vw,2.24rem); font-weight:550; letter-spacing:-.036em; line-height:1.13; text-wrap:balance }
+.tr-gate p, .tr-empty p { font:400 1rem/1.49 Geist,sans-serif; text-wrap:pretty; letter-spacing:0; text-transform:none }
+.tr-gate button, .tr-empty button, [data-rec] { min-height:2.9rem; border-radius:3rem }
+.tr-month { font-size:1.15rem; font-weight:560; text-align:center; letter-spacing:-.02em }
+.tr-month + div { text-align:center }
+.tr-empty { grid-column:1/-1; width:100%; display:grid; gap:.9rem; padding-block:clamp(1rem,7vh,4rem); text-align:center }
+[data-month-grid] [data-day] { border-radius:.85rem }
+html[data-ms-lite] [data-month-grid] > * { animation:none; transition:none }
+html[data-mr-page=today] .tr-status { font-weight:550; font-size:1.06rem }
+html[data-mr-page=today] .tr-status[data-active=true] { color:var(--color-secondary) }
+@media (max-height:430px) {
+  .tr-gate h2 { font-size:1.3rem }
+  .tr-gate p { font-size:.9rem }
+}

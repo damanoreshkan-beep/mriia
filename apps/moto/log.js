@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { DeviceArt } from "/_rt/device-art.js";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
@@ -40,7 +41,13 @@ export function motoLog({ S }) {
 
   const keys = useMemo(() => [...days.keys()].filter((k) => days.get(k)?.dist > 0).sort(), [days]);
   const today = dayKey(new Date());
-  if (!keys.length) return html`<div data-empty class="text-center text-muted py-12">${T(t, "noRides")}</div>`;
+  if (!keys.length) return html`<div data-empty class="ride-blank">
+    <h1>${T(t, "logTitle")}</h1>
+    <${DeviceArt} kind="ridges" />
+    <h2>${T(t, "noRides")}</h2>
+    <p>${T(t, "logHint")}</p>
+    <button class="btn btn-primary rounded-full" onClick=${() => S.tab.set("ride")}>${T(t, "toSpeed")}</button>
+  </div>`;
 
   const sel = picked && days.has(picked) ? picked : keys.includes(today) ? today : keys[keys.length - 1];
   const day = days.get(sel), rec = records(keys.map((k) => days.get(k)));
@@ -48,6 +55,7 @@ export function motoLog({ S }) {
   const kmhU = T(t, "unitKmh");
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)]" data-log=${keys.length}>
+    <h1 class="ride-log-title">${T(t, "logTitle")}</h1>
     <${Panel} title=${T(t, "records")} data-records>
       <div class="grid grid-cols-2 gap-[var(--ms-gap)]">
         ${Stat(T(t, "recTop"), kmh(rec.top), kmhU)}

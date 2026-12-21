@@ -25,23 +25,21 @@ let _cloudGen = 0;
 export function setTuneBytes(buf) {
   const u8 = buf && buf.byteLength ? new Uint8Array(buf) : seedBytes();
   const next = byteCloud(u8);
-  if (next.length) { _cloud = next; _strand = helixStrand(u8); _cloudGen++; }
+  if (next.length) { _cloud = next; _strand = helixStrand(u8); _cloudGen++; invalidate(); }
 }
 
 const EDGES = logBandEdges();
 const env = Envelope(0.55, 0.12, N);
 const subs = new Set();
 const SILENT = new Uint8Array(1024);
-let pumpRaf = null, phase = 0, resting = false;
-export const invalidate = () => { resting = false; };
-let lastGen = -1, lastProgress = -1;
+let pumpRaf = null, phase = 0;
+export const invalidate = () => {
+  if (!pumpRaf && subs.size && typeof requestAnimationFrame !== "undefined") pumpRaf = requestAnimationFrame(pump);
+};
 function pump() {
+  pumpRaf = null;
   const live = (_getBytes && _getBytes()) || null;
-  const progress = (_getProgress && _getProgress()) || 0;
-  const changed = _cloudGen !== lastGen || Math.abs(progress - lastProgress) > 0.0005;
-  if (live) { resting = false; phase += reducedMotion ? 0.012 : 0.04; }
-  else if (resting && !changed) { pumpRaf = requestAnimationFrame(pump); return; }
-  lastGen = _cloudGen; lastProgress = progress;
+  if (live) phase += reducedMotion ? 0.012 : 0.04;
   const u8 = live || SILENT;
   const st = {
     levels: env.update(bandLevels(u8, EDGES)),
@@ -52,12 +50,11 @@ function pump() {
     progress: (_getProgress && _getProgress()) || 0,
   };
   for (const fn of subs) { try { fn(st); } catch { } }
-  if (!live) resting = true;
-  pumpRaf = requestAnimationFrame(pump);
+  if (live) invalidate();
 }
 function subscribe(fn) {
   subs.add(fn);
-  if (!pumpRaf && typeof requestAnimationFrame !== "undefined") pumpRaf = requestAnimationFrame(pump);
+  invalidate();
   return () => { subs.delete(fn); if (!subs.size && pumpRaf) { cancelAnimationFrame(pumpRaf); pumpRaf = null; } };
 }
 

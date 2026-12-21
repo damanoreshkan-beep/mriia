@@ -1,0 +1,3 @@
+[data-connected=no] .device-consent {text-wrap:pretty;line-height:1.42;padding:.75rem 0;border-block:1px solid color-mix(in srgb,var(--color-base-content) 16%,transparent)}
+[data-connected=no] .btn {min-height:3.05rem;height:auto;white-space:normal;border-radius:99rem}
+[data-connected=no] .alert {line-height:1.45;overflow-wrap:anywhere}

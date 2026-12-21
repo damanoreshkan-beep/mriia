@@ -3,7 +3,7 @@ import { Fragment } from "preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
-import { tr, warm, trTick } from "/_rt/translate.js";
+import { tr, warm, trTick, isTranslated } from "/_rt/translate.js";
 import { summary, warmSummary, isSummarized, aiTick } from "/_rt/ai-text.js";
 import { Scramble } from "/_rt/skeleton.js";
 import { SPREADS, spreadById, hashSeed, draw } from "/_rt/tarot.js";
@@ -109,7 +109,7 @@ function defaultRows(n) {
 
 function Picker({ t, spreadId, onPick }) {
   const wrapRef = useRef();
-  useEffect(() => { wrapRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ inline: "center", block: "nearest", behavior: "smooth" }); }, [spreadId]);
+  useEffect(() => { wrapRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ inline: "center", block: "nearest", behavior: document.documentElement.hasAttribute("data-ms-lite") ? "instant" : "smooth" }); }, [spreadId]);
   return html`<div ref=${wrapRef} class="shrink-0">
     <${Segmented} attr="data-spread" scroll variant="outline" size="sm" label=${T(t, "pickSpread")}
       items=${SPREADS.map((s) => ({ id: s.id, label: T(t, SPREAD_KEY[s.id]), meta: s.pos.length }))}
@@ -118,9 +118,14 @@ function Picker({ t, spreadId, onPick }) {
 }
 
 function Header({ t, spreadId, isDaily, onShuffle, onRitual, onSynth }) {
+  const spread = SPREADS.find((s) => s.id === spreadId);
+  const plan = spread.rows || defaultRows(spread.pos.length);
   return html`<div class="shrink-0 flex items-start justify-between gap-3">
     <div class="min-w-0">
-      <div class="font-bold text-lg leading-tight">${T(t, SPREAD_KEY[spreadId])}</div>
+      <div class="tr-name">
+        <span class="tr-plan" aria-hidden="true">${plan.map((row) => html`<span>${row.map(() => html`<i></i>`)}</span>`)}</span>
+        ${T(t, SPREAD_KEY[spreadId])}
+      </div>
       <p class="mt-0.5 text-sm leading-snug text-muted break-words line-clamp-2">${T(t, DESC_KEY[spreadId])}</p>
     </div>
     ${""}
@@ -305,7 +310,7 @@ function Solo({ d, pos, t, loc, onOpen }) {
       <div class="font-bold text-xl leading-tight">${cardName(c, loc)}</div>
       <div class=${`mt-1 badge badge-sm font-medium ${d.reversed ? "badge-warning" : "badge-secondary"}`}>${T(t, d.reversed ? "reversed" : "upright")}</div>
     </div>
-    <p class="text-[0.95rem] leading-relaxed text-center max-w-prose">${tr(meaningOf(d), loc)}</p>
+    <p class="text-[0.95rem] leading-relaxed text-center max-w-prose">${isTranslated(meaningOf(d), loc) ? null : html`<span class="tr-source">${T(t, "originalText")}</span>`}${tr(meaningOf(d), loc)}</p>
   </div>`;
 }
 
@@ -326,7 +331,7 @@ function CardSheet({ open, onClose, d, pos, t, loc }) {
           ${""}
           <div class=${`mt-2 badge badge-sm font-medium ${d.reversed ? "badge-warning" : "badge-secondary"}`}>${T(t, d.reversed ? "reversed" : "upright")}</div>
         </div>
-        <p class="text-[0.95rem] leading-relaxed">${tr(meaningOf(d), loc)}</p>
+        <p class="text-[0.95rem] leading-relaxed">${isTranslated(meaningOf(d), loc) ? null : html`<span class="tr-source">${T(t, "originalText")}</span>`}${tr(meaningOf(d), loc)}</p>
       </div>` : null}
   </${Sheet}>`;
 }

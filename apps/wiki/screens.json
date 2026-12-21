@@ -1,0 +1,5 @@
+{
+  "search": {"layout":"form","title":{"uk":"Вікіпедія","en":"Wikipedia"},"art":"thumbnail","controls":["lang"]},
+  "saved": {"layout":"saved","title":{"uk":"Мої статті","en":"My articles"},"art":"thumbnail","emptyTo":"search"},
+  "me": {"layout":"profile","caption":{"uk":"Мова статей","en":"Article language"},"shortcut":"saved"}
+}

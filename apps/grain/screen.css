@@ -1,0 +1,17 @@
+.gr-clock { display: flex; justify-content: space-between; align-items: baseline; color: var(--color-error); font-size: 1.15rem; font-weight: 560 }
+.gr-clock output { font: 550 1.4rem ui-monospace, monospace }
+.gr-session .gr-stamp { background: linear-gradient(90deg, transparent, var(--color-base-100) .6rem); padding-inline: .85rem .35rem }
+.gr-session .gr-field { border: 1px solid var(--mr-hairline); justify-content: center; align-items: center; border-radius: 2rem; padding: .55rem }
+.gr-session [data-rec] { color: var(--color-error); border: 1px solid var(--color-error); width: 2.75rem; height: 2.75rem }
+.gr-session [data-rec].btn-error { color: var(--color-error-content) }
+.gr-knobs { row-gap: 1.3rem; padding-block: 1rem }
+.gr-knobs input { min-height: 2.35rem; width: 100% }
+.gr-knobs label > span { flex-direction: column; align-items: stretch }
+.gr-date { font-size: .79rem; color: var(--color-base-muted) }
+[data-takes] [data-take] { border-radius: 0; border-bottom: 1px solid var(--mr-hairline); padding-inline: .25rem }
+[data-ms-lite] .gr-session :is(.gr-lamp, .gr-level, .gr-field) { transition: none }
+@media (height < 570px) and (orientation: landscape) {
+  .gr-session [style*="touch-action"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem }
+  .gr-session .gr-field { padding: .2rem; gap: .1rem }
+  .gr-session .gr-lamp, .gr-session .gr-field > span:nth-child(2) { display: none }
+}

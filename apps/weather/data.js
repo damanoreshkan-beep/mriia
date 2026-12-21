@@ -5,7 +5,17 @@ import { wmoIcon, wmoKey, solarPosition, moonPhase, skyVary, skyInk } from "/_rt
 import { Effect } from "/_rt/fx.js";
 import { CONFIG } from "./config.js";
 
+import uk from "./i18n/uk.json" with { type: "json" };
+import en from "./i18n/en.json" with { type: "json" };
+
 const KYIV = CONFIG.fallback;
+const CITIES = {
+  kyiv: KYIV,
+  lviv: { lat: 49.8397, lng: 24.0297 },
+  odesa: { lat: 46.4825, lng: 30.7233 },
+  dnipro: { lat: 48.4647, lng: 35.0462 },
+  kharkiv: { lat: 49.9935, lng: 36.2304 },
+};
 const LAST = CONFIG.lastFixKey;
 const tried = (fx) => Effect.tryPromise({ try: async () => fx(), catch: (e) => e });
 
@@ -23,22 +33,32 @@ const FIXTURE = {
   daily: [[-11, -18, 73, 100], [-8, -15, 71, 80], [-3, -9, 3, 20], [1, -4, 61, 60], [2, -1, 3, 0]],
 };
 
-export async function load() {
+export async function load(filters = {}) {
   const loc = (typeof document !== "undefined" && document.documentElement.lang) || "en";
-  if (gate) return shape(FIXTURE.place, KYIV.lat, KYIV.lng, gateResponse(), loc);
+  const t = loc === "uk" ? uk : en;
+  const selected = Object.hasOwn(CITIES, filters.city) ? CITIES[filters.city] : null;
+  const label = filters.city === "kyiv" ? t.place : t[filters.city];
+  if (gate) return shape(selected ? label : FIXTURE.place, KYIV.lat, KYIV.lng, gateResponse(), loc);
+
+  const forecast = (at) => tried(() => fetchJson(`${CONFIG.forecast.base}?latitude=${at.lat.toFixed(4)}&longitude=${at.lng.toFixed(4)}${CONFIG.forecast.query}`));
+  if (selected) {
+    const wire = await Effect.runPromise(forecast(selected));
+    return shape(label, selected.lat, selected.lng, wire, loc);
+  }
 
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(LAST) || "null"); } catch { }
+  if (!Number.isFinite(saved?.lat) || !Number.isFinite(saved?.lng)) saved = null;
   const locate = tried(() => geo.once({ ...CONFIG.geo })).pipe(
     Effect.catch(() => Effect.succeed(null)),
     Effect.tap((fix) => Effect.sync(() => { if (fix) { try { localStorage.setItem(LAST, JSON.stringify({ lat: fix.lat, lng: fix.lng })); } catch { } } })),
   );
-  const forecast = (at) => tried(() => fetchJson(`${CONFIG.forecast.base}?latitude=${at.lat.toFixed(4)}&longitude=${at.lng.toFixed(4)}${CONFIG.forecast.query}`));
   return await Effect.runPromise(locate.pipe(
     Effect.flatMap((fix) => {
       const at = fix || saved || KYIV;
+      const fallback = fix ? t.autoCity : saved ? t.savedCity : t.fallbackCity;
       return (fix || saved ? placeName(at.lat, at.lng, loc) : Effect.succeed(null)).pipe(
-        Effect.flatMap((place) => forecast(at).pipe(Effect.map((wire) => shape(place, at.lat, at.lng, wire, loc)))),
+        Effect.flatMap((place) => forecast(at).pipe(Effect.map((wire) => shape(place || fallback, at.lat, at.lng, wire, loc)))),
       );
     }),
   ));
@@ -97,7 +117,7 @@ function shape(place, lat, lng, d, loc) {
   return {
     items,
     meta: {
-      place: place || "place",
+      place: place + " · " + now.time.slice(11, 16),
       temp: Math.round(now.temperature_2m),
       cond: wmoKey(now.weather_code),
       wicon: wmoIcon(now.weather_code),

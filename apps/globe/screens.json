@@ -1,0 +1,6 @@
+{
+  "earth": {"layout":"map"},
+  "track": {"layout":"map"},
+  "map": {"layout":"map"},
+  "me": {"layout":"profile","caption":{"uk":"Джерела карти","en":"Map sources"}}
+}

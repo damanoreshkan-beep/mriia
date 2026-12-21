@@ -146,6 +146,7 @@ export function blackout({ S, openScreen, closeScreen }) {
               <span class="font-mono uppercase tracking-[0.35em] text-[2.6rem] font-bold bo-title">${T(t, "title")}</span>
               <span class="font-mono text-[0.7rem] uppercase tracking-[0.25em] text-white/60 mt-1">${T(t, "tagline")}</span>
             </div>
+            <button data-menu-topup type="button" aria-label=${`${T(t, "topUp")} · ${coins}`} onClick=${() => openScreen("topup")}><iconify-icon icon="lucide:circle-dollar-sign"></iconify-icon>${coins}<iconify-icon icon="lucide:plus"></iconify-icon></button>
             <button data-mute type="button" aria-label=${T(t, "sound")} aria-pressed=${mutedNow ? "true" : "false"} data-muted=${mutedNow ? "1" : "0"} onClick=${() => $muted.set(mutedNow ? "0" : "1")}
               class="bo-chip w-10 h-10 rounded-full flex items-center justify-center text-lg active:scale-95 transition-transform"><iconify-icon icon=${mutedNow ? "lucide:volume-x" : "lucide:volume-2"}></iconify-icon></button>
           </div>
@@ -159,10 +160,6 @@ export function blackout({ S, openScreen, closeScreen }) {
                 <img src=${armUrl(W.id)} alt="" width="56" height="56" class="w-14 h-14 rounded-xl object-cover shrink-0" style=${`box-shadow:0 0 0 1.5px ${W.tint}55`} />
                 <div class="flex flex-col leading-tight min-w-0"><span class="font-mono text-[0.6rem] uppercase tracking-wider text-white/50">${T(t, "menuArms")}</span><span class="text-sm font-semibold truncate">${W.name}</span><span class="font-mono text-[0.7rem] text-white/60">${W.mag} · ${W.rate}/s</span></div>
               </button>
-            </div>
-            <div class="bo-card rounded-2xl p-3 flex items-center gap-3">
-              <div class="flex flex-col leading-tight min-w-0 flex-1"><span class="font-mono text-[0.6rem] uppercase tracking-wider text-white/50">${T(t, "menuCoins")}</span><span class="font-mono tabular-nums text-2xl font-bold bo-gold"><iconify-icon icon="lucide:circle-dollar-sign" class="align-[-3px] text-lg"></iconify-icon> ${coins}</span></div>
-              <button data-menu-topup type="button" onClick=${() => openScreen("topup")} class="btn btn-sm rounded-full gap-1.5 normal-case bo-star"><iconify-icon icon="lucide:star"></iconify-icon>${T(t, "topUp")}</button>
             </div>
             <button data-start type="button" disabled=${!ready} class="bo-go font-mono uppercase tracking-[0.3em] w-full py-4 rounded-2xl text-xl font-bold disabled:opacity-50 active:scale-[.98] transition-transform" onClick=${start}>
               ${ready ? T(t, "go") : (phys === "failed" ? T(t, "failed") : T(t, "loading"))}
@@ -229,7 +226,7 @@ export function skins({ S, openScreen, closeScreen }) {
           <img src=${armUrl(w.id)} alt="" width="160" height="160" loading="lazy" decoding="async" class=${`w-full aspect-square rounded-xl object-cover bg-black ${on || can ? "" : "opacity-40 grayscale"}`} />
           <span class="text-[0.8rem] font-semibold leading-tight px-1">${w.name}</span>
           <span class="font-mono text-[0.65rem] leading-tight text-base-content/70 px-1">${w.mag} · ${w.rate}/s${w.lanes ? " · ×3" : ""}</span>
-          <span class=${`font-mono text-[0.7rem] leading-none tabular-nums px-1 pb-1 ${own ? "text-base-content/70" : "text-base-content"}`}>${on ? T(t, "wielded") : own ? T(t, "ownedSkin") : html`${w.price} <iconify-icon icon="lucide:circle-dollar-sign" class="align-[-1px]"></iconify-icon>`}</span>
+          <span class=${`font-mono text-[0.7rem] leading-none tabular-nums px-1 pb-1 ${own ? "text-base-content/70" : "text-base-content"}`}>${on ? T(t, "wielded") : own ? T(t, "ownedSkin") : html`${T(t, "buyGear")} ${w.price} <iconify-icon icon="lucide:circle-dollar-sign" class="align-[-1px]"></iconify-icon>`}</span>
         </button>`; })}
     </div>
     <h2 class="font-mono uppercase tracking-widest text-[0.7rem] text-base-content/70 mt-1">${T(t, "mine")}</h2>
@@ -248,7 +245,7 @@ export function skins({ S, openScreen, closeScreen }) {
     </div>
     <h2 class="font-mono uppercase tracking-widest text-[0.7rem] text-base-content/70 mt-1">${T(t, "cast")}</h2>
     <div data-skin-grid class="grid grid-cols-3 sm:grid-cols-4 gap-x-2 gap-y-3">
-      ${SKINS.map((g) => { const own = ownsSkin(g.id), on = g.id === skin; return cell(g, own, html`<span class=${`font-mono text-[0.7rem] leading-none tabular-nums ${own ? "text-base-content/70" : "text-base-content"}`}>${on ? T(t, "worn") : own ? T(t, "ownedSkin") : html`${g.price} <iconify-icon icon="lucide:circle-dollar-sign" class="align-[-1px]"></iconify-icon>`}</span>`); })}
+      ${SKINS.map((g) => { const own = ownsSkin(g.id), on = g.id === skin; return cell(g, own, html`<span class=${`font-mono text-[0.7rem] leading-none tabular-nums ${own ? "text-base-content/70" : "text-base-content"}`}>${on ? T(t, "worn") : own ? T(t, "ownedSkin") : html`${T(t, "buyGear")} ${g.price} <iconify-icon icon="lucide:circle-dollar-sign" class="align-[-1px]"></iconify-icon>`}</span>`); })}
     </div>
     <${GenSheet} t=${t} loc=${loc} open=${screen === "gen"} onClose=${closeScreen} />
     <${CoinSheet} t=${t} loc=${loc} open=${screen === "topup"} onClose=${closeScreen} wallet=${wallet} coinClass="bo-gold" />

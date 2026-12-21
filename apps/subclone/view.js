@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { DeviceIntro } from "/_rt/device-art.js";
 import { Fragment } from "preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { atom } from "nanostores";
@@ -75,13 +76,18 @@ export function subcloneView({ S, screen, openScreen, closeScreen, undo }) {
 
   if (!connected) {
     const supported = usbSupported() && usbOk;
-    return html`<div data-connected="no" class="flex flex-col items-center justify-center text-center gap-5 pt-10 px-2 max-w-sm mx-auto">
-      <div class="w-20 h-20 rounded-[var(--ms-r)] grid place-items-center bg-primary/12 text-primary sf-e2">${Icon("lucide:radio-receiver", "text-4xl")}</div>
-      <h2 class="text-2xl font-semibold">${T(t, "connectTitle")}</h2>
-      <p class="text-base-content/70 leading-relaxed">${T(t, "connectBody")}</p>
+    return html`<div data-connected="no" class="flex flex-col gap-4 w-full max-w-sm mx-auto">
+      <${DeviceIntro} kind="grid" icon="lucide:radio-receiver" title=${T(t, "deviceHeading")} status=${T(t, "connectTitle")}>
+        <details class="text-base-content/80">
+          <summary class="cursor-pointer py-3 font-medium text-base-content">${T(t, "deviceHelp")}</summary>
+          <p class="text-sm leading-relaxed">${T(t, "connectBody")}</p>
+        </details>
+      <//>
+      <p class="device-consent">${T(t, "deviceConsent")}</p>
       ${supported
         ? html`<button id="connect" data-connect class="btn btn-primary btn-lg gap-2 mt-1" onClick=${connect}>${Icon("lucide:usb")}${T(t, "connectBtn")}</button>`
         : html`<div class="alert bg-warning/12 text-warning rounded-[var(--ms-r)] text-sm justify-center gap-2">${Icon("lucide:triangle-alert", "shrink-0")}${T(t, "noUsb")}</div>`}
+      <button class="btn btn-ghost rounded-full" onClick=${() => S.tab.set("me")}>${T(t, "exitMode")}</button>
     </div>`;
   }
 

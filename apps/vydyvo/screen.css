@@ -1,0 +1,15 @@
+[data-chars] { border-radius:1.6rem; padding:.8rem; background:var(--color-base-100); color:var(--color-base-content) }
+[data-chars] > div:first-of-type:not(.vy-grid) { font:550 1.22rem/1.28 Geist,sans-serif; letter-spacing:-.025em; color:inherit; text-transform:none; margin-bottom:.85rem }
+[data-chars] .vy-grid { gap:.8rem .35rem }
+[data-chars] .vy-tile { gap:.44rem; border-radius:1.15rem; padding:.25rem; min-height:0 }
+[data-chars] .vy-tile[data-on] { background:color-mix(in srgb,var(--color-secondary) 10%,var(--color-base-100)); outline:1px solid var(--color-secondary) }
+[data-chars] .vy-name { color:var(--color-base-content); text-shadow:none; font-size:.81rem; line-height:1.24; font-weight:540; text-wrap:balance }
+[data-chars] .vy-side { font:450 .68rem/1.22 Geist,sans-serif; text-transform:none; color:var(--color-base-muted); letter-spacing:0; opacity:1 }
+html[data-ms-lite] :is(.vy-tile,.vy-layer,.vy-amb,.vy-stage) { animation:none; transition:none }
+@media (max-width:330px) and (min-height:600px) {
+  [data-chars] .vy-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-height:490px) {
+  [data-chars] { padding:.45rem; margin-bottom:.25rem }
+  [data-chars] .vy-tile .vy-form { width:3.85rem }
+}

@@ -76,7 +76,7 @@ function pump() {
   immersion.turn += 0.05 * (target - immersion.turn);
   const st = { levels, bands, hue, phase, turn: immersion.turn };
   for (const fn of subs) { try { fn(st); } catch { } }
-  pumpRaf = requestAnimationFrame(pump);
+  pumpRaf = subs.size ? requestAnimationFrame(pump) : null;
 }
 function subscribe(fn) {
   subs.add(fn);
@@ -436,10 +436,11 @@ function disposeScene(store) {
   try { sc.dispose?.(); sc.scene?.traverse((o) => { o.geometry?.dispose?.(); const m = o.material; if (Array.isArray(m)) m.forEach((x) => x?.dispose?.()); else m?.dispose?.(); }); } catch { }
   store.scene = null; try { store.renderer?.renderLists?.dispose(); } catch { } }
 
-export function SpectrumStage({ index = 0 }) {
+export function SpectrumStage({ index = 0, playing = false }) {
   const ref = useRef();
   const [light, setLight] = useState(isLightTheme);
   const store = useRef({ renderer: null, THREE: null, scene: null, index, light: isLightTheme(), unsub: null, ro: null, parallax: null }).current;
+  store.playing = playing;
   useEffect(() => {
     if (typeof MutationObserver === "undefined") return;
     const mo = new MutationObserver(() => setLight(isLightTheme()));
@@ -449,7 +450,7 @@ export function SpectrumStage({ index = 0 }) {
   useEffect(() => {
     const canvas = ref.current; if (!canvas) return; let dead = false;
     const dims = () => { const r = canvas.getBoundingClientRect(); return [Math.max(1, Math.round(r.width)), Math.max(1, Math.round(r.height))]; };
-    const size = () => { const [w, h] = dims(), dpr = DPR(), bw = Math.round(w * dpr), bh = Math.round(h * dpr); canvas.width = bw; canvas.height = bh; store.renderer?.setSize(bw, bh, false); store.scene?.resize(bw, bh); };
+    const size = () => { const [w, h] = dims(), dpr = DPR(), bw = Math.round(w * dpr), bh = Math.round(h * dpr); canvas.width = bw; canvas.height = bh; store.renderer?.setSize(bw, bh, false); store.scene?.resize(bw, bh); store.paint?.(); };
     store.build = (i) => { if (!store.THREE) return; disposeScene(store); try { store.scene = VIZ[i % VIZ.length].make(store.THREE, store.light); const [w, h] = dims(), dpr = DPR(); store.scene.resize(Math.round(w * dpr), Math.round(h * dpr)); } catch { store.scene = null; } };
     (async () => {
       if (hasWebGL()) {
@@ -461,15 +462,21 @@ export function SpectrumStage({ index = 0 }) {
       }
       size();
       store.parallax = Parallax({ maxDeg: 22, gain: 1, reduced: immersion.reduced });
-      store.unsub = subscribe((st) => {
-        const p = immersion.on ? store.parallax.update(immersion.beta, immersion.gamma) : store.parallax.update(0, 0);
-        if (store.scene && store.renderer) { try { store.scene.frame(st, p); store.renderer.render(store.scene.scene, store.scene.cam); } catch { } }
-        else drawFallback(canvas, st, store.light);
-      });
+      store.paint = () => {
+        if (dead || store.unsub) return;
+        store.unsub = subscribe((st) => {
+          const p = immersion.on ? store.parallax.update(immersion.beta, immersion.gamma) : store.parallax.update(0, 0);
+          if (store.scene && store.renderer) { try { store.scene.frame(st, p); store.renderer.render(store.scene.scene, store.scene.cam); } catch { } }
+          else drawFallback(canvas, st, store.light);
+          if (!store.playing) { store.unsub?.(); store.unsub = null; }
+        });
+      };
+      store.paint();
       if (typeof ResizeObserver !== "undefined") { store.ro = new ResizeObserver(size); store.ro.observe(canvas); }
     })();
     return () => { dead = true; store.unsub?.(); store.ro?.disconnect(); disposeScene(store); try { store.renderer?.dispose(); } catch { } store.renderer = null; };
   }, []);
-  useEffect(() => { store.index = index; store.light = light; if (store.THREE && store.build) store.build(index); }, [index, light]);
+  useEffect(() => { store.index = index; store.light = light; if (store.THREE && store.build) store.build(index); store.paint?.(); }, [index, light]);
+  useEffect(() => { if (playing) store.paint?.(); }, [playing]);
   return html`<canvas ref=${ref} data-stage data-live aria-hidden="true" class="fixed inset-0 z-0 w-full h-full pointer-events-none"></canvas>`;
 }

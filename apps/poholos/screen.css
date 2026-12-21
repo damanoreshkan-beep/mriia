@@ -1,0 +1,20 @@
+.ph-audience,.ph-unavailable {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem;flex:none}
+.ph-audience strong,.ph-unavailable h1 {font-size:1.13rem;line-height:1.3;font-weight:560;letter-spacing:-.025em}
+.ph-audience span,.ph-unavailable p {font:500 .84rem/1.35 "Geist Mono",monospace;color:var(--color-secondary)}
+.ph-wrap .ph-hero {overflow:auto;justify-content:safe center}
+.ph-wrap .ph-hero > * {flex:none}
+.ph-wrap .ph-hero-text {font-size:1rem;text-wrap:pretty;line-height:1.42;max-width:22rem}
+.ph-wrap .ph-composer {min-width:0}
+.ph-wrap .ph-composer textarea {font-size:1rem}
+.ph-wrap .ph-send {min-height:2.75rem;min-width:2.75rem}
+.ph-wrap .ph-peer[data-unread="1"] {font-weight:620}
+.ph-wrap .ph-kv dd {min-width:0;overflow-wrap:anywhere}
+.ph-technical {flex:none;border-top:1px solid color-mix(in srgb,var(--color-base-content) 16%,transparent)}
+.ph-technical summary {padding-block:1rem;font-weight:550;cursor:pointer}
+.ph-technical .ph-logsec {padding-bottom:1rem}
+html[data-ms-lite] .ph-dot {animation:none}
+@media (max-height:520px) {
+  .ph-wrap .ph-hero-glyph {display:none}
+  .ph-wrap .ph-hero {padding-block:.25rem}
+  .ph-audience strong,.ph-unavailable h1 {font-size:1rem}
+}

@@ -1,0 +1,17 @@
+[data-ic-state=empty] { justify-content:center; gap:1.15rem; overflow-y:auto }
+[data-ic-state=empty] > div:first-child { flex:0 0 auto }
+[data-ic-state=empty] .ic-pane { padding:.15rem; background:transparent; box-shadow:none; border:none; text-wrap:balance }
+[data-ic-state=empty] .ic-pane > span:first-child { font-size:clamp(1.35rem,6vw,1.95rem); line-height:1.2; letter-spacing:-.032em; font-weight:550 }
+[data-ic-state=empty] [data-ask] { min-height:3.3rem; font-size:1.05rem }
+[data-phase=ask] { justify-content:safe center; overflow-y:auto; gap:1.1rem }
+[data-phase=ask] > div:first-child { flex:0 0 auto; gap:1.1rem }
+[data-phase=ask] [data-cast] { min-height:2.85rem; background:var(--color-primary); color:var(--color-primary-content); padding-inline:2rem }
+[data-phase=ask] [data-odds] { text-align:center; font-size:.75rem; text-wrap:balance }
+[data-log] [data-entry] { padding:.95rem 0; border-radius:0; background:none; box-shadow:none; border-bottom:1px solid color-mix(in srgb,var(--color-base-content) 15%,transparent) }
+[data-log] [data-entry] [data-del] { width:2.75rem; height:2.75rem }
+[data-log] [data-open] .font-medium { font-size:1.03rem; line-height:1.42 }
+@media (max-height:490px) {
+  [data-ic-state=empty] .ic-pane > span + span { display:none }
+  [data-phase=ask], [data-phase=ask] > div:first-child { gap:.45rem }
+  [data-phase=ask] #question { font-size:1.12rem }
+}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { Sheet, Segmented, Island, Panel, FROST } from "/_rt/ui.js";
@@ -67,6 +68,7 @@ const inkOf = () => [GOLD[0], GOLD[1], GOLD[2], env.depth];
 export function flow({ t, S, toast }) {
   const loc = useStore(S.locale);
   const raw = useStore($rate);
+  const lite = liteDisplay(useStore($displayMode));
   const sessions = useStore($sessions);
   const startAt = useStore($startedAt);
   const screen = useStore(S.screen);
@@ -82,7 +84,40 @@ export function flow({ t, S, toast }) {
   const depth = lifetimeDepth(banked, perSec);
 
   useEffect(() => {
-    let raf = 0, dead = false, prev = 0, lastDom = -1, lastLen = -1, lastUnit = -1;
+    let lastLen = -1;
+    const paint = (ms, amount) => {
+      const el = amountRef.current, box = boxRef.current;
+      if (el) {
+        const s = fmtAmount(amount, rate.currency, 2);
+        if (el.textContent !== s) el.textContent = s;
+        if (box && s.length !== lastLen) { lastLen = s.length; fitText(el, box); }
+      }
+      const elapsed = fmtSpan(ms);
+      if (elapsedRef.current && elapsedRef.current.textContent !== elapsed) elapsedRef.current.textContent = elapsed;
+    };
+    const refit = () => { const el = amountRef.current, box = boxRef.current; if (el && box) { lastLen = -1; fitText(el, box); } };
+    addEventListener("resize", refit);
+    if (lite) {
+      let timer;
+      const tick = () => {
+        const ms = running ? Math.max(0, Date.now() - Number($startedAt.get())) : 0;
+        paint(ms, earned(perSec, ms));
+      };
+      const sync = () => {
+        clearInterval(timer);
+        if (document.hidden) return;
+        tick();
+        if (running) timer = setInterval(tick, 250);
+      };
+      sync();
+      document.addEventListener("visibilitychange", sync);
+      return () => {
+        clearInterval(timer);
+        document.removeEventListener("visibilitychange", sync);
+        removeEventListener("resize", refit);
+      };
+    }
+    let raf = 0, dead = false, prev = 0, lastDom = -1, lastUnit = -1;
     env.depth = depth;
     const rest = 0.10 + 0.45 * depth;
     const frame = (now) => {
@@ -102,21 +137,13 @@ export function flow({ t, S, toast }) {
 
       if (now - lastDom > 100) {
         lastDom = now;
-        const el = amountRef.current, box = boxRef.current;
-        if (el) {
-          const s = fmtAmount(amount, rate.currency, 2);
-          el.textContent = s;
-          if (box && s.length !== lastLen) { lastLen = s.length; fitText(el, box); }
-        }
-        if (elapsedRef.current) elapsedRef.current.textContent = fmtSpan(ms);
+        paint(ms, amount);
       }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    const refit = () => { const el = amountRef.current, box = boxRef.current; if (el && box) { lastLen = -1; fitText(el, box); } };
-    addEventListener("resize", refit);
     return () => { dead = true; cancelAnimationFrame(raf); removeEventListener("resize", refit); };
-  }, [running, perSec, rate.currency, depth]);
+  }, [running, perSec, rate.currency, depth, lite]);
 
   const start = () => $startedAt.set(String(Date.now()));
   const bank = async () => {
@@ -142,29 +169,29 @@ export function flow({ t, S, toast }) {
   ].filter(Boolean).join(" · ");
 
   return html`<${Fragment}>
-    <div class="fixed inset-0 z-0 bg-base-200" aria-hidden="true">
+    ${lite ? null : html`<div class="fixed inset-0 z-0 bg-base-200" aria-hidden="true">
       <${GlStage} shader=${new URL("hoard.frag", import.meta.url)} seed=${0.37} zClass="z-0" ink=${inkOf} vary=${varyOf} />
-    </div>
+    </div>`}
 
     <div class="relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)]" data-running=${running ? "yes" : "no"}>
       ${""}
-      <div class="shrink-0 flex justify-center">
+      <div class="hd-rate-row">
         <button data-rate type="button" aria-label=${T(t, "aRate")} onClick=${() => S.screen.set("rate")}
           class=${`btn btn-ghost btn-sm h-auto min-h-0 py-1.5 px-3 rounded-full font-mono uppercase tracking-wide text-[length:var(--ms-label)] max-w-full ms-press ${FROST}`}>
-          <span class="truncate">${rateLine}</span>
+          <span class="hd-rate-name">${T(t, "rateTitle")}</span>
+          <span class="hd-rate-value">${rateLine}</span>
           <iconify-icon icon="lucide:chevron-down" class="shrink-0"></iconify-icon>
         </button>
       </div>
 
       ${""}
-      <div class="shrink-0 text-center px-1">
+      <div class="hd-amount shrink-0 text-center px-1">
         <div ref=${boxRef} data-amount-box class="w-full" style="height:var(--ms-hero)">
           <div ref=${amountRef} data-amount class="font-mono tabular-nums font-semibold"
             style="white-space:pre-wrap;word-break:normal;line-height:0.95;font-size:var(--ms-hero)">${fmtAmount(0, rate.currency, 2)}</div>
         </div>
-        <div class="mt-1 font-mono uppercase tracking-wide text-[length:var(--ms-label)] text-base-content/70 flex items-center justify-center gap-2">
+        <div class="hd-time">
           <span data-persec>${T(t, "perSec", { v: fmtAmount(perSec, rate.currency, rateDp(perSec)) })}</span>
-          <span aria-hidden="true">·</span>
           <span ref=${elapsedRef} data-elapsed class="tabular-nums">${fmtSpan(0)}</span>
         </div>
       </div>
@@ -237,15 +264,19 @@ export function vault({ t, S, undo }) {
   };
 
   if (!sessions.length) {
-    return html`<div class="flex flex-col items-center justify-center gap-2 py-16 text-center" data-empty>
-      <iconify-icon icon="lucide:coins" class="text-4xl text-muted"></iconify-icon>
-      <div class="font-semibold">${T(t, "vaultEmpty")}</div>
-      <div class="text-sm text-muted">${T(t, "vaultEmptyHint")}</div>
+    return html`<div class="hd-empty" data-empty>
+      <h1>${T(t, "tabVault")}</h1>
+      <${Forms} />
+      <div class="hd-stack" aria-hidden="true">${CURRENCIES.map(c => Coin(HOARD_FORM[c], c, true))}</div>
+      <h2>${T(t, "vaultEmpty")}</h2>
+      <p>${T(t, "vaultEmptyHint")}</p>
+      <button class="btn btn-primary rounded-full" onClick=${() => S.tab.set("flow")}>${T(t, "toFlow")}</button>
     </div>`;
   }
 
   return html`<${Fragment}>
     <${Forms} />
+    <h1 class="hd-title">${T(t, "tabVault")}</h1>
     ${totals.map((v) => html`<${Panel} key=${v.currency} title=${T(t, "vaultTotal")} data-total=${v.currency}>
       <div class="flex items-center gap-3">
         ${Coin(HOARD_FORM[v.currency], v.currency, true, { "data-hoard": v.currency })}

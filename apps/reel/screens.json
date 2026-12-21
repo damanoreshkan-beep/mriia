@@ -1,0 +1,6 @@
+{
+  "reel": {"layout":"stage"},
+  "liked": {"layout":"saved"},
+  "sources": {"layout":"library"},
+  "me": {"layout":"profile","caption":{"uk":"Джерела і приватність","en":"Sources and privacy"},"shortcut":"liked"}
+}

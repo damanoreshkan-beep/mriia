@@ -4,23 +4,23 @@
   "tabLifted": "Lifted",
   "tabMe": "Me",
 
-  "heroTitle": "Lift up a developer",
-  "heroBody": "Discover underrated people building real things — and support them with a deliberate star and a real sponsorship.",
+  "heroTitle": "Discover developers",
+  "heroBody": "Find overlooked projects, star them on GitHub and support their creators.",
   "signIn": "Continue with GitHub",
   "scopeNote": "We request the minimum access needed to star on your behalf. Your token stays on our server, never in the app.",
   "loginFailed": "Sign-in didn't complete",
 
   "signedInAs": "Account",
   "signOut": "Sign out",
-  "feedTitle": "Developers to lift",
-  "feedSub": "Underrated makers, freshest first. Star the ones you truly value.",
+  "feedTitle": "Discover developers",
+  "feedSub": "Overlooked projects on GitHub, newest first.",
   "feedError": "Couldn't load developers right now. Try again in a moment.",
-  "feedEmpty": "You've lifted everyone here. Refresh for new developers, or open Lifted.",
-  "liftedTitle": "Lifted",
-  "liftedSub": "{n} developers you've supported",
-  "liftedEmpty": "No one lifted yet. Star a developer in Discover, and they'll gather here.",
+  "feedEmpty": "You’ve starred every project here. Refresh to find more.",
+  "liftedTitle": "My stars",
+  "liftedSub": "GitHub projects · {n}",
+  "liftedEmpty": "Projects you star in Discover will appear here.",
   "unstar": "Remove star",
-  "reveal": "Reveal the finale",
+  "reveal": "See constellation",
 
   "support": "Support",
   "starAction": "Star",
@@ -28,9 +28,9 @@
   "starFailed": "Couldn't star — try again",
 
   "supportTitle": "Support",
-  "supportBody": "Back this developer directly — the real way to help.",
+  "supportBody": "Choose a platform below. The amount, terms and payment are on the external site.",
   "supportGeneric": "Support link",
-  "noFunding": "This developer hasn't set up sponsorship yet. Your star is the support — and it counts more when it's chosen.",
+  "noFunding": "The developer hasn’t added a funding link. You can star the project on GitHub.",
 
   "reasonFresh": "Actively shipping",
   "reasonActive": "Still maintained",
@@ -40,8 +40,8 @@
   "reasonDocumented": "Real project",
   "reasonRising": "Quietly used",
 
-  "finaleTitle": "You lifted {n} developers",
-  "finaleBody": "Every star was a choice. Thank you for making today a little brighter for them.",
+  "finaleTitle": "My stars · {n}",
+  "finaleBody": "Each star represents one of your saved projects.",
   "finaleBack": "Keep going",
   "andMore": "+{n} more",
 
@@ -58,5 +58,6 @@
   "installBtn": "Install",
   "installDesc": "Works offline, opens like an app",
   "installIosHint": "In Safari: tap Share, then 'Add to Home Screen'.",
-  "installGenericHint": "In your browser menu choose 'Install' or 'Add to Home Screen'."
+  "installGenericHint": "In your browser menu choose 'Install' or 'Add to Home Screen'.",
+  "starNote": "Starring saves the project to your GitHub stars."
 }

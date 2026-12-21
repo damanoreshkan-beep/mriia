@@ -48,5 +48,8 @@
   "close": "Close",
   "back": "Back",
   "toastSaved": "Kept",
-  "toastRemoved": "Removed"
+  "toastRemoved": "Removed",
+  "example": "For example, “{text}”",
+  "yourIntent": "Enter your intention",
+  "makeSeal": "Create a sigil"
 }

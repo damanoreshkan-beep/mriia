@@ -1,0 +1,5 @@
+{
+  "listen": {"layout":"device"},
+  "radar": {"layout":"device"},
+  "me": {"layout":"profile","caption":{"uk":"Стан обладнання","en":"Device status"}}
+}

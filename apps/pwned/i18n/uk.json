@@ -31,5 +31,9 @@
   "close": "Закрити",
   "back": "Назад",
   "toastSaved": "Збережено",
-  "toastRemoved": "Видалено"
+  "toastRemoved": "Видалено",
+  "checkTitle": "Перевірка",
+  "visibilityNotice": "Не вводь справжній пароль на чужому пристрої.",
+  "visible": "Видно",
+  "concealed": "Приховано"
 }

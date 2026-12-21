@@ -3,6 +3,7 @@ import { Fragment } from "preact";
 import { useState, useEffect, useRef, useMemo } from "preact/hooks";
 import { atom } from "nanostores";
 import { useStore } from "@nanostores/preact";
+import { StepGrid } from "/_rt/steps.js";
 import { T } from "/_rt/i18n.js";
 import { Sheet, Segmented, Transport, Island, Slider, Panel } from "/_rt/ui.js";
 import { AC, audioSupported, createEngine, midiToFreq } from "/_rt/audio.js";
@@ -314,13 +315,18 @@ export function grain({ S, screen, openScreen, closeScreen, toast }) {
   };
   const up = (e) => { const v = held.current.get(e.pointerId); if (v) { releaseVoice(v); held.current.delete(e.pointerId); } };
 
-  const rec = async () => { buzz(12); await capture(); if ($err.get()) return; toast?.(T(t, "toastTake")); };
+  const rec = async () => {
+    buzz(12);
+    if (live) { live.stop(); return; }
+    if ($capture.get() === "idle") await capture(() => { if (!$err.get()) toast?.(T(t, "toastTake")); });
+  };
   const save = async () => {
     const tk = $take.get(); if (!tk) return;
     const list = await TAKES.all().catch(() => []);
     const base = tk.pitched ? tk.name : T(t, "unpitched");
     let name = base, k = 2; while (list.some((it) => it.name === name)) name = `${base} ${k++}`;
-    await TAKES.put("t" + Date.now(), { name, pcm: tk.pcm, sr: tk.sr, dur: tk.dur, hz: tk.hz, pitched: tk.pitched, scaleId: $scale.get(), bpm: $bpm.get(), loop: $loop.get() });
+    await TAKES.put("t" + Date.now(), { name, pcm: tk.pcm, sr: tk.sr, dur: tk.dur, hz: tk.hz, pitched: tk.pitched, scaleId: $scale.get(), bpm: $bpm.get(), loop: $loop.get(),
+      shape: { size: $grainMs.get(), spray: $spray.get(), density: $density.get(), pos: $pos.get(), drift: $drift.get(), tone: $tone.get() } });
     toast?.(T(t, "toastSaved"));
   };
   const exportWav = async () => {
@@ -330,13 +336,23 @@ export function grain({ S, screen, openScreen, closeScreen, toast }) {
   };
 
   const recording = cap === "recording", arming = cap === "arming", working = cap === "working";
-  return html`<div class="ms-stage z-20 flex flex-col">
-    ${!take && !gate ? html`<${MicPrime} loc=${loc} reason=${T(t, "primeWhy")} denied=${denied}
+  const [left, setLeft] = useState(TAKE_SECONDS);
+  useEffect(() => {
+    if (!recording) return;
+    setLeft(TAKE_SECONDS);
+    const start = performance.now();
+    const timer = setInterval(() => setLeft(Math.max(0, TAKE_SECONDS - (performance.now() - start) / 1000)), 100);
+    return () => clearInterval(timer);
+  }, [recording]);
+  useEffect(() => () => live?.cancel(), []);
+
+  return html`<div class="ms-stage z-20 flex flex-col gr-session">
+    ${!take && !gate && !recording && !working ? html`<${MicPrime} loc=${loc} reason=${T(t, "primeWhy")} denied=${denied}
       unavailable=${err === "unavailable" || err === "unsupported" || !mic.supported}
       onEnable=${rec} onSettings=${() => S.screen.set("perms")} />` : null}
 
-    ${""}
     <div class="flex flex-col flex-1 min-h-0 gap-[var(--ms-gap)]" style="padding:var(--ms-gap) var(--ms-pad)">
+      ${recording ? html`<div class="gr-clock"><span>${T(t, "recording")}</span><output>${left.toFixed(1)} ${T(t, "seconds")}</output></div>` : null}
       <div class="shrink-0 flex items-center gap-[var(--ms-gap)]">
         <${Segmented} attr="data-scale" scroll variant="outline" label=${T(t, "scale")}
           items=${SCALES.map((s) => ({ id: s.id, label: T(t, s.name) }))} value=${scaleId} onChange=${(id) => { buzz(); $scale.set(id); }} />
@@ -344,8 +360,8 @@ export function grain({ S, screen, openScreen, closeScreen, toast }) {
 
       ${""}
       <div class="shrink-0 relative rounded-[var(--ms-r)] sf-inset px-2 flex items-center h-[clamp(1.75rem,9vh,3.75rem)] overflow-hidden">
-        <${Wave} take=${take} pos=${pos} onSeek=${(v) => $pos.set(v)} className="h-[70%]" />
-        <span class="absolute right-2 top-0 bottom-0 flex items-center gap-1.5 pl-2 font-mono text-[length:var(--ms-label)] text-base-content/70 pointer-events-none">
+        ${take ? html`<${Wave} take=${take} pos=${pos} onSeek=${(v) => $pos.set(v)} className="h-[70%]" />` : null}
+        <span class="gr-stamp absolute right-2 top-0 bottom-0 flex items-center gap-1.5 pl-2 font-mono text-[length:var(--ms-label)] text-base-content/70 pointer-events-none">
           <span class="tabular-nums">${take ? `${take.dur.toFixed(1)}s` : "—"}</span>
           <span data-pitch class="font-semibold text-base-content">${take ? (take.pitched ? take.name : T(t, "unpitched")) : T(t, "noTake")}</span>
         </span>
@@ -367,12 +383,12 @@ export function grain({ S, screen, openScreen, closeScreen, toast }) {
       <div class="shrink-0 flex justify-center">
         
         <${Island} className="w-full max-w-md">
-          <${Transport} form locale=${loc} stopIcon playing=${playing} disabled=${!take} onToggle=${toggle} keep=${2}
+          <${Transport} form locale=${loc} stopIcon playing=${playing} disabled=${!take || recording || working} onToggle=${toggle} keep=${2}
             moreOpen=${screen === "more"} onMore=${() => openScreen("more")} onMoreClose=${closeScreen}
             subtitle=${recording ? T(t, "recording") : working ? T(t, "working") : null}
             actions=${[
               { id: "flow", icon: "lucide:sparkles", label: T(t, "genFlow"), onClick: () => { buzz(); flow(); }, tone: "accent", attr: { "data-flow": true } },
-              { id: "rec", icon: recording || arming ? "lucide:square" : "lucide:mic", label: T(t, "rec"), onClick: rec, tone: "error", active: recording || arming, pulse: recording, attr: { "data-rec": true } },
+              { id: "rec", icon: recording || arming ? "lucide:square" : "lucide:mic", label: T(t, recording ? "aStop" : "rec"), onClick: rec, disabled: working, tone: "error", active: recording || arming, pulse: false, attr: { "data-rec": true } },
               { id: "keep", icon: "lucide:save", label: T(t, "aSave"), onClick: save, attr: { "data-save": true } },
               { id: "share", icon: "lucide:share-2", label: T(t, "export"), onClick: exportWav, attr: { "data-export": true } },
               { id: "clear", icon: "lucide:eraser", label: T(t, "clear"), onClick: () => { buzz(); $loop.set(emptyLoop()); }, haptic: "bump", attr: { "data-clear": true } },
@@ -392,6 +408,18 @@ export function grainShape({ S, screen, openScreen, closeScreen }) {
   const loc = useStore(S.locale), playing = useStore($playing);
   const offs = scaleById(scaleId).offs;
   const rate = grainRate(grainMs / 1000, density);
+  const [panel, setPanel] = useState("notes");
+  const rows = useMemo(() => offs.map((o, id) => ({
+    id, name: `${T(t, "field")} ${id + 1}`,
+    label: take?.pitched ? noteName(take.hz * semisToRate(o)) : `${o > 0 ? "+" : ""}${o}`,
+    values: loop.map((step) => step === id),
+  })), [offs, t, take, loop]);
+  const toggleStep = (i, s) => {
+    const next = loop.slice(), on = next[s] === i;
+    next[s] = on ? -1 : i;
+    $loop.set(next);
+    if (!on) strike(i, { vel: .8 });
+  };
 
   return html`<${Fragment}>
     <div data-shape class="flex flex-col gap-[var(--ms-gap)] pb-40">
@@ -403,7 +431,10 @@ export function grainShape({ S, screen, openScreen, closeScreen }) {
         <span data-rate class="tabular-nums">${Math.round(rate)} ${T(t, "perSec")}</span>
       </div>
 
-      <div class="grid grid-cols-2 gap-x-4 gap-y-3">
+      <${Segmented} attr="data-editor" label=${T(t, "tabShape")}
+        items=${["notes", "parameters"].map((id) => ({ id, label: T(t, id) }))} value=${panel} onChange=${setPanel} />
+      <div hidden=${panel !== "parameters"}>
+      <div class="gr-knobs grid grid-cols-2 gap-x-4 gap-y-3">
         <${Slider} id="gr-size" attr="data-size" label=${T(t, "size")} min=${20} max=${320} step=${5} value=${grainMs} onInput=${(v) => $grainMs.set(v)} />
         <${Slider} id="gr-spray" attr="data-spray" label=${T(t, "spray")} min=${0} max=${250} step=${5} value=${spray} onInput=${(v) => $spray.set(v)} />
         <${Slider} id="gr-density" attr="data-density" label=${T(t, "density")} min=${1} max=${8} step=${0.5} value=${density} onInput=${(v) => $density.set(v)} />
@@ -416,14 +447,10 @@ export function grainShape({ S, screen, openScreen, closeScreen }) {
       ${tilt.supported ? html`<button data-tilt aria-pressed=${tilted} onClick=${() => { buzz(); $tilted.set(!tilted); }}
         class=${`btn btn-sm rounded-full gap-2 ${tilted ? "btn-primary" : "btn-ghost sf-raised"}`}>${Icon("lucide:orbit", "text-base")}${T(t, "tiltMacro")}</button>` : null}
 
-      ${""}
-      <div class="flex flex-col gap-[3px]">
-        ${offs.map((o, i) => html`<div class="flex items-center gap-[3px]" key=${i}>
-          <div class="w-8 shrink-0 text-center font-mono text-[length:var(--ms-label)] tabular-nums text-base-content/70">${take?.pitched ? noteName(take.hz * semisToRate(o)) : `${o > 0 ? "+" : ""}${o}`}</div>
-          ${STEPS.map((s) => { const on = loop[s] === i; return html`<button key=${s} data-cell=${`${i}-${s}`} aria-pressed=${on}
-            aria-label=${`${T(t, "field")} ${i + 1} · ${s + 1}`} onClick=${() => { const nx = loop.slice(); nx[s] = on ? -1 : i; $loop.set(nx); if (!on) strike(i, { vel: 0.8 }); }}
-            class=${`flex-1 min-w-0 h-8 rounded-md ${s % 4 === 0 && s > 0 ? "ml-1" : ""} ${on ? "sf-e2 bg-primary" : "sf-inset"} ${s === cur ? "outline-2 outline-secondary" : ""}`}></button>`; })}
-        </div>`)}
+      </div>
+      <div hidden=${panel !== "notes"}>
+        <${StepGrid} title=${T(t, "tabShape")} zoomLabel=${T(t, "zoomSteps")} steps=${STEPS}
+          rows=${rows} onToggle=${toggleStep} current=${cur} />
       </div>
     </div>
 
@@ -476,6 +503,11 @@ export function grainTakes({ S, undo, toast }) {
     if (it.scaleId) $scale.set(it.scaleId);
     if (it.loop) $loop.set(it.loop.slice());
     if (it.bpm) $bpm.set(it.bpm);
+    if (it.shape) {
+      const shape = { size: $grainMs, spray: $spray, density: $density, pos: $pos, drift: $drift, tone: $tone };
+      for (const [k, atom] of Object.entries(shape)) if (Number.isFinite(it.shape[k])) atom.set(it.shape[k]);
+      applyTone();
+    }
     S.tab.set("play");
   };
   const del = async (it) => {
@@ -492,7 +524,7 @@ export function grainTakes({ S, undo, toast }) {
   if (!useReveal(list !== null)) {
     return html`<div data-takes data-ready="0" class="flex flex-col gap-[var(--ms-gap)]">${[0, 1, 2].map((i) => html`<${Panel} data-skel key=${i}><div class="flex items-center gap-[var(--ms-gap)] text-muted"><div class="w-11 h-11 rounded-full sf-inset shrink-0"></div><div class="flex-1 min-w-0 flex flex-col gap-1.5"><div class="truncate font-semibold"><${Scramble} len=${10} /></div><div class="h-5"><${Scramble} len=${18} /></div></div></div><//>`)}</div>`;
   }
-  if (!list.length) return html`<div data-takes data-ready="1" data-empty class="flex flex-col items-center text-muted py-16 gap-2 text-center px-6"><span data-mascot aria-hidden="true"></span>${Icon("lucide:mic", "text-4xl")}<span class="font-medium">${T(t, "takesEmpty")}</span></div>`;
+  if (!list.length) return html`<div data-takes data-ready="1" data-empty class="flex flex-col items-center text-muted py-16 gap-2 text-center px-6"><span data-mascot aria-hidden="true"></span>${Icon("lucide:mic", "text-4xl")}<span class="font-medium">${T(t, "takesEmpty")}</span><button class="btn btn-primary mt-3" onClick=${() => S.tab.set("play")}>${T(t, "tabPlay")}</button></div>`;
 
   return html`<div data-takes data-ready="1" class="ms-stagger flex flex-col gap-[var(--ms-gap)]">
     ${list.map((it, i) => html`<${Panel} data-take key=${it.id} style=${`--i:${i}`}>
@@ -500,7 +532,8 @@ export function grainTakes({ S, undo, toast }) {
         
         <button data-open data-on=${take?.name === it.name ? "true" : "false"} aria-label=${T(t, "aPlay")} class="gr-take ms-press" onClick=${() => open(it)}><svg aria-hidden="true" viewBox="0 0 1 1"><path d=${pathOf(shapeOf(it.id))} /></svg>${Icon("lucide:play", "text-base")}</button>
         <button class="flex-1 min-w-0 text-left flex flex-col gap-1.5 ms-press" onClick=${() => open(it)}>
-          <span class="flex items-baseline justify-between gap-2"><span class="font-semibold truncate">${it.name}</span><span class="font-mono text-[length:var(--ms-label)] text-base-content/70 tabular-nums shrink-0">${(it.dur || 0).toFixed(1)} s</span></span>
+          <span class="flex items-baseline justify-between gap-2"><span class="font-semibold truncate">${it.name}</span><span class="font-mono text-[length:var(--ms-label)] text-base-content/70 tabular-nums shrink-0">${(it.dur || 0).toFixed(1)} ${T(t, "seconds")}</span></span>
+          ${it._ts ? html`<span class="gr-date">${new Date(it._ts).toLocaleDateString(S.locale.get())}</span>` : null}
           <span class="h-5 w-full"><${Wave} take=${it} dim bars=${40} className="h-5" /></span>
         </button>
         <button data-share aria-label=${T(t, "export")} class="btn btn-ghost btn-sm btn-circle text-muted" onClick=${() => share(it)}>${Icon("lucide:share-2", "text-lg")}</button>

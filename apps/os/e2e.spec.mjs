@@ -194,15 +194,19 @@ export default [
   },
   {
     name: "i18n EN/UA", run: async (h) => {
-      await h.click('[data-tab="me"]'); await h.wait(150);
-      await h.click('[data-loc="en"]'); await h.wait(250);
-      h.expect(/Device|Files|Language/i.test(await h.bodyText()), "не EN");
-      await h.click('[data-loc="uk"]'); await h.wait(250);
-      h.expect(/Пристрій|Файли|Мова/.test(await h.bodyText()), "не UA");
-      const body = (await h.bodyText()).toLowerCase();
-      for (const label of ["пристрій", "радар", "файли", "сигнали", "профіль"]) {
-        h.expect(body.includes(label), `підпис вкладки обрізано або зник: ${label}`);
-      }
+      await h.click('[data-tab="me"]');
+      const labels = async (locale, expected) => {
+        await h.click(`[data-loc="${locale}"]`);
+        const shown = `Array.from(document.querySelectorAll("nav[data-dock] [data-tab]"), el => {
+          const label = el.querySelector("span");
+          return label && label.textContent === el.getAttribute("aria-label") ? label.textContent : null;
+        })`;
+        h.expect(await h.until(`JSON.stringify(${shown}) === '${JSON.stringify(expected)}'`), `підписи вкладок ${locale} не збігаються`);
+      };
+      await labels("en", ["Home", "Radar", "Files", "Alarms", "Me"]);
+      h.expect(/Files|Language/i.test(await h.bodyText()), "не EN");
+      await labels("uk", ["Огляд", "Радар", "Файли", "Сигнали", "Я"]);
+      h.expect(/Файли|Мова/.test(await h.bodyText()), "не UA");
     },
   },
   {

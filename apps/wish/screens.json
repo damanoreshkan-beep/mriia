@@ -1,0 +1,4 @@
+{
+  "lists": {"layout":"empty"},
+  "me": {"layout":"profile","caption":{"uk":"Мої списки","en":"My lists"},"shortcut":"lists"}
+}

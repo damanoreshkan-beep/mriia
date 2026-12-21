@@ -1,0 +1,25 @@
+.os-heading, .os-availability h1 {
+  font-size: var(--mr-display);
+  font-weight: 610;
+  letter-spacing: -.042em;
+  line-height: 1.15;
+}
+.os-availability [data-device-intro] { gap: 1rem; }
+.os-availability [data-device-art] { margin-block: 1rem; }
+.os-availability p { max-width: 39ch; line-height: 1.45; }
+.os-availability button { margin-top: .5rem; min-height: 3rem; height: auto; padding-block: .6rem; white-space: normal; }
+[data-mr-page=alarms] [data-alarms] .card, [data-mr-page=files] #view > div > .card { background: transparent; box-shadow: none; border: 0; }
+[data-alarms] .card-body, [data-mr-page=files] #view .card-body { padding-inline: 0; }
+[data-alarms] :is(#al-set,[data-min],[data-drop]), [data-mr-page=files] #view button { min-height: 2.75rem; }
+[data-alarms] [data-min] { padding-inline: .5rem; white-space: normal; }
+[data-alarms] [data-drop] { min-width: 2.75rem; }
+.os-clock { font: 560 clamp(1.1rem, 5vw, 1.65rem)/1.2 var(--font-mono); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.os-folder { display: grid; grid-template-columns: minmax(0, 1fr) 2.8rem; gap: .75rem; align-items: center; padding-bottom: .75rem; border-bottom: 1px solid var(--mr-hairline); }
+.os-folder p { grid-column: 1/-1; }
+.os-folder [data-fs-trail] { font-size: 1.22rem; font-weight: 570; line-height: 1.2; overflow-wrap: anywhere; }
+.os-folder button:last-child { grid-column: 1/-1; width: auto; justify-self: start; border-radius: 2rem; padding-inline: 1rem; border: 1px solid var(--mr-hairline); font-size: .9rem; }
+[data-mr-page=files] [data-fs-entry] { padding-block: .95rem; }
+[data-mr-page=radar] #radar-toggle { min-height: 2.9rem; }
+@media (max-height: 510px) {
+  .os-availability [data-device-intro] { gap: .55rem; }
+}

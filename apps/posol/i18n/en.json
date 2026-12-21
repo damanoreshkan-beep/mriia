@@ -50,5 +50,8 @@
   "errOffline": "No connection. Check the network and try again.",
   "errFailed": "The envoy brought no answer. Try again or another country.",
   "errCatalog": "The catalog did not load. Check the connection.",
-  "aRetry": "Try again"
+  "aRetry": "Try again",
+  "serviceTitle": "Service catalogue",
+  "direction": "Category",
+  "allDirections": "All categories"
 }

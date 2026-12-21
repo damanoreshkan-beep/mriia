@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T, whenLabel } from "/_rt/i18n.js";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { Globe } from "/_rt/globe.js";
 import { Calendar, monthKey } from "/_rt/calendar.js";
 import { Panel } from "/_rt/ui.js";
@@ -40,6 +41,17 @@ const Launch = ({ it, t, loc, S, ns, i = 0 }) => html`<button type="button" data
   ${Icon("lucide:chevron-right", "text-muted shrink-0")}
 </button>`;
 
+const Orbit = ({ t, ...props }) => {
+  const lite = liteDisplay(useStore($displayMode));
+  const [expanded, setExpanded] = useState(false);
+  return html`<div class="ln-orbit">
+    ${lite && html`<button type="button" class="ln-switch" data-toggle-map aria-expanded=${expanded} onClick=${() => setExpanded(!expanded)}>
+      ${Icon("lucide:globe")} ${T(t, expanded ? "closeGlobe" : "showGlobe")}
+    </button>`}
+    ${(!lite || expanded) && html`<${Globe} ...${props} spin=${false} />`}
+  </div>`;
+};
+
 export function pads({ S }) {
   const t = useStore(S.t), loc = useStore(S.locale), data = useStore(S.data);
   const items = data.items || [];
@@ -64,20 +76,23 @@ export function pads({ S }) {
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)]" data-sites=${sites.length} data-site=${sel || ""}>
     <${FormDefs} ns="p" />
-    <${Globe} points=${points} focus=${focus} onPick=${pick} spin=${!sel} height=${300} />
+    <div class="ln-title">
+      <h1>${T(t, "sites")}</h1>
+      ${!data.loading && html`<span>${sites.length}</span>`}
+    </div>
+    <${Orbit} t=${t} points=${points} focus=${focus} onPick=${pick} height=${300} />
     ${sites.length
-      ? html`<${Panel} title=${T(t, "sites")} data-pads=${sites.length}>
+      ? html`<${Panel} data-pads=${sites.length}>
           <div class="divide-y divide-base-300/40">
             ${sites.map((s) => html`<div key=${s.key}>
               <button type="button" data-site-row=${s.key} aria-expanded=${s.key === sel}
                 class="flex items-center gap-2.5 py-2 w-full text-left min-w-0 ms-press" onClick=${() => choose(s)}>
-                ${""}
                 <${Form} ns="p" seed=${s.key} cls="w-9 h-9">
                   <span class="ln-code font-mono text-[0.68rem] font-semibold tracking-wider">${s.country || "—"}</span>
                 <//>
                 <span class="min-w-0 flex-1">
                   <span class="block font-medium truncate">${s.pad || s.place}</span>
-                  <span class="block text-sm text-muted truncate">${s.place}</span>
+                  <span class="block text-sm text-muted truncate">${s.place !== s.pad && s.pad && s.place ? s.place + " · " : ""}${whenLabel(t, s.list[0].net, loc, true, s.list[0].precision)}</span>
                 </span>
                 <span class="font-mono tabular-nums text-sm text-base-content/70 shrink-0">${s.list.length}</span>
               </button>
@@ -125,12 +140,15 @@ export function agenda({ S }) {
         min=${months[0]} max=${months[months.length - 1]} locale=${loc}
         onPick=${(k) => setDay(k === day ? null : k)} />
     <//>
+    ${shown.length || inMonth ? html`<div class="ln-title">
+      <h2>${heading}</h2><span>${shown.length}</span>
+      ${inMonth && html`<button type="button" class="ln-switch" data-all-month onClick=${() => setDay(null)}>${T(t, "calMonth")}</button>`}
+    </div>` : null}
     ${shown.length
-      ? html`<${Panel} title=${heading} data-agenda-list=${shown.length}>
+      ? html`<${Panel} data-agenda-list=${shown.length}>
           <div key=${inMonth ? day : ym} class="divide-y divide-base-300/40 ms-stagger">${shown.map((it, i) => html`<${Launch} it=${it} t=${t} loc=${loc} S=${S} ns="a" i=${i} key=${it.id} />`)}</div>
         <//>`
       : data.loading ? null : Nothing(t, data.error ? "statusError" : items.length ? "calNone" : "mapEmpty")}
-    ${""}
     ${fuzzy.length
       ? html`<${Panel} title=${T(t, "calFuzzy")} data-agenda-fuzzy=${fuzzy.length}>
           <div key=${ym} class="divide-y divide-base-300/40 ms-stagger">${fuzzy.map((it, i) => html`<${Launch} it=${it} t=${t} loc=${loc} S=${S} ns="a" i=${i} key=${it.id} />`)}</div>
@@ -160,7 +178,7 @@ export function launch({ item, t }) {
       <span class="font-mono font-semibold tabular-nums tracking-tight leading-none" style="font-size:calc(var(--ms-hero) * 0.5)">
         ${ms > 0 ? clock : T(t, "whenPast")}</span>
     </div>` : null}
-    ${fix ? html`<${Globe} marker=${{ lat: item.lat, lon: item.lon }} focus=${{ lat: item.lat, lon: item.lon }} spin=${false} height=${240} />` : null}
+    ${fix ? html`<${Orbit} key=${item.id} t=${t} marker=${{ lat: item.lat, lon: item.lon }} focus=${{ lat: item.lat, lon: item.lon }} height=${240} />` : null}
     ${fix ? html`<div class="text-center"><span data-coords class=${LABEL}>${coords(item.lat, item.lon)}</span></div>` : null}
   </div>`;
 }

@@ -34,11 +34,11 @@
   "menuRunner": "Runner",
   "menuArms": "Weapon",
   "menuCoins": "Coins",
-  "wielded": "in hand",
+  "wielded": "Equipped",
   "fire": "Fire",
   "boost": "energy",
-  "worn": "worn",
-  "ownedSkin": "owned",
+  "worn": "Equipped",
+  "ownedSkin": "Equip",
   "remove": "Remove",
   "genOpen": "Create",
   "genTitle": "Your own runner",
@@ -75,5 +75,6 @@
   "installDesc": "Add it to your home screen to launch it like a game.",
   "installIosHint": "In Safari: Share → Add to Home Screen.",
   "installGenericHint": "Choose “Install app” in the browser menu.",
-  "close": "Close"
+  "close": "Close",
+  "buyGear": "Buy"
 }

@@ -108,7 +108,7 @@ export function outpost({ S }) {
 
     <div class="relative z-10 flex flex-col items-center gap-[calc(var(--ms-gap)*2)] pt-1 pb-2"
       data-op-state=${playing ? "online" : "standby"} data-station-sel=${stId} data-timer-min=${timerMin}>
-      <!-- station selector -->
+      <h1 class="op-title">${T(t, NAME[stId])}</h1>
       <div class="w-full max-w-[440px]">
         <${Segmented} attr="data-station" scroll variant="outline"
           items=${STATIONS.map((s) => ({ id: s.id, label: T(t, NAME[s.id]), icon: s.icon }))}
@@ -127,20 +127,19 @@ export function outpost({ S }) {
       <div class=${`-mt-1 flex items-center gap-2 ${LABEL} tracking-[0.2em]`} data-status>
         ${""}
         <span class="op-led w-1.5 h-1.5 rounded-full" data-on=${playing ? "" : null} style=${playing ? "" : "background:var(--sf-track-face)"}></span>
-        ${T(t, NAME[stId])} · ${T(t, playing ? "online" : "offline")}
+        ${T(t, playing ? "online" : "offline")}
       </div>
 
-      <!-- fader bank -->
-      
-      <div class="w-full max-w-[440px] flex flex-col gap-2.5 ms-stagger">
+      <div class="op-bank w-full max-w-[440px] flex flex-col">
         <div class="flex items-center justify-end">
           ${""}
           <button data-reset onClick=${resetMix} class="btn btn-ghost btn-sm rounded-full gap-1.5 text-sm text-muted ms-press">${Icon("lucide:rotate-ccw", "text-sm")}${T(t, "aReset")}</button>
         </div>
         ${""}
-        ${LAYERS.map((L, i) => html`<div data-fader=${L} key=${L} style=${`--i:${i + 1}`} class="flex items-center gap-[var(--ms-gap)] rounded-[var(--ms-r)] sf-raised sf-e2 px-[var(--ms-pad)] py-2.5">
+        ${LAYERS.map((L, i) => html`<div data-fader=${L} key=${L} style=${`--i:${i + 1}`} class="flex items-center gap-[var(--ms-gap)] py-2.5">
           <span class="flex items-center justify-center w-8 h-8 rounded-full shrink-0 sf-inset text-base-content/70">${Icon(LMETA[L], "text-lg")}</span>
           <div class="flex-1 min-w-0"><${Slider} attr="data-level" id=${L} label=${T(t, "l" + L[0].toUpperCase() + L.slice(1))} value=${faders[L]} onInput=${(v) => setFader(L, v)} /></div>
+          <output>${Math.round(faders[L] * 100)}%</output>
         </div>`)}
       </div>
 

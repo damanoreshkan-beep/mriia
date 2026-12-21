@@ -22,6 +22,26 @@ const selfApk = (name) => tried(() => buildApk({ url: location.href.split("#")[0
 const R = 54, C = 2 * Math.PI * R;
 const inApk = () => shell.has("flash.run");
 
+const Stick = ({ t }) => html`<svg class="isk-stick" viewBox="0 0 340 350" aria-hidden="true" fill="none">
+  ${Array.from({ length: 8 }, (_, i) => html`<ellipse key=${i} rx=${143 - 4 * i} ry=${43 + 3 * i}
+    transform=${`rotate(${i * 4.4 - 32} 170 185) translate(170 185)`} stroke="var(--color-secondary)" stroke-width=".65" opacity=${.16 + i * .043} />`)}
+  <g transform="rotate(13 170 172)" stroke="#341700" stroke-width="1.2">
+    <path d="M98 54L115 37H222L235 290L221 307H103Q93 306 93 296V64Q94 57 98 54Z" fill="#9d4907"/>
+    <rect x="95" y="61" height="226" width="31" rx="8" fill="#f58920"/>
+    <rect x="100" y="99" height="39" width="11" rx="4" fill="#383027"/>
+    <rect x="108" y="39" width="126" height="255" rx="12" fill="#ff962c"/>
+    <rect x="113" y="43" width="116" height="247" rx="9" stroke="#ffcb76" fill="#ff9d33"/>
+    <rect x="120" y="52" width="101" height="199" rx="6" fill="#131211"/>
+    <rect x="126" y="61" width="89" height="174" rx="4" fill="#050504" stroke="#393424"/>
+    ${Array.from({ length: 17 }, (_, i) => html`<path key=${i} d="M167 130q-6 -22 3 -32q9 10 3 32" transform=${`rotate(${i * 360 / 17} 170 150)`} stroke="#ffcd6a" stroke-width=".92"/>`)}
+    <path d="M173 132l-14 21h10l-2 15 15-22h-11Z" fill="#ffcb65" stroke="#ffcb65"/>
+    <text x="170" y="82" text-anchor="middle" stroke="none" fill="#fbf2da" font-size="10">M5</text>
+    <text x="170" y="216" text-anchor="middle" stroke="none" fill="#ffcf80" font-size="11">${T(t, "title").toUpperCase()}</text>
+    <text x="170" y="272" text-anchor="middle" stroke="none" fill="#5a2400" font-size="10">M5</text>
+    <rect x="133" y="296" width="45" height="8" rx="4" fill="#2a251e"/>
+  </g>
+</svg>`;
+
 export function iskra({ S, toast }) {
   const t = useStore(S.t);
   const [phase, setPhase] = useState("idle");
@@ -78,10 +98,12 @@ export function iskra({ S, toast }) {
 
   if (!gate && !inApk()) {
     return html`<div class="isk-stage">
-      <div data-dev data-phase="browser" class="isk-dev">
-        <div class="isk-core">${Icon("lucide:smartphone", "isk-glyph")}</div>
+      <div data-dev data-phase="browser" class="isk-device">
+        <h1>${T(t, "myDevice")}<span>${T(t, "browser")}</span></h1>
+        <${Stick} t=${t} />
       </div>
       <div class="isk-card">
+        <div class="isk-model">${T(t, "deviceName")}</div>
         <div class="isk-msg">${T(t, "unsupportedTitle")}</div>
         <div class="isk-hint">${T(t, "unsupportedHint")}</div>
         <button id="apk-btn" disabled=${apkBusy} onClick=${getApk} class="btn btn-primary rounded-2xl isk-go">
@@ -103,6 +125,7 @@ export function iskra({ S, toast }) {
   const hintLine = idleHint(t, phase);
 
   return html`<div class="isk-stage">
+    <h1>${T(t, "myDevice")}<span>${T(t, "deviceName")}</span></h1>
     <div data-dev data-phase=${phase} class=${devCls}>
       <svg class="isk-ring" viewBox="0 0 120 120" aria-hidden="true">
         <circle class="isk-track" cx="60" cy="60" r=${R}></circle>
@@ -116,7 +139,7 @@ export function iskra({ S, toast }) {
       </div>
     </div>
 
-    <div class="isk-status">
+    <div class="isk-status" role="status">
       ${phaseLine ? html`<div class=${`isk-phase ${err ? "isk-bad" : ""}`.trim()}>${phaseLine}</div>` : null}
       ${hintLine ? html`<div class="isk-hint">${hintLine}</div>` : null}
       ${msg && (busy || err) ? html`<div class=${`isk-chip ${err ? "isk-bad" : ""}`.trim()}>${msg}</div>` : null}
@@ -126,7 +149,7 @@ export function iskra({ S, toast }) {
       <button id="flash-btn" disabled=${busy} onClick=${flash} class="btn btn-primary rounded-2xl isk-go">
         ${Icon(btnIcon, "")}${btnLabel}
       </button>
-      <div class="isk-dev-name">${T(t, "deviceName")} · ${T(t, "firmwareName")}</div>
+      <div class="isk-dev-name">${T(t, "firmwareName")}</div>
     </div>
   </div>`;
 }

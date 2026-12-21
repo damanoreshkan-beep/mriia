@@ -101,5 +101,6 @@
   "posSelfC": "You",
   "posEnv": "Environment",
   "posHopes": "Hopes & fears",
-  "posFinal": "Outcome"
+  "posFinal": "Outcome",
+  "originalText": "Original text"
 }

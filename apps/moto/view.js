@@ -56,11 +56,12 @@ export function motoRide({ S, toast }) {
   const ride = () => { $seen.set("1"); close(); start(); };
 
   return html`<div class="h-full min-h-0 flex flex-col gap-[var(--ms-gap)] ms-side" style="--ms-side-stage:clamp(38%,calc(100% - 16rem),56%)" data-moto=${skin} data-on=${on ? "1" : "0"} data-over=${over ? "1" : "0"}>
-    <div data-stage-box class=${`relative flex-1 min-h-0 rounded-[var(--ms-r)] overflow-hidden ${hud ? "bg-black" : "sf-inset text-base-content"}`} style=${hud ? `color:${HUD_INK}` : null}>
+    <div data-stage-box class=${`ride-dial relative flex-1 min-h-0 rounded-[var(--ms-r)] overflow-hidden ${hud ? "bg-black" : "sf-inset text-base-content"}`} style=${hud ? `color:${HUD_INK}` : null}>
       <div class="absolute inset-0 p-[var(--ms-pad)]" data-live=${kmh != null ? "" : null}>
         <${Face} kmh=${kmh} limit=${limit} unit=${T(t, "unitKmh")} over=${over} />
       </div>
       ${over ? html`<div aria-hidden="true" class="absolute inset-0 rounded-[var(--ms-r)] border-[6px] border-error animate-pulse motion-reduce:animate-none pointer-events-none"></div>` : null}
+      ${!on ? html`<div class="ride-wait">${T(t, "waiting")}</div>` : null}
       ${on && kmh == null ? html`<div class="absolute inset-x-0 bottom-2 px-3 flex justify-center text-sm pointer-events-none">
         ${err ? html`<span data-gps="err" class="text-error flex items-center gap-1.5 min-w-0">${Icon("lucide:satellite", "shrink-0")}<span class="truncate">${T(t, err === "denied" ? "noPerm" : "noGps")}</span></span>`
           : html`<span data-gps="wait" class="flex items-center gap-1.5 min-w-0">${Icon("lucide:satellite", "shrink-0")}<${Scramble} text=${T(t, "locating")} /></span>`}
@@ -68,7 +69,7 @@ export function motoRide({ S, toast }) {
     </div>
 
     <div class="ms-side-main shrink-0 flex flex-col gap-[var(--ms-gap)]">
-      <div class="@container"><div class="grid grid-cols-3 @max-[20rem]:grid-cols-1 gap-[var(--ms-gap)]">
+      <div class="@container"><div class="ride-meters">
         <${LeanCell} t=${t} />
         <div class=${CELL} data-today>
           <div class=${LABEL}>${T(t, "today")}</div>

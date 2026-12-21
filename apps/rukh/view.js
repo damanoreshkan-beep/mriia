@@ -45,8 +45,9 @@ export function rukh({ t, S, screen, closeScreen, toast, undo }) {
   ] : [];
 
   return html`<div class="rk-root h-full min-h-0 flex flex-col ms-side" data-rk-phase=${job.phase} data-rk-mode=${src ? "picture" : "text"} data-rk-model=${modelSel}>
+    ${!cam && !src && !reeling && !showClip && !working ? html`<h2 class="rk-scene-title">${T(t, "createClip")}</h2>` : null}
     <${Stage} className="flex items-center justify-center p-[var(--ms-gap)]">
-      <div data-frame data-live=${clip ? "" : null} class="rk-frame relative h-full w-full max-w-[min(100%,26rem)] mx-auto rounded-[var(--ms-r)] overflow-hidden sf-inset">
+      <div data-frame data-blank=${!cam && !src && !showClip && !reeling ? "" : null} data-live=${clip ? "" : null} class="rk-frame relative h-full w-full max-w-[min(100%,26rem)] mx-auto rounded-[var(--ms-r)] overflow-hidden sf-inset">
         ${""}
         <video ref=${videoRef} data-clip=${clip ? clip.id : null} playsinline loop muted preload="metadata" class=${`absolute inset-0 w-full h-full object-contain bg-black ${showClip ? "" : "hidden"}`}></video>
         ${cam ? html`<${Camera} loc=${loc} reason=${T(t, "camReason")} privacy=${T(t, "primePrivacy")}

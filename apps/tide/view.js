@@ -1,9 +1,10 @@
 import { html } from "htm/preact";
 import { Fragment } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useState, useEffect, useRef } from "preact/hooks";
 import { persistentAtom } from "@nanostores/persistent";
 import { atom } from "nanostores";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { wakeLock } from "/_rt/sensors.js";
 import { holdAudio } from "/_rt/mediasession.js";
@@ -183,6 +184,14 @@ function select(id) {
   if (np) np.meta(s.name);
   if ($playing.get()) play(s);
 }
+function tuneStation(id) {
+  const s = stationById(id);
+  if (!s) return;
+  fails = 0;
+  if (s.cat !== $cat.get()) $cat.set(s.cat);
+  if (s.id !== $station.get()) select(s.id);
+  if (!$playing.get()) start();
+}
 function toggleFav(id) {
   const f = $favs.get();
   $favs.set(f.includes(id) ? f.filter((x) => x !== id) : [...f, id]);
@@ -251,14 +260,21 @@ function syncStop() {
 const fsSupported = typeof document !== "undefined" && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 function toggleFs(elm) {
   try {
-    if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
+    if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen)?.call(document); return; }
     if (!elm) return;
     const r = elm.requestFullscreen?.({ navigationUI: "hide" }) || elm.webkitRequestFullscreen?.();
     if (r && r.catch) r.catch(() => {});
     if (!wl) wl = wakeLock.acquire();
   } catch { }
 }
-if (typeof document !== "undefined") document.addEventListener("fullscreenchange", () => { $fs.set(!!document.fullscreenElement); if (!document.fullscreenElement && wl && !$playing.get()) { wl.release(); wl = null; } });
+if (typeof document !== "undefined") {
+  const syncFs = () => {
+    $fs.set(!!(document.fullscreenElement || document.webkitFullscreenElement));
+    if (!$fs.get() && wl && !$playing.get()) { wl.release(); wl = null; }
+  };
+  document.addEventListener("fullscreenchange", syncFs);
+  document.addEventListener("webkitfullscreenchange", syncFs);
+}
 
 const hue = (h) => `hsl(${h} var(--tide-s) var(--tide-l))`;
 
@@ -284,6 +300,7 @@ const seedFor = (s) => (s.id.split("").reduce((a, c) => (a * 31 + c.charCodeAt(0
 
 export function tide({ S }) {
   const t = useStore(S.t); curT = t;
+  const lite = liteDisplay(useStore($displayMode));
   const loc = useStore(S.locale);
   const catId = useStore($cat), stId = useStore($station);
   const playing = useStore($playing), state = useStore($state), now = useStore($now);
@@ -310,11 +327,24 @@ export function tide({ S }) {
   const stateLine = state === "connecting" ? T(t, "connecting") : state === "reconnecting" ? T(t, "reconnecting") : state === "error" ? T(t, "errStream") : state === "live" ? T(t, "live") : null;
   return html`<${Fragment}>
     <div ref=${fieldRef} data-field data-fs=${fs ? "yes" : "no"} class="fixed inset-0 z-0 touch-none bg-base-100" ...${surface}>
-      <${GlStage} shader=${new URL("tide.frag", import.meta.url)} seed=${seedFor(station)} zClass="z-0"
-        ink=${inkFor} vary=${bands} tex=${station.logo || null} texReady=${(r) => { env.readyTo = r; }} />
+      ${lite ? html`<div class="tide-still" style=${`--tide-hue:${cat.hue}`} aria-hidden="true"></div>` :
+      html`<${GlStage} live=${() => playing || fs || Math.abs(env.readyTo - env.ready) > 0.01} shader=${new URL("tide.frag", import.meta.url)} seed=${seedFor(station)} zClass="z-0"
+        ink=${inkFor} vary=${bands} tex=${station.logo || null} texReady=${(r) => { env.readyTo = r; }} />`}
+      ${fs ? html`<button class="btn tide-exit" onClick=${(e) => { e.stopPropagation(); toggleFs(fieldRef.current); }}>
+        ${T(t, "aFsExit")}
+      </button>` : null}
     </div>
 
     <div class="relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)]" style=${`--tide-hue:${cat.hue}`} data-cat=${catId} data-station=${station.id} data-state=${state} data-bg=${bg ? "on" : "off"} data-sync=${syncSt} data-peers=${peers} data-vol=${volPct}>
+      <header class="tide-top">
+        <button data-stations aria-label=${`${T(t, "aStations")} · ${station.name}`} onClick=${() => S.screen.set("stations")}>
+          <span>${T(t, "stations")} · ${T(t, station.genre)}</span>
+          <strong>${station.name} <iconify-icon icon="lucide:chevron-down"></iconify-icon></strong>
+        </button>
+        <button class="btn btn-ghost btn-circle" data-fav-btn aria-pressed=${isFav} aria-label=${T(t, isFav ? "aUnfav" : "aFav")} onClick=${() => toggleFav(station.id)}>
+          <iconify-icon icon="lucide:heart"></iconify-icon>
+        </button>
+      </header>
       <div class="shrink-0"><${Segmented} attr="data-current" scroll variant="outline" tone="frost" label=${T(t, "tabListen")}
         items=${currents} value=${catId} onChange=${setCat} /></div>
 
@@ -322,26 +352,28 @@ export function tide({ S }) {
       <div class="flex-1 min-h-0 flex flex-col justify-end px-1 gap-0.5 touch-none" data-now=${now ? "yes" : "no"} data-void ...${surface}>
         ${""}
         ${!playing && favItems.length ? html`<div class="shrink-0 self-start max-w-full mb-1" data-favs><${Segmented} attr="data-fav" scroll variant="outline" tone="frost" size="sm" label=${T(t, "favs")}
-          items=${favItems} value=${station.id} onChange=${(id) => { const f = stationById(id); if (f && f.cat !== catId) setCat(f.cat); select(id); start(); }} /></div>` : null}
+          items=${favItems} value=${station.id} onChange=${tuneStation} /></div>` : null}
         ${(now || stateLine) ? html`<div class=${`font-mono uppercase tracking-wider text-[length:var(--ms-label)] truncate ${state === "error" ? "text-error" : "text-base-content/70"}`}>${[now?.artist, stateLine].filter(Boolean).join(" · ")}</div>` : null}
         ${now ? html`<div class="text-[length:var(--ms-title)] font-semibold leading-tight truncate">${now.title}</div>` : null}
       </div>
 
       <${Island} className="shrink-0" tone="frost">
         <${Transport} form locale=${loc} playing=${playing} onToggle=${toggle} onPrev=${() => skip(-1)} onNext=${() => skip(1)}
-          moreOpen=${screen === "more"} onMore=${() => S.screen.set("more")} onMoreClose=${() => S.screen.set(null)}
-          title=${station.name}
-          subtitle=${html`<span class="inline-flex items-center gap-1.5"><span class="tide-dot inline-block w-1.5 h-1.5 rounded-full shrink-0"></span>${T(t, cat.key)} · ${T(t, station.genre)}</span>`}
-          actions=${[
-            { id: "fav", icon: "lucide:heart", label: T(t, isFav ? "aUnfav" : "aFav"), active: isFav, pressed: isFav, onClick: () => toggleFav(station.id), attr: { "data-fav-btn": "" } },
-            { id: "soundbtn", icon: "lucide:volume-2", label: T(t, "aSound"), onClick: () => S.screen.set("sound"), attr: { "data-sound": "" } },
-            { id: "list", icon: "lucide:list-music", label: T(t, "aStations"), onClick: () => S.screen.set("stations"), attr: { "data-stations": "" } },
-            ...(fsSupported ? [{ id: "fs", icon: fs ? "lucide:minimize" : "lucide:maximize", label: T(t, fs ? "aFsExit" : "aFs"), onClick: () => toggleFs(fieldRef.current), attr: { "data-fs-btn": "" } }] : []),
-          ]} />
+          className="w-full" />
+        <div class="tide-tools">
+          <button data-sound onClick=${() => S.screen.set("sound")}>
+            <iconify-icon icon="lucide:volume-2"></iconify-icon>
+            <span>${T(t, "aSound")} · ${volPct}%</span>
+            <small>${T(t, "devices")}${syncSt === "on" ? ` · ${peers}` : ""}</small>
+          </button>
+          ${fsSupported ? html`<button data-fs-btn onClick=${() => toggleFs(fieldRef.current)}>
+            <iconify-icon icon="lucide:maximize"></iconify-icon>${T(t, fs ? "aFsExit" : "aFs")}
+          </button>` : null}
+        </div>
       </${Island}>
     </div>
 
-    <${StationSheet} S=${S} t=${t} open=${screen === "stations"} cat=${cat} stId=${station.id} playing=${playing} />
+    <${StationSheet} S=${S} t=${t} open=${screen === "stations"} cat=${cat} stId=${station.id} currents=${currents} />
     <${SoundSheet} S=${S} t=${t} loc=${loc} open=${screen === "sound"} />
   </${Fragment}>`;
 }
@@ -384,16 +416,22 @@ function SoundSheet({ S, t, loc, open }) {
   <//>`;
 }
 
-function StationSheet({ S, t, open, cat, stId, playing }) {
+function StationSheet({ S, t, open, cat, stId, currents }) {
   const listeners = useStore($listeners);
-  const list = stationsIn(cat.id);
+  const [category, browse] = useState(cat.id);
+  useEffect(() => { if (open) browse(cat.id); }, [open, cat.id]);
+  const current = categoryById(category);
+  const list = stationsIn(category);
   const meta = "font-mono text-[length:var(--ms-label)] tabular-nums text-base-content/70";
-  return html`<${Sheet} id="stations" open=${open} onClose=${() => S.screen.set(null)} title=${T(t, "stations")} subtitle=${T(t, cat.key)} icon="lucide:list-music" tone="frost">
-    <div class="flex flex-col gap-0.5" data-station-list style=${`--tide-hue:${cat.hue}`}>
+  return html`<${Sheet} id="stations" open=${open} onClose=${() => S.screen.set(null)} title=${T(t, "stations")} subtitle=${T(t, current.key)} icon="lucide:list-music" tone="frost">
+    <div class="tide-list-cats">
+      <${Segmented} attr="data-browse" variant="outline" label=${T(t, "currents")} items=${currents} value=${category} onChange=${browse} />
+    </div>
+    <div class="flex flex-col gap-0.5" data-station-list style=${`--tide-hue:${current.hue}`}>
       ${list.map((s) => {
         const active = s.id === stId, n = s.soma ? listeners[s.soma] : null;
         return html`<button key=${s.id} data-pick=${s.id} aria-pressed=${active ? "true" : "false"} type="button"
-          onClick=${() => { select(s.id); if (!playing) start(); S.screen.set(null); }}
+          onClick=${() => { tuneStation(s.id); S.screen.set(null); }}
           class=${`btn btn-ghost justify-start gap-3 h-[var(--ms-ctl)] min-h-0 px-2 ${active ? "text-primary" : ""}`}>
           
           <svg aria-hidden="true" viewBox="0 0 1 1" class="tide-glyph"><path d=${pathOf(shapeOf(s.id))} /></svg>

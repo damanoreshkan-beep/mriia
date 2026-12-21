@@ -1,0 +1,33 @@
+[data-pipette] [data-prime] {overflow:auto;justify-content:safe center;gap:1rem;padding:1.5rem}
+[data-pipette] [data-prime] > * {flex:none}
+[data-pipette] [data-prime] p {font-size:.95rem;line-height:1.42;text-wrap:pretty}
+[data-pipette] [data-prime] > div:first-child:has([icon="lucide:camera"]) {
+  width:clamp(7rem,28dvh,14rem);
+  height:auto;
+  aspect-ratio:1;
+  border-radius:50%;
+  position:relative;
+  background:conic-gradient(from -28deg,#edba62 0 57deg,transparent 57deg 60deg,#cf714f 60deg 117deg,transparent 117deg 120deg,#9b5d9a 120deg 177deg,transparent 177deg 180deg,#426fad 180deg 237deg,transparent 237deg 240deg,#437f77 240deg 297deg,transparent 297deg 300deg,#4f986d 300deg 357deg,transparent 357deg);
+}
+[data-pipette] [data-prime] > div:first-child [icon="lucide:camera"] {display:grid;place-items:center;width:51%;height:51%;color:var(--color-base-content);background:var(--color-base-200);border-radius:50%}
+[data-pipette] [data-prime] button {border-radius:99rem;min-height:3.1rem;width:min(100%,23rem)}
+.pick-strip [data-readout] {font-size:clamp(1.05rem,5.6vw,1.56rem);letter-spacing:-.02em;white-space:nowrap}
+.pick-strip [data-freeze] {width:2.85rem;height:2.85rem;flex:none}
+.pick-strip [data-swatch] {height:2.75rem}
+.pick-caption {color:var(--color-secondary);font-size:.85rem;font-weight:550;line-height:1.3}
+html[data-ms-lite] [data-pipette] [data-prime] > div:first-child {width:4rem}
+@media (max-height:535px) {
+  [data-pipette] [data-prime] > div:first-child {display:none}
+  .pick-strip {max-height:50dvh;overflow:auto;padding:.45rem}
+  .pick-strip > div {flex-direction:row;align-items:center;padding:.5rem}
+  .pick-strip > div > :first-child {flex:1}
+  .pick-palette {flex:1;gap:.15rem}
+}
+@media (max-width:350px) {
+  .pick-strip [data-picked] {width:2.35rem;height:2.35rem}
+  .pick-strip > div > :first-child {gap:.4rem}
+}
+@media (max-height:535px) and (max-width:540px) {
+  .pick-strip > div {flex-direction:column;align-items:stretch;gap:.3rem}
+  .pick-palette {flex:none}
+}

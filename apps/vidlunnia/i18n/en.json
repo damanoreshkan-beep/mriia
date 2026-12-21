@@ -1,6 +1,9 @@
 {
   "title": "Vidlunnia",
   "tabVoice": "Voice",
+  "inputMode": "Input mode",
+  "speakText": "Speak text",
+  "result": "Result",
   "tabMe": "Me",
   "profTagline": "Your voice, any language: record ten seconds, type a line, hear yourself say it.",
   "profTheme": "Dark theme",

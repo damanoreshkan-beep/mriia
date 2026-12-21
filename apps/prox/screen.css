@@ -1,0 +1,9 @@
+html[data-mr-page=air] [data-scanner][hidden] {display:none}
+.prox-disabled {display:grid;gap:.8rem}
+.prox-disabled h1 {font-size:1.28rem;font-weight:570;letter-spacing:-.03em}
+.prox-disabled p {line-height:1.4;text-wrap:pretty}
+html[data-mr-page=air] [data-err] {overflow-wrap:anywhere;line-height:1.45}
+.prox-off {color:var(--color-secondary);font:500 .92rem/1.35 "Geist Mono",monospace}
+html[data-mr-page=send] [data-prime] p {color:var(--color-base-content);text-wrap:pretty}
+html[data-mr-page=send] [data-prime] .btn {width:100%;height:auto;min-height:3.1rem;padding:.65rem;white-space:normal;border-radius:99rem}
+html[data-mr-page=send] [data-prime] [data-enable] {margin-top:0}

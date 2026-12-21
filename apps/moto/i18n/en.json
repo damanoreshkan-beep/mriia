@@ -60,5 +60,9 @@
   "close": "Close",
   "refresh": "Refresh",
   "toastSaved": "Saved",
-  "toastRemoved": "Removed"
+  "toastRemoved": "Removed",
+  "waiting": "Ready to start",
+  "logTitle": "Ride log",
+  "logHint": "Finished rides will appear here.",
+  "toSpeed": "Go to speedometer"
 }

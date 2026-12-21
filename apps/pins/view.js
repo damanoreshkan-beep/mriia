@@ -3,7 +3,7 @@ import { useState, useEffect } from "preact/hooks";
 import { atom } from "nanostores";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
-import { Panel, Island } from "/_rt/ui.js";
+import { Panel } from "/_rt/ui.js";
 import { Pixels } from "/_rt/skeleton.js";
 import { collection } from "/_rt/db.js";
 import { gate } from "/_rt/gate.js";
@@ -99,8 +99,9 @@ const PinCard = ({ pin, t, full, owned, onSave, onCopy, compact }) => {
     ${pin.text && !compact ? html`<p class="text-sm text-base-content/70 line-clamp-3">${pin.text}</p>` : null}
     ${pin.board && !compact ? html`<div class="font-mono text-[length:var(--ms-label)] text-base-content/70 truncate">
       ${pin.board}${pin.author ? ` · ${T(t, "byAuthor", { n: pin.author })}` : ""}</div>` : null}
-    <div class="flex items-center gap-2">
-      <button data-copy class="btn btn-primary btn-sm flex-1 shrink min-w-0 gap-1.5" onClick=${() => onCopy(url)}>
+    ${compact ? html`<div class="pin-source">${pin.board || pin.author || "Pinterest"}</div>` : null}
+    <div class="pin-controls flex items-center gap-2">
+      <button data-copy aria-label=${T(t, "copyLink")} class="btn btn-primary btn-sm flex-1 shrink min-w-0 gap-1.5" onClick=${() => onCopy(url)}>
         ${Icon("lucide:link", "text-base")}<span class="truncate">${T(t, "copyLink")}</span>
       </button>
       <a data-download href=${url} download target="_blank" rel="noopener"
@@ -135,10 +136,12 @@ function Idle({ t }) {
       </div>
     </div>`;
   }
-  return html`<div data-idle class="flex flex-wrap gap-2 px-1">
+  return html`<details data-idle>
+    <summary>${T(t, "linkFormats")}</summary>
+    <p>${T(t, "hint")}</p>
     ${SHAPES.map((sh) => html`<button key=${sh} data-shape class="btn btn-sm btn-outline rounded-full font-mono text-[length:var(--ms-label)] normal-case"
       onClick=${() => $q.set(sh)}>${sh.replace("https://", "")}</button>`)}
-  </div>`;
+  </details>`;
 }
 
 export function pins({ S, toast }) {
@@ -175,8 +178,11 @@ export function pins({ S, toast }) {
     } catch (e) { console.error("save failed", e); }
   };
 
-  return html`<div class="flex flex-col gap-[var(--ms-gap)]">
-    <${Island} className="flex flex-col gap-2">
+  return html`<div class="pin-page flex flex-col gap-[var(--ms-gap)]">
+    <h1 class="text-xl font-semibold tracking-tight">${T(t, "openTitle")}</h1>
+    ${!busy && !err && items.length === 0 && !owned.size ? html`<div class="pin-stack" aria-hidden="true"><i></i><i></i><i></i></div>` : null}
+    <div class="flex flex-col gap-2">
+      <label for="q">${T(t, "inputLabel")}</label>
       <form class="@container flex flex-col @min-[26rem]:flex-row @min-[26rem]:items-center gap-2" onSubmit=${(e) => { e.preventDefault(); grab(q); }}>
         <textarea rows="1" data-line id="q" data-q inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" value=${q}
           aria-label=${T(t, "inputLabel")} placeholder=${T(t, "inputPlaceholder")}
@@ -189,7 +195,7 @@ export function pins({ S, toast }) {
         </button>
       </form>
       ${err ? html`<p role="alert" data-err class="text-error text-sm">${T(t, err)}</p>` : null}
-    <//>
+    </div>
 
     ${busy && items.length === 0
       ? html`<${Panel} data-pin-skel><div class="w-full overflow-hidden rounded-[var(--ms-r-in)] sf-inset" style="aspect-ratio:4/5"><${Pixels} cls="w-full h-full" /></div><//>`
@@ -219,9 +225,15 @@ export function pinsSaved({ S, toast }) {
   const onSave = async (pin) => { try { await SAVED.remove(pin.id); toast?.(T(t, "removed")); await reload(); await loadOwned(); } catch (e) { console.error("remove failed", e); } };
 
   if (list && list.length === 0) {
-    return html`<${Panel}><span class="text-base-content/70">${T(t, "savedEmpty")}</span><//>`;
+    return html`<div class="pin-shelf">
+      <h1>${T(t, "savedTitle")}</h1>
+      ${Icon("lucide:bookmark", "text-3xl text-primary")}
+      <p>${T(t, "savedEmpty")}</p>
+      <button class="btn btn-primary rounded-full" onClick=${() => S.tab.set("grab")}>${T(t, "openTitle")}${Icon("lucide:arrow-right")}</button>
+    </div>`;
   }
   return html`<div class="flex flex-col gap-[var(--ms-gap)]">
+    <h1 class="text-xl font-semibold tracking-tight">${T(t, "savedTitle")}</h1>
     ${list ? html`<div class="font-mono text-[length:var(--ms-label)] text-base-content/70 px-1">${T(t, "savedCount", { n: list.length })}</div>` : null}
     <div data-saved class="columns-2 gap-[var(--ms-gap)] [&>*]:mb-[var(--ms-gap)] [&>*]:break-inside-avoid">
       ${(list || []).map((p) => html`<${PinCard} key=${p.id} pin=${p} t=${t} full=${{ [p.id]: p.full }} owned=${owned}

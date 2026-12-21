@@ -1,0 +1,22 @@
+.dr-rest { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--app-accent) 15%, transparent), transparent 49%) }
+.dr-record { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center }
+.dr-record > div { width: min(81cqmin, 20rem); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: repeating-radial-gradient(circle closest-side, transparent 0 5%, color-mix(in srgb, var(--app-accent) 62%, transparent) 5.2% 5.6%) }
+.dr-record svg { width: 35%; height: auto; filter: drop-shadow(0 3px 4px var(--color-base-200)) }
+.dr-title { text-align: center; padding-bottom: .3rem }
+.dr-title > span, .dr-levels output { font: 520 .86rem ui-monospace, monospace; color: var(--color-secondary) }
+.dr-title h1, .dr-mix h1 { font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1.12; font-weight: 560; letter-spacing: -.05em; margin-block: .42rem }
+.dr-title button { display: inline-flex; gap: .55rem; align-items: center; min-height: 2.75rem }
+canvas[data-field] + .dr-player .dr-title { background: color-mix(in srgb, var(--color-base-100) 84%, transparent); border-radius: var(--ms-r); padding-block: .55rem }
+.dr-mix { display: flex; flex-direction: column; min-height: 0; height: 100%; gap: clamp(.8rem, 4dvh, 3rem); overflow-y: auto }
+.dr-levels { display: grid; gap: clamp(.85rem, 4dvh, 2.25rem) }
+.dr-levels > div { position: relative; border-bottom: 1px solid var(--mr-hairline); padding-bottom: .85rem }
+.dr-levels output { position: absolute; right: 0; top: .1rem }
+.dr-levels [data-macro] > span > span { font-weight: 530; font-size: 1.06rem; font-family: inherit; text-transform: none; letter-spacing: -.015em }
+.dr-levels [type=range] { width: 100%; min-height: 2.4rem }
+[data-ms-lite] .dr-record > div { background: none; border: 1px solid var(--mr-hairline) }
+@media (height < 530px) {
+  .dr-title h1, .dr-mix h1 { font-size: 1.2rem; margin-block: .15rem }
+  .dr-title > span { display: none }
+  .dr-player { gap: .4rem; overflow-y: auto }
+  .dr-record { display: none }
+}

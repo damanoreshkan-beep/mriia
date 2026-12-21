@@ -153,10 +153,10 @@ export function wallView({ t, S, openScreen, closeScreen }) {
 
   const osd = "font-mono text-[length:var(--ms-label)] uppercase tracking-wider text-white/70";
   const key = "btn btn-ghost btn-sm btn-circle text-white hover:bg-white/10";
-  return html`<div class="h-full min-h-0 px-[var(--ms-pad)] pb-[var(--ms-pad)]">
+  return html`<div class="wall-work h-full min-h-0 min-w-0 px-[var(--ms-pad)] pb-[var(--ms-pad)]">
     <div data-stage data-on=${on ? "yes" : "no"} data-busy=${busy ? "yes" : "no"} data-err=${err || null} class="h-full min-h-0 rounded-[var(--ms-r)] bg-black overflow-hidden
                 grid grid-rows-[auto_minmax(0,1fr)_auto]">
-    <div class="flex items-center gap-2 px-[var(--ms-pad)] pt-2 min-h-[var(--ms-ctl)]">
+    <div class="wall-bar flex items-center gap-2 px-[var(--ms-pad)] pt-2 min-h-[var(--ms-ctl)]">
       ${on
         ? html`<span class="w-2 h-2 rounded-full shrink-0 bg-[var(--app-accent)] animate-pulse" title=${T(t, "live")}></span>
             ${viewers != null
@@ -171,8 +171,10 @@ export function wallView({ t, S, openScreen, closeScreen }) {
             <button data-stop class=${key} aria-label=${T(t, "stop")} onClick=${stop} disabled=${busy}>
               ${Icon("lucide:square", "text-[1.05em]")}
             </button>`
-        : html`<span class=${`min-w-0 flex-1 truncate ${osd}`}>${missing ? T(t, why) : err ? T(t, err) : ""}</span>
-            <button data-start class="shrink-0 btn btn-sm border-0 bg-white text-black hover:bg-white/90 gap-1.5"
+        : html`<div class="wall-state" role="status">
+              <strong>${T(t, "posterTitle")}</strong><span>${T(t, "localDraft")}</span>
+            </div>
+            <button data-start class="btn btn-primary shrink-0 rounded-full gap-1.5"
               onClick=${() => start(t)} disabled=${busy || missing}>
               ${Icon("lucide:megaphone", "text-[1.1em]")}<span>${T(t, "start")}</span>
             </button>`}
@@ -180,19 +182,21 @@ export function wallView({ t, S, openScreen, closeScreen }) {
 
     <div class="min-h-0 min-w-0 px-[var(--ms-pad)] py-2">
       <div data-fitbox ref=${boxRef} class="w-full h-full flex items-center justify-center">
-        <span data-poster ref=${textRef} aria-label=${T(t, "posterLabel")}
+        <span data-poster ref=${textRef} aria-label=${T(t, on ? "posterLabel" : "localDraft")}
           class=${`w-full text-center font-bold ${on ? "text-white" : "text-white/60"}`} style=${FIT_CSS}>${text}</span>
       </div>
     </div>
 
-    <div class="p-[var(--ms-pad)] pt-2">
-      <${Island} tone="dark" className="py-2">
-        <textarea data-phrase rows="2" value=${text} spellcheck="false"
+    <div class="wall-compose p-[var(--ms-pad)] pt-2">
+      <label for="wall-phrase">${T(t, "phraseLabel")}</label>
+      <${Island} tone=${on ? "dark" : "glass"} className="py-2">
+        <textarea id="wall-phrase" data-phrase rows="2" value=${text} spellcheck="false"
           aria-label=${T(t, "phraseLabel")} placeholder=${T(t, "phrasePlaceholder")}
           onInput=${(e) => { $text.set(e.currentTarget.value); publish(); }}
           class="block w-full resize-none bg-transparent text-white text-[0.95rem] leading-snug
                  focus:outline-none placeholder:text-white/50"></textarea>
       <//>
+      ${!on && (missing || err) ? html`<p role="status">${T(t, missing ? why : err)}</p>` : null}
     </div>
     </div>
 

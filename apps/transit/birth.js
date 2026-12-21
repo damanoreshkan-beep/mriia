@@ -4,13 +4,13 @@ import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
 import { resolve, isComplete, EMPTY } from "/_rt/birth.js";
 import { searchPlaces, placeLabel, formatCoords } from "/_rt/places.js";
-import { Scramble } from "/_rt/skeleton.js";
 import { Sheet, Segmented } from "/_rt/ui.js";
 import { Icon, LBL, META, $birth } from "./lib.js";
 
-export const NeedBirth = ({ t, onOpen }) => html`<div data-need-birth class="flex flex-col items-center gap-4 py-14 px-6 text-center">
+export const NeedBirth = ({ t, onOpen, hint }) => html`<div data-need-birth class="flex flex-col items-center gap-4 py-14 px-6 text-center">
   <div class="rounded-full sf-raised sf-e3 p-4 text-base-content/70">${Icon("lucide:calendar-clock", "text-3xl")}</div>
   <div class="text-base font-semibold max-w-[22rem]">${T(t, "needBirth")}</div>
+  <p class="tr-help tr-note">${T(t, hint)}</p>
   <button data-open-birth class="btn btn-primary rounded-full gap-2" onClick=${onOpen}>
     ${Icon("lucide:plus", "text-base")}<span>${T(t, "birthSet")}</span>
   </button>
@@ -55,10 +55,11 @@ export function BirthSheet({ open, onClose, t, locale }) {
             onInput=${(e) => set({ time: e.target.value })} class="input input-bordered rounded-full h-[var(--ms-ctl)] w-full text-sm font-mono" />`)}
         </div>
 
+        <p class="tr-help">${T(t, "trClock")}</p>
         ${field(T(t, "birthPlace"), html`<textarea data-birth-place rows="1" data-line enterkeyhint="search" value=${q} placeholder=${draft.place ? placeLabel(draft.place) : T(t, "placeSearch")}
           onInput=${(e) => setQ(e.target.value)} class="input input-bordered rounded-full w-full text-sm"></textarea>`)}
 
-        ${searching ? html`<div class="flex flex-col gap-2 px-1">${[26, 22, 24].map((n, i) => html`<div class="text-sm text-base-content/70" key=${i}><${Scramble} len=${n} /></div>`)}</div>` : null}
+        ${searching ? html`<p role="status" class="tr-help">${T(t, "trFinding")}</p>` : null}
         ${results && !searching ? (results.length ? html`<div class="flex flex-col rounded-[var(--ms-r-in)] sf-raised sf-e2 overflow-hidden">
           ${results.map((p) => html`<button data-place-hit class="px-3 py-2.5 text-left border-b border-base-300/50 last:border-0 active:bg-primary/10 transition-colors" onClick=${() => { set({ place: p }); setQ(""); setResults(null); }} key=${p.id}>
             <div class="text-sm font-medium truncate">${placeLabel(p)}</div>

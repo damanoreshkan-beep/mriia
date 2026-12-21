@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { Fragment } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { atom } from "nanostores";
 import { T } from "/_rt/i18n.js";
 import { Player } from "/_rt/video.js";
@@ -67,21 +68,27 @@ async function loadCountry(code) {
   ));
 }
 
-const Tile = ({ ch, onPlay }) => html`<button data-ch class="flex flex-col gap-1 min-w-0 active:scale-95 transition-transform" aria-label=${ch.name} onClick=${() => onPlay(ch)}>
-  ${""}
-  <div class="aspect-video rounded-lg sf-inset overflow-hidden relative flex items-center justify-center">
-    ${Icon("lucide:tv", "text-2xl text-base-content/25 absolute")}
-    ${ch.logo ? html`<img src=${ch.logo} alt="" loading="lazy" class="relative w-full h-full object-contain p-1" onError=${(e) => e.currentTarget.remove()} />` : null}
-    <span class="absolute bottom-0 right-0 m-1 badge badge-xs bg-base-100/70 border-0">${Icon("lucide:play", "text-[0.6rem]")}</span>
-  </div>
-  <div class="text-[0.7rem] leading-tight line-clamp-2 text-base-content/90">${ch.name}</div>
-</button>`;
+const initials = (title) => {
+  const words = title.match(/[\p{L}\p{N}]+/gu) || [];
+  const name = words.length > 1 ? words[0][0] + words[1][0] : (words[0] || "TV").slice(0, 2);
+  return name.toUpperCase();
+};
 
+const Tile = ({ ch, onPlay, lite }) => html`<button data-ch class="tv-channel" aria-label=${ch.name} onClick=${() => onPlay(ch)}>
+  <span class="tv-image" aria-hidden="true">
+    <strong>${initials(ch.name)}</strong>
+    ${ch.logo && !lite ? html`<img src=${ch.logo} key=${ch.logo} alt="" loading="lazy" decoding="async" width="160" height="90"
+      onError=${e => { e.currentTarget.hidden = true; }} />` : null}
+  </span>
+  <span class="tv-name">${ch.name}</span>
+  ${Icon("lucide:play", "tv-play")}
+</button>`;
 export function iptv({ S }) {
   const t = useStore(S.t), loc = useStore(S.locale), screen = useStore(S.screen);
   const channels = useStore($channels), loading = useStore($loading), err = useStore($err);
   const cat = useStore($cat), query = useStore($query), sel = useStore($sel), country = useStore($country);
   const n = useStore($n), end = useRef(null);
+  const lite = liteDisplay(useStore($displayMode));
   useEffect(() => { loadCountry(country); }, [country]);
 
   const cats = [...new Set(channels.map((c) => c.group))].sort();
@@ -102,27 +109,28 @@ export function iptv({ S }) {
   };
 
   return html`<${Fragment}>
-    <div class="flex flex-col gap-2.5">
-      <div class="@container"><div class="flex items-center gap-2 @max-[300px]:flex-col @max-[300px]:items-stretch">
+    <div class="tv-page">
+      <h1>${T(t, "tabWatch")}</h1>
+      <div class="tv-filters">
+      <div class="tv-search">
         <select id="country" aria-label=${T(t, "country")} class="select select-bordered select-sm rounded-2xl w-full @min-[300px]:w-auto @min-[300px]:shrink-0" value=${country} onChange=${(e) => $country.set(e.target.value)}>
           ${countries(loc).map(([c, n]) => html`<option value=${c} key=${c}>${n}</option>`)}
         </select>
         <label class="input input-bordered input-sm flex items-center gap-2 rounded-2xl flex-1 min-w-0 w-full h-auto min-h-8">
           ${Icon("lucide:search", "opacity-50")}<textarea rows="1" data-line enterkeyhint="search" id="ch-search" aria-label=${T(t, "search")} class="grow min-w-0 leading-6 py-1 bg-transparent outline-none border-0" placeholder=${T(t, "search")} value=${query} onInput=${(e) => $query.set(e.target.value)}></textarea>
         </label>
-      </div></div>
-
-      ${""}
+      </div>
       ${cats.length > 1 ? html`<${Segmented} scroll size="sm" attr="data-cat" label=${T(t, "aCats")}
         items=${[{ id: "", label: T(t, "allCats") }, ...cats.map((c) => ({ id: c, label: c }))]}
         value=${cat} onChange=${(id) => $cat.set(id === cat ? "" : id)} />` : null}
+      </div>
 
-      ${loading ? html`<div class="grid grid-cols-3 gap-2.5">${Array.from({ length: 12 }).map((_, i) => html`<div key=${i} class="flex flex-col gap-1"><div class="aspect-video rounded-lg overflow-hidden"><${Pixels} cls="w-full h-full" /></div></div>`)}</div>`
+      ${loading ? html`<div class="tv-grid">${Array.from({ length: 12 }).map((_, i) => html`<div key=${i} class="flex flex-col gap-1"><div class="aspect-video rounded-lg overflow-hidden"><${Pixels} cls="w-full h-full" /></div></div>`)}</div>`
         : err ? html`<div class="flex flex-col items-center gap-2 py-16 text-muted">${Icon("lucide:cloud-off", "text-4xl")}<div>${T(t, "loadErr")}</div><button class="btn btn-sm btn-outline rounded-2xl" onClick=${() => loadCountry(country)}>${T(t, "retry")}</button></div>`
         : !filtered.length ? html`<div class="flex flex-col items-center gap-2 py-16 text-muted">${Icon("lucide:tv-minimal", "text-4xl")}<div>${T(t, "noChannels")}</div></div>`
         : html`<${Fragment}>
-          <div class="text-xs text-base-content/70 px-0.5">${T(t, "count", { n: filtered.length })}</div>
-          <div class="grid grid-cols-3 gap-2.5 @max-[260px]:grid-cols-2">${shown.map((ch) => html`<${Tile} ch=${ch} onPlay=${play} key=${ch.id} />`)}</div>
+          <div role="status" class="tv-count">${T(t, "count", { n: filtered.length })}</div>
+          <div class="tv-grid">${shown.map((ch) => html`<${Tile} ch=${ch} lite=${lite} onPlay=${play} key=${ch.id} />`)}</div>
           ${filtered.length > n ? html`<div ref=${end} data-more class="min-h-8"></div>` : null}
         </${Fragment}>`}
     </div>

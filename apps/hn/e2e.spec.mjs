@@ -9,6 +9,19 @@ export default [
     },
   },
   {
+    name: "пошук лишається при поверненні із сот", run: async (h) => {
+      const field = ".mr-search textarea";
+      await h.type(field, "WebGPU");
+      h.expect(await h.until('document.querySelectorAll("[data-results] [data-item]").length === 1'), "пошук не звузив стрічку");
+      await h.click('[data-catalog-mode="list"]');
+      h.expect(await h.until('!!document.querySelector("[data-comb]")'), "соти не відкрились");
+      await h.click('[data-catalog-mode="comb"]');
+      h.expect(await h.until('document.querySelector(".mr-search textarea")?.value === "WebGPU" && document.querySelectorAll("[data-results] [data-item]").length === 1'), "пошук скинувся");
+      await h.type(field, "");
+      h.expect(await h.until('document.querySelectorAll("[data-results] [data-item]").length > 3'), "стрічка не відновилась");
+    },
+  },
+  {
     name: "картка → деталі → кнопка відкрити", run: async (h) => {
       await load(h);
       h.expect((await h.count(".card[href]")) === 0, "картка — зовнішнє посилання; тап має вести в деталі");

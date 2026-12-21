@@ -20,5 +20,6 @@
   "installGenericHint": "In the browser menu choose Install or Add to Home Screen.",
   "close": "Close",
   "toastSaved": "Saved",
-  "toastRemoved": "Removed"
+  "toastRemoved": "Removed",
+  "held": "Colour held"
 }

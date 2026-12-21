@@ -2,7 +2,7 @@ import { html } from "htm/preact";
 import { useState, useEffect } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
-import { Scramble, useReveal } from "/_rt/skeleton.js";
+import { useReveal } from "/_rt/skeleton.js";
 import { Globe } from "/_rt/globe.js";
 import { ORGANIC, shapeOf, pathOf } from "/_rt/shape.js";
 import { isGate, MOCK } from "/_rt/gate.js";
@@ -40,46 +40,47 @@ export function quakes({ S }) {
   const [list, setList] = useState(isGate || MOCK ? sample() : null);
   const [err, setErr] = useState(false);
   const [selId, setSelId] = useState(null);
+  const [refreshed, setRefreshed] = useState(null);
+  const [request, retry] = useState(0);
+  const lite = document.documentElement.hasAttribute("data-ms-lite");
 
   useEffect(() => {
     if (isGate || MOCK) return;
     return watch(CONFIG.quakesPollMs, fetched(USGS).pipe(
-      Effect.map(parse),
-      Effect.tap((q) => Effect.sync(() => { setList(q); setErr(false); })),
+      Effect.map((geo) => { if (!Array.isArray(geo?.features)) throw new Error("USGS"); return parse(geo); }),
+      Effect.tap((q) => Effect.sync(() => { setList(q); setErr(false); setRefreshed(new Date()); })),
       Effect.catchCause(() => Effect.sync(() => setErr(true))),
     ));
-  }, []);
+  }, [request]);
 
   const top = list && list.length ? list.reduce((a, b) => (b.mag > a.mag ? b : a)) : null;
   const sel = (list && list.find((q) => q.id === selId)) || top;
 
   const ready = useReveal(!!list);
-  if (err && !list) return html`<div class="flex flex-col items-center text-base-content/70 py-20 gap-2 text-center px-6">${Icon("lucide:cloud-off", "text-3xl")}<span>${T(t, "qStatusError")}</span></div>`;
-  if (!ready) return html`<div class="flex flex-col gap-4 items-center">
-    <div class="w-full flex justify-center"><${Globe} points=${[]} spin=${true} height=${300} /></div>
-    <div class="flex flex-col items-center gap-1 -mt-1"><div class="text-4xl font-bold tabular-nums text-base-content/40"><${Scramble} len=${5} /></div><div class="text-sm text-base-content/50"><${Scramble} len=${20} /></div></div>
-    <div class="w-full flex flex-col gap-2">${[0, 1, 2, 3, 4].map((i) => html`<div class="card bg-base-100 rounded-2xl overflow-hidden sf-e2" key=${i}><div class="card-body p-3 flex-row items-center gap-3 text-muted"><div class="shrink-0 font-bold text-base-content/50"><${Scramble} len=${4} /></div><div class="flex-1 min-w-0 truncate"><${Scramble} len=${26} /></div></div></div>`)}</div>
-  </div>`;
+  if (err && !list) return html`<div class="flex flex-col items-center text-base-content/70 py-20 gap-2 text-center px-6">${Icon("lucide:cloud-off", "text-3xl")}<span role="alert">${T(t, "qStatusError")}</span><button class="btn gl-action rounded-full" onClick=${() => { setErr(false); retry(request + 1); }}>${T(t, "refresh")}</button></div>`;
+  if (!ready) return html`<div role="status" class="gl-note py-10">USGS · ${T(t, "qLoading")}</div>`;
 
   const rtf = new Intl.RelativeTimeFormat(locale === "en" ? "en" : locale || "uk", { numeric: "auto" });
   const ago = (ms) => { const s = (Date.now() - ms) / 1000; if (s < 60) return rtf.format(-Math.round(s), "second"); if (s < 3600) return rtf.format(-Math.round(s / 60), "minute"); if (s < 86400) return rtf.format(-Math.round(s / 3600), "hour"); return rtf.format(-Math.round(s / 86400), "day"); };
-  const points = list.map((q) => ({ id: q.id, lat: q.lat, lon: q.lon, r: magSize(q.mag), color: magFill(q.mag), pulse: !!sel && q.id === sel.id }));
+  const points = list.map((q) => ({ id: q.id, lat: q.lat, lon: q.lon, r: magSize(q.mag) + (q.id === sel?.id ? 3 : 0), color: magFill(q.mag), pulse: !lite && q.id === sel?.id }));
   const recent = list.slice().sort((a, b) => b.time - a.time).slice(0, 24);
+  if (sel && !recent.includes(sel)) recent.unshift(sel);
 
-  return html`<div class="flex flex-col gap-4 items-center">
+  return html`<div class="gl-quakes flex flex-col gap-4 items-center">
     <div class="w-full flex justify-center">
       <${Globe} points=${points} focus=${sel ? { lat: sel.lat, lon: sel.lon } : null} spin=${false} height=${300} onPick=${(p) => p.point && setSelId(p.point.id)} />
     </div>
 
-    ${sel ? html`<div class="flex flex-col items-center gap-0.5 -mt-1">
+    ${sel ? html`<div class="gl-epicentre" aria-live="polite">
       <div class="flex items-baseline gap-2"><span data-mag class="text-4xl font-bold tabular-nums leading-none" style=${`color:${magColor(sel.mag)}`}>M${sel.mag.toFixed(1)}</span><span class="text-sm text-base-content/70">${ago(sel.time)}</span></div>
-      <div class="text-sm text-base-content/80 text-center px-6">${sel.place}</div>
+      <strong>${sel.place}</strong>
+      <div class="gl-note tabular-nums">${new Date(sel.time).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${T(t, "qDepth")} ${Math.round(sel.depth)} ${T(t, "km")}</div>
       <div class="text-xs text-base-content/70 mt-0.5">${list.length} ${T(t, "count24")}</div>
-    </div>` : null}
+    </div>` : html`<p class="gl-note">${T(t, "qEmpty")}</p>`}
 
-    ${""}
+    <div class="gl-note">USGS ${refreshed ? " · " + T(t, "qUpdated") + " " + refreshed.toLocaleTimeString(locale) : ""} ${err ? " · " + T(t, "qStatusError") : ""}</div>
     <div class="w-full max-w-[420px] rounded-2xl sf-raised overflow-hidden divide-y divide-base-300/40 ms-stagger">
-      ${recent.map((q, i) => html`<button data-quake=${q.id} aria-pressed=${!!sel && q.id === sel.id} style=${`--i:${i}`} class=${`gl-qrow w-full text-left flex items-center gap-3 px-4 py-2.5 ${sel && q.id === sel.id ? "bg-primary/10" : "sf-press"}`} onClick=${() => setSelId(q.id)} key=${q.id}>
+      ${recent.map((q, i) => html`<button data-quake=${q.id} aria-pressed=${!!sel && q.id === sel.id} style=${`--i:${i};--mag:${magFill(q.mag)}`} class=${`gl-qrow w-full text-left flex items-center gap-3 px-4 py-2.5 ${sel && q.id === sel.id ? "bg-primary/10" : "sf-press"}`} onClick=${() => setSelId(q.id)} key=${q.id}>
         <span class="gl-mag" data-form=${shapeOf(q.id, FORMS)} style=${`--mag:${magFill(q.mag)}`}><svg viewBox="0 0 1 1" class="gl-form" aria-hidden="true"><path d=${pathOf(shapeOf(q.id, FORMS))} /></svg><span class="font-bold tabular-nums text-sm" style=${`color:${magColor(q.mag)}`}>${q.mag.toFixed(1)}</span></span>
         <div class="flex-1 min-w-0"><div class="font-medium truncate text-sm">${q.place}</div><div class="text-xs text-base-content/70 tabular-nums">${Math.round(q.depth)} ${T(t, "km")} · ${ago(q.time)}</div></div>
         ${sel && q.id === sel.id ? Icon("lucide:crosshair", "text-primary shrink-0") : null}

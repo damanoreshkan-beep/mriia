@@ -10,7 +10,6 @@ import { Sign } from "/_rt/zodiac.js";
 import { sunSign } from "/_rt/horoscope.js";
 import { useLocalized } from "/_rt/localize.js";
 import { VPS_PROXY } from "/_rt/feed.js";
-import { Scramble, Pixels } from "/_rt/skeleton.js";
 import { gate } from "/_rt/gate.js";
 import { PixelFx } from "/_rt/pixelfx.js";
 import { Effect } from "/_rt/fx.js";
@@ -82,13 +81,13 @@ export function horoscope({ S, screen, openScreen, closeScreen }) {
   const dateLabel = data?.date ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + (day - 1))
     .toLocaleDateString(loc === "en" ? "en-GB" : loc || "uk", { day: "numeric", month: "long" }) : "";
   const state = err && !data ? "error" : !data ? "loading" : localizing ? "localizing" : "ready";
-  const proseSkeleton = html`<div class="flex flex-col gap-2 text-muted">${[26, 30, 28, 18].map((n, i) => html`<div class="text-[0.97rem]" key=${i}><${Scramble} len=${n} /></div>`)}</div>`;
+  const proseSkeleton = html`<div role="status">${T(t, "translating")}</div>`;
 
   return html`<${Fragment}>
     <div class="flex flex-col gap-[var(--ms-gap)]" data-state=${state} data-day-sel=${DAY_IDS[day]} data-sign-idx=${signIdx}>
       ${""}
       <button data-sign class="w-full flex items-center gap-[var(--ms-gap)] rounded-[var(--ms-r)] sf-raised sf-e2 sf-press p-[var(--ms-pad)] ms-press" onClick=${() => openScreen("signs")}>
-        <span class="relative shrink-0"><${SignOrb} i=${signIdx} /><${PixelFx} fx=${ELEMENT_FX[signIdx % 4]} play=${state === "ready" ? `${signIdx}:${day}` : null} scale=${1} /></span>
+        <span class="relative shrink-0"><${SignOrb} i=${signIdx} /><${PixelFx} fx=${ELEMENT_FX[signIdx % 4]} play=${state === "ready" && !document.documentElement.hasAttribute("data-ms-lite") ? `${signIdx}:${day}` : null} scale=${1} /></span>
         <span class="flex-1 min-w-0 text-left">
           <span class="block font-bold text-lg leading-tight">${(t.signs || "").split("|")[signIdx] || ""}</span>
           <span class=${`block mt-0.5 ${LABEL}`}>${(t.signDates || "").split("|")[signIdx] || ""}</span>
@@ -104,13 +103,8 @@ export function horoscope({ S, screen, openScreen, closeScreen }) {
       ${err && !data
       ? html`<div class="flex flex-col items-center text-muted py-16 gap-3 text-center px-6">${Icon("lucide:cloud-off", "text-3xl")}<span class="text-sm">${T(t, "noConnection")}</span></div>`
       : !data
-        ? html`<!-- structure-shaped skeleton (date · prose lines · ratings) — never a bare spinner -->
-          <div class="flex flex-col gap-[var(--ms-gap)]">
-            <div class=${LABEL}><${Scramble} len=${11} /></div>
-            ${proseSkeleton}
-            <div class="rounded-[var(--ms-r)] sf-inset overflow-hidden h-32"><${Pixels} /></div>
-          </div>`
-        : html`<!-- reading -->
+        ? html`<div role="status">${T(t, "waiting")}</div>`
+        : html`
           <div class="flex flex-col gap-[var(--ms-gap)]">
             <div class="flex items-baseline justify-between gap-2">
               <span class=${LABEL}>${dateLabel}</span>
@@ -125,7 +119,8 @@ export function horoscope({ S, screen, openScreen, closeScreen }) {
               ${RATINGS.map(([label, key]) => html`<div class="flex items-center gap-[var(--ms-gap)]" key=${key}>
                 <span class="w-16 shrink-0 text-sm text-muted">${T(t, label)}</span>
                 ${""}
-                <span class="flex-1 flex gap-1">${[0, 1, 2, 3, 4].map((n) => html`<span class="flex-1 h-1.5 rounded-full" style=${`background:${n < (data.ratings[key] || 0) ? "var(--app-accent)" : "var(--sf-track-face)"}`} key=${n}></span>`)}</span>
+                <span aria-hidden="true" class="flex-1 flex gap-1">${[0, 1, 2, 3, 4].map((n) => html`<span class="flex-1 h-1.5 rounded-full" style=${`background:${n < (data.ratings[key] || 0) ? "var(--app-accent)" : "var(--sf-track-face)"}`} key=${n}></span>`)}</span>
+                <span class="hs-value">${data.ratings[key] || 0}/5</span>
               </div>`)}
             <//>
           </div>`}

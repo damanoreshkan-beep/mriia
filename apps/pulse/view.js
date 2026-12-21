@@ -1,6 +1,7 @@
 import { html } from "htm/preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { Panel } from "/_rt/ui.js";
@@ -34,6 +35,11 @@ export function pulse({ S }) {
   const t = useStore(S.t), loc = useStore(S.locale);
   const [s, setS] = useState({ feed: [], perMin: 0, humanPct: 100, top: [], total: 0, big: null, live: false });
   const [scope, setScope] = useState("all");
+  const lite = liteDisplay(useStore($displayMode));
+  const [held, setHeld] = useState(null);
+  const marker = useRef(null);
+  const freshState = useRef(s);
+  freshState.current = s;
   const [q, setQ] = useState("");
   const [humansOnly, setHumansOnly] = useState(false);
   const [articlesOnly, setArticlesOnly] = useState(false);
@@ -105,21 +111,39 @@ export function pulse({ S }) {
     setS((p) => ({ ...p, feed: [], perMin: 0, humanPct: 100, top: [], total: 0, big: null }));
   }, [scope, humansOnly, articlesOnly]);
 
+  useEffect(() => {
+    setHeld(null);
+    const el = marker.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.boundingClientRect.bottom < 0 && freshState.current.feed.length) {
+        setHeld(value => value || freshState.current);
+      } else if (entry.isIntersecting) setHeld(null);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [scope, humansOnly, articlesOnly, q]);
+
+  const jump = () => {
+    setHeld(null);
+    marker.current?.scrollIntoView({ block: "start" });
+  };
+  const display = held || s;
   const num = (n) => Number(n).toLocaleString(loc === "uk" ? "uk-UA" : "en-US");
   const signed = (d) => (d >= 0 ? "+" : "") + num(d);
   const ql = q.trim().toLowerCase();
-  const shown = ql ? s.feed.filter((it) => (it.title + " " + it.user).toLowerCase().includes(ql)) : s.feed;
+  const shown = ql ? display.feed.filter((it) => (it.title + " " + it.user).toLowerCase().includes(ql)) : display.feed;
   const toggleBtn = (id, on, set, icon, label) => html`<button data-filter=${id} aria-pressed=${on} class=${`btn btn-sm flex-1 min-w-0 rounded-full gap-1 ${on ? "btn-primary" : ""}`} onClick=${() => set(!on)}>${Icon(icon)}<span class="truncate">${label}</span></button>`;
   const filled = s.live && (s.total > 0 || s.feed.length > 0);
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)]" data-live=${s.live ? "true" : "false"} data-scope=${scope} data-filters=${[humansOnly && "humans", articlesOnly && "articles"].filter(Boolean).join(" ") || null}>
-    <${Panel} className="items-center text-center gap-1">
+    <${Panel} className="pulse-reading items-center text-center gap-1">
       <div class=${`flex items-center gap-1.5 ${LBL}`}>
         ${""}
         <span class=${`inline-block w-2 h-2 rounded-full ${s.live ? "bg-success pl-live" : ""}`} style=${s.live ? "" : "background:var(--sf-track-face)"}></span>${s.live ? T(t, "live") : T(t, "connecting")}
         ${scope !== "all" ? html`<span class="text-muted">·</span><span class="normal-case tracking-normal font-sans text-base-content">${SCOPE_NAME[scope] || scope}</span>` : null}
       </div>
-      <div id="rate" class="text-6xl font-bold tabular-nums leading-none mt-1 @max-[240px]:text-5xl">${filled ? num(s.perMin) : html`<${Scramble} len=${2} />`}</div>
+      <div id="rate" class="text-6xl font-bold tabular-nums leading-none mt-1 @max-[240px]:text-5xl">${filled ? num(s.perMin) : lite ? "—" : html`<${Scramble} len=${2} />`}</div>
       <div class="text-sm text-base-content/80">${T(t, "perMin")}</div>
       <div class="w-full mt-2">
         <div class=${`flex justify-between mb-1 ${LBL}`}><span class="flex items-center gap-1">${Icon("lucide:user", "text-primary")}${T(t, "humans")} ${s.humanPct}%</span><span class="flex items-center gap-1 text-muted">${T(t, "bots")} ${100 - s.humanPct}% ${Icon("lucide:bot")}</span></div>
@@ -130,7 +154,7 @@ export function pulse({ S }) {
       <div class=${`${LBL} mt-1`}>${T(t, "total", { n: num(s.total) })}</div>
     <//>
 
-    <${Panel} className="gap-2">
+    <${Panel} className="pulse-filter gap-2">
       <label class="input input-bordered flex items-center gap-2 h-auto min-h-[var(--ms-ctl)] rounded-full">${Icon("lucide:search", "text-lg text-muted")}<textarea rows="1" data-line id="q" enterkeyhint="search" class="grow leading-6 py-1.5 bg-transparent outline-none border-0" placeholder=${T(t, "search")} autocomplete="off" value=${q} onInput=${(e) => setQ(e.target.value)}></textarea></label>
       <select id="scope" class="select select-bordered rounded-full h-[var(--ms-ctl)] min-h-0 w-full" value=${scope} onChange=${(e) => setScope(e.target.value)} aria-label=${T(t, "fScope")}>
         <option value="all">${T(t, "allScopes")}</option>
@@ -143,11 +167,16 @@ export function pulse({ S }) {
       </div>
     <//>
 
-    ${s.big && !ql ? html`<${Panel} data-big className="gap-0.5" title=${T(t, "biggest")}>
-      <div class="flex items-center gap-2"><span class="font-semibold truncate flex-1">${s.big.title}</span><span class=${`font-bold tabular-nums shrink-0 ${s.big.delta >= 0 ? "text-success" : "text-error"}`}>${signed(s.big.delta)}</span></div>
+    ${display.big && !ql ? html`<${Panel} data-big className="gap-0.5" title=${T(t, "biggest")}>
+      <div class="flex items-center gap-2"><span class="font-semibold truncate flex-1">${display.big.title}</span><span class=${`font-bold tabular-nums shrink-0 ${display.big.delta >= 0 ? "text-success" : "text-error"}`}>${signed(display.big.delta)}</span></div>
     <//>` : null}
 
-    ${""}
+    <div class="pulse-edge" ref=${marker}></div>
+    ${held && s.total > held.total ? html`<div class="ms-stage pointer-events-none z-20">
+      <button class="pulse-jump pointer-events-auto" onClick=${jump}>${Icon("lucide:arrow-up")}
+        ${T(t, "updates", { n: num(s.total - held.total) })}
+      </button>
+    </div>` : null}
     <div class="flex flex-col gap-2" data-feed>
       ${shown.length === 0
         ? html`<div class="text-center text-muted py-10 text-sm flex flex-col items-center gap-2">${Icon(ql ? "lucide:search-x" : "lucide:radio", "text-3xl")}${T(t, ql ? "noMatch" : "waiting")}</div>`

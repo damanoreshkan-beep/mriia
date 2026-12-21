@@ -54,16 +54,17 @@ export function lipka({ S, toast }) {
   const primary = "btn btn-primary rounded-full gap-2 px-5 shrink-0 ms-press";
   return html`<${Fragment}>
     <style>${CSS}</style>
-    <div class="relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)] ms-side">
+    <div class="lp-work relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)] ms-side">
       <${Stage}>${stage()}<//>
       <div class="ms-side-main shrink-0 flex flex-col justify-center">
       <${Island} className="w-full max-w-xl mx-auto flex flex-col gap-[var(--ms-gap)]">
+        ${!working && !done && st.phase !== "camera" ? html`<div class="lp-guide"><strong>${T(t, "tagline")}</strong><span>${T(t, st.src ? "beforeSculpt" : "photoHint")}</span></div>` : null}
         <div class="flex items-center gap-1.5 min-w-0">
           ${st.src ? html`<button data-new aria-label=${T(t, "newPhoto")} title=${T(t, "newPhoto")} class=${`${tool} ms-press`} disabled=${working} onClick=${M.clearSource}>${Icon("lucide:image-plus", "text-lg")}</button>` : null}
           <div class="flex-1"></div>
           ${done
             ? html`<button data-save class=${primary} onClick=${save}>${Icon("lucide:download", "text-xl")}<span>${T(t, "download")}</span></button>`
-            : html`<button data-go aria-busy=${working ? "true" : null} class=${primary} disabled=${!st.src || st.phase === "camera" || working} onClick=${() => M.sculpt(ctx)}>${Icon("lucide:box", "text-xl")}<span>${working ? T(t, "working") : T(t, "go")}</span></button>`}
+            : html`<button data-go hidden=${!st.src} aria-busy=${working ? "true" : null} class=${primary} disabled=${!st.src || st.phase === "camera" || working} onClick=${() => M.sculpt(ctx)}>${Icon("lucide:box", "text-xl")}<span>${working ? T(t, "working") : T(t, "go")}</span></button>`}
         </div>
         ${st.error ? html`<p data-error role="alert" class="text-sm text-error px-1">${T(t, st.error)}</p>` : null}
       <//>

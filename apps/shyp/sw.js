@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "shyp",
-  version: "2f06d54ad9",
+  version: "623069cf55",
   precache: [
     "./",
     "./i18n/en.json",
@@ -12,6 +12,8 @@ self.MS = {
     "./icons/apple-touch-icon.png",
     "./index.html",
     "./manifest.json",
+    "./screen.css",
+    "./screens.json",
     "./shyp.frag",
     "./spec.json",
     "./synth.js",
@@ -39,6 +41,7 @@ self.MS = {
     "/_rt/enrich.js",
     "/_rt/feed.config.js",
     "/_rt/feed.js",
+    "/_rt/folio.css",
     "/_rt/fx.js",
     "/_rt/gate.js",
     "/_rt/geomag.js",
@@ -61,6 +64,7 @@ self.MS = {
     "/_rt/permissions.js",
     "/_rt/playback.js",
     "/_rt/player.js",
+    "/_rt/present.js",
     "/_rt/profile.config.js",
     "/_rt/profile.js",
     "/_rt/qrcode.js",

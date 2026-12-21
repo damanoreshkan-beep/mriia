@@ -106,6 +106,7 @@ export function MoreSheet({ S, t, item, src, title, subbed, toast }) {
     })}
   </div>`;
   return html`<${Sheet} open onClose=${close} title=${T(t, "more")} icon="lucide:ellipsis">
+    ${item?.title ? html`<div class="rl-caption" dir="auto">${item.title}</div>` : null}
     <div class="flex flex-col gap-2">
       ${item ? html`<${Fragment}>
         ${pair("gif", "lucide:image", T(t, "expGif"))}

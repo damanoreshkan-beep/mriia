@@ -1,0 +1,34 @@
+.mr-song-link { padding-bottom: 1rem; border-bottom: 1px solid var(--mr-hairline); }
+.mr-song-link [data-paste] { min-height: 2.75rem; }
+.mr-song-link [data-link] { min-height: 2.875rem; font-size: 1rem; }
+.mz-row { content-visibility: auto; contain-intrinsic-block-size: auto 4rem; border-block-end: 1px solid var(--mr-hairline); }
+.mz-row [aria-pressed=true]:first-child .truncate { white-space: normal; overflow-wrap: anywhere; }
+[data-song-title] { font-size: clamp(1.125rem,5.6vw,1.6rem); letter-spacing: -.025em; }
+[data-cover] { width: clamp(4.5rem,24vw,7.5rem); height: auto; aspect-ratio: 1; }
+html[data-ms-lite] .mz-row { transition: none; }
+html[data-ms-lite] .mz-cover { box-shadow: none; width: 2.5rem; height: 2.5rem; }
+
+.mz-lead, [data-radio-tab] [data-hint] .font-semibold { font-size: var(--mr-display); letter-spacing: -.04em; font-weight: 650; line-height: 1.15; }
+.mz-sleeve { width: 100%; }
+.mz-bar { display: flex; flex-wrap: wrap; align-items: center; width: 100%; min-height: 2.75rem; gap: .6rem; font-size: .83rem; color: var(--mr-quiet); font-variant-numeric: tabular-nums; }
+.mz-bar span:first-child { margin-inline-end: auto; font-weight: 650; color: var(--color-base-content); }
+.mz-bar iconify-icon { font-size: 1rem; }
+.mz-still { margin: .5rem auto; width: min(45vw,22dvh); aspect-ratio: 1; object-fit: cover; border-radius: var(--ms-r-in); }
+.mz-seed { display: grid; gap: .35rem; padding-block: .35rem .75rem; border-bottom: 1px solid var(--mr-hairline); }
+.mz-seed small { color: var(--mr-quiet); }
+.mz-seed strong { font-size: 1.25rem; line-height: 1.1; overflow-wrap: anywhere; }
+[data-search] [data-hint][hidden] { display: none; }
+[data-search] [data-q] { min-height: 2.875rem; font-size: 1rem; }
+[data-player] { gap: .25rem; padding-block: .25rem .75rem; border-bottom: 1px solid var(--mr-hairline); }
+[data-player] [data-tp-row] { flex-wrap: wrap; gap: clamp(.2rem,1.3vw,.6rem); }
+[data-player]:has(.mz-bar[aria-expanded=false]) #play { width: 2.9rem; height: 2.9rem; }
+[data-player]:has(.mz-bar[aria-expanded=false]) [data-transport] { gap: 0; padding-block-start: 0; }
+@media (max-width: 300px) {
+  .mz-row { flex-wrap: wrap; justify-content: flex-end; }
+  .mz-row [data-play] { flex-basis: 100%; }
+}
+@media (max-width: 370px) {
+  .mz-row > :is([data-mix],[data-radio],[data-more]) { width: 2.5rem; }
+  [data-muzak] [data-listen] { min-width: 100%; }
+  [data-muzak] div:has(> [data-listen]) { flex-wrap: wrap; justify-content: center; }
+}

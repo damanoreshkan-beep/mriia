@@ -74,7 +74,8 @@ export function people({ t, loc, S, confirm }) {
     <${Panel}>
       <form data-ask onSubmit=${go} class="flex flex-col gap-2">
         <label for="who" class=${LABEL}>${T(t, "whoLabel")}</label>
-          <textarea rows="1" data-line id="who" class=${FIELD} value=${who} maxlength="200" autocomplete="off" enterkeyhint="go" placeholder=${T(t, "whoHint")} onInput=${(e) => setWho(e.currentTarget.value)}></textarea>
+          <textarea rows="1" data-line id="who" class=${FIELD} value=${who} maxlength="200" autocomplete="off" enterkeyhint="go" placeholder=${T(t, "groupPlaceholder")} onInput=${(e) => setWho(e.currentTarget.value)}></textarea>
+          <span class="ps-example">${T(t, "example", { text: T(t, "whoHint") })}</span>
           <button data-gather type="submit" disabled=${!!busy || !who.trim()} class="btn btn-primary rounded-full w-full min-h-[var(--ms-ctl)] h-auto text-base font-bold ms-press">${Icon("lucide:users-round", "text-[length:var(--ms-icon)]")}<span>${T(t, busy ? "gathering" : list.length ? "gatherAgain" : "gather")}</span></button>
       </form>
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -194,6 +195,10 @@ export function interview({ item, t, loc }) {
 export function compare({ t, S }) {
   useBoot();
   const list = useStore($people), group = useStore($group);
+  const [criterion, setCriterion] = useState("");
+  const questions = [...new Set(list.flatMap((p) => p.turns.filter((turn) => turn.q && turn.a).map((turn) => turn.q)))];
+  const selected = questions.includes(criterion) ? criterion : "";
+  const quote = (p) => selected ? p.turns.findLast((turn) => turn.q === selected && turn.a)?.a : p.quote;
   if (!list.length) return html`<div data-empty class="flex flex-col items-center text-center gap-3 py-10 text-base-content/75 max-w-3xl mx-auto">
     ${Icon("lucide:columns-3", "text-4xl text-[var(--app-accent)]")}<p class="max-w-xs">${T(t, "emptyCompare")}</p>
     <button type="button" data-to-people onClick=${() => S.tab.set("people")} class=${PILL}>${T(t, "toPeople")}</button>
@@ -213,6 +218,14 @@ export function compare({ t, S }) {
       </div>
       ${group?.idea ? html`<p class="text-sm text-base-content/75 [overflow-wrap:anywhere]"><span class=${LABEL}>${T(t, "idea")}</span> ${group.idea}</p>` : null}
     <//>
+    <${Note} t=${t} />
+    <label class="ps-criterion">
+      ${T(t, "compareBy")}
+      <select class="select" value=${selected} onChange=${(e) => setCriterion(e.currentTarget.value)}>
+        <option value="">${T(t, "priceAnswer")}</option>
+        ${questions.map((q) => html`<option key=${q} value=${q}>${q}</option>`)}
+      </select>
+    </label>
     <ul data-compare class="flex flex-col gap-[var(--ms-gap)]">
       ${rows.map((p) => html`<li key=${p.id}><button type="button" data-row=${p.id} onClick=${() => open(S, p)} class="w-full text-left rounded-[var(--ms-r)] sf-raised p-3 flex gap-3 items-start ms-press">
         <${Face} p=${p} cls="w-12 h-12 rounded-full shrink-0" />
@@ -222,10 +235,9 @@ export function compare({ t, S }) {
             <span class="font-mono text-sm shrink-0 inline-flex items-center gap-1">${p.price === 0 ? html`<span class="text-base-content/75">${T(t, "noPay")}</span>` : p.price != null ? html`${Icon("lucide:star", "text-[var(--app-accent)]")}${p.price}` : html`<span class="text-base-content/70">${T(t, "noPrice")}</span>`}</span>
           </div>
           <div class="font-mono text-xs text-base-content/70 truncate">${byline(p)}</div>
-          ${p.quote ? html`<p data-quote class="leading-snug [overflow-wrap:anywhere]">«${p.quote}»</p>` : html`<p class="text-sm text-base-content/70">${T(t, "noQuote")}</p>`}
+          ${quote(p) ? html`<p data-quote class="leading-snug [overflow-wrap:anywhere]">«${quote(p)}»</p>` : html`<p class="text-sm text-base-content/70">${T(t, "noQuote")}</p>`}
         </div>
       </button></li>`)}
     </ul>
-    <${Note} t=${t} />
   </div>`;
 }

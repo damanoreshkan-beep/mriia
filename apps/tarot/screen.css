@@ -1,0 +1,12 @@
+[data-spread-id] [data-spread] { min-height:2.6rem; padding-inline:.85rem; border-radius:2rem }
+[data-spread-id] .tr-name { display:flex; align-items:center; gap:.55rem; font-size:clamp(1.05rem,4.9vw,1.34rem); letter-spacing:-.025em; font-weight:580; line-height:1.2; text-wrap:balance }
+[data-spread-id] .tr-plan { flex:none; display:grid; justify-items:center; gap:2px; color:var(--color-secondary) }
+.tr-plan > span { display:flex; gap:2px }
+.tr-plan > span > i { display:block; width:.28rem; height:.42rem; background:currentColor; border-radius:1px }
+.tr-source { display:block; text-align:center; font-size:.8rem; color:var(--color-base-muted); margin-bottom:.35rem }
+[data-spread-id] [data-reading] p { font-size:1.05rem; line-height:1.57 }
+html[data-ms-lite] .tr-card [data-aura] { display:none }
+@media (max-width:350px) {
+  [data-spread-id] [data-ritual] { font-size:.8rem; padding-inline:.45rem }
+  [data-spread-id] .tr-name { gap:.28rem; font-size:.97rem }
+}

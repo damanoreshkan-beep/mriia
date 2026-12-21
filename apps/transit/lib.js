@@ -39,17 +39,27 @@ export const NOW = () => (gate ? new Date("2026-07-25T12:00:00Z") : new Date());
 
 export const $birth = persistentAtom("transit:birth", gate ? GATE_BIRTH : null, BIRTH_CODEC);
 export const $offset = atom(0);
+const $instant = atom(null);
+export function setDay(offset, instant = null) {
+  $instant.set(instant);
+  $offset.set(offset);
+}
 
 export function useChart(S) {
-  const rec = useStore($birth), offset = useStore($offset), filters = useStore(S.filters);
+  const rec = useStore($birth), offset = useStore($offset), instant = useStore($instant), filters = useStore(S.filters);
   const [, tick] = useState(0);
-  useEffect(() => { const id = setInterval(() => tick((x) => x + 1), 60000); return () => clearInterval(id); }, []);
+  useEffect(() => { if (instant != null) return;
+    const update = () => { if (!document.hidden) tick((x) => x + 1); };
+    const id = setInterval(update, 60000);
+    document.addEventListener("visibilitychange", update);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", update); };
+  }, [instant]);
   const shownKey = String(filters.bodies || "");
   const system = filters.houseSystem || "placidus";
   return useMemo(() => {
     const shown = Array.isArray(filters.bodies) && filters.bodies.length ? filters.bodies : BODY_KEYS;
     const b = rec ? resolve(rec) : { ok: false, reason: "date" };
-    const when = new Date(NOW().getTime() + offset * DAY);
+    const when = new Date(instant ?? NOW().getTime() + offset * DAY);
     const sky = eclipticPositions(when, shown);
     const prevSky = eclipticPositions(new Date(when.getTime() - DAY), shown);
     const prevMap = Object.fromEntries(prevSky.map((p) => [p.key, p.lon]));
@@ -64,7 +74,7 @@ export function useChart(S) {
     const sunSign = signOf(eclipticPositions(b.date, ["sun"])[0]?.lon ?? 0);
     return { rec, b, when, sky, prevMap, retro, shown, ready: true, H, natal, targets, hits, sunSign, system: H.system,
       natalRetroFor: (k, lon) => (k === "sun" || k === "moon" || natalRetro[k] == null) ? false : wrap180(lon - natalRetro[k]) < 0 };
-  }, [rec, offset, shownKey, system, Math.floor(Date.now() / 60000)]);
+  }, [rec, offset, instant, shownKey, system, Math.floor(Date.now() / 60000)]);
 }
 
 export const READ_TRANSIT = "tr:", READ_PLACEMENT = "pl:", READ_CUSP = "cu:", READ_PORTRAIT = "portrait", READ_ASK = "ask";

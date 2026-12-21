@@ -1,8 +1,10 @@
 import { html } from "htm/preact";
 import { Fragment } from "preact";
-import { useState, useEffect, useRef } from "preact/hooks";
+import { useState, useEffect, useRef, useMemo } from "preact/hooks";
 import { atom } from "nanostores";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
+import { StepGrid } from "/_rt/steps.js";
 import { T } from "/_rt/i18n.js";
 import { Sheet, Segmented, Transport, Island, Slider } from "/_rt/ui.js";
 import { shapeOf, pathOf } from "/_rt/shape.js";
@@ -57,6 +59,7 @@ function makeIR(ctx, seconds = 3.2, decay = 2.4) {
 }
 
 const $scale = atom("kurd"), $timbre = atom("classic"), $space = atom(0.5), $shimmer = atom(true), $drone = atom(false);
+const $origin = atom("loopWord");
 const $loop = atom(Array.from({ length: N }, () => [])), $bpm = atom(80);
 const $playing = atom(false), $recording = atom(false), $cur = atom(-1), $sweep = atom(-1), $lit = atom(new Set()), $hist = atom({ seeds: [], idx: -1 });
 const SAVES = collection("handpanLoops");
@@ -127,7 +130,7 @@ function rippleFor(idx, vel = 1) {
 }
 function strike(idx, vel = 1) {
   const s = curScale(); if (idx < 0 || idx >= s.midi.length) return; ensure(); strikeNote(midiToFreq(s.midi[idx]), vel); flash(idx); rippleFor(idx, vel);
-  if ($recording.get() && $playing.get()) { const step = $cur.get() < 0 ? 0 : $cur.get(); const cur = $loop.get(), cell = cur[step] || []; if (!cell.includes(idx)) { const next = cur.slice(); next[step] = [...cell, idx]; $loop.set(next); } }
+  if ($recording.get() && $playing.get()) { const step = $cur.get() < 0 ? 0 : $cur.get(); const cur = $loop.get(), cell = cur[step] || []; if (!cell.includes(idx)) { $origin.set("recorded"); const next = cur.slice(); next[step] = [...cell, idx]; $loop.set(next); } }
 }
 
 const spb = () => 60 / $bpm.get() / 2;
@@ -169,6 +172,7 @@ const toggleRec = () => { buzz(12); const on = !$recording.get(); $recording.set
 let genT = null;
 function generate(seed = randSeed(), animate = true) {
   ensure(); if (genT) { clearInterval(genT); genT = null; }
+  $origin.set("genFlow");
   const s = curScale(), g = generateMelody(offsets(s), { seed, len: N, restP: 0.24, tries: 260 });
   const full = emptyLoop(); g.notes.forEach((n, i) => { if (!n.rest && n.i < s.midi.length) full[i] = [n.i]; });
   if (!animate) { $loop.set(full); $sweep.set(-1); if (!$playing.get()) start(); return; }
@@ -187,25 +191,28 @@ export function handpan({ S }) {
   const loc = useStore(S.locale);
   const scaleId = useStore($scale), playing = useStore($playing), recording = useStore($recording), lit = useStore($lit), sweep = useStore($sweep), space = useStore($space);
   const s = scaleById(scaleId), n = s.midi.length - 1;
+  const voice = useStore($timbre), origin = useStore($origin), lite = liteDisplay(useStore($displayMode));
+  const [immersed, setImmersed] = useState(immersionState.on);
+  const last = useRef(0);
+  if (lit.size) last.current = [...lit].at(-1);
+  const note = s.midi[last.current] ?? s.midi[0];
   const ptr = useRef(new Map()), usingPtr = useRef(false), panRef = useRef();
   useEffect(() => {
-    const el = panRef.current; if (!el || typeof requestAnimationFrame === "undefined") return;
+    const el = panRef.current; if (!immersed || lite || !el || typeof requestAnimationFrame === "undefined") return;
     const lp = Parallax({ maxDeg: 26, gain: 1, reduced: reducedMotion });
     let raf = 0;
-    const loop = (ts) => {
+    const loop = () => {
       let lx, ly;
       if (immersionState.on && immersionState.beta != null) { const p = lp.update(immersionState.beta, immersionState.gamma); lx = p.x; ly = p.y; }
-      else if (!reducedMotion) { const a = (ts || 0) * 0.00045; lx = Math.cos(a) * 0.55; ly = -0.2 + Math.sin(a * 0.85) * 0.4; }
       else { lx = -0.35; ly = -0.5; }
       el.style.setProperty("--lx", lx.toFixed(3)); el.style.setProperty("--ly", ly.toFixed(3));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, []);
-  const [immersed, setImmersed] = useState(immersionState.on);
+  }, [immersed, lite]);
   const toggleImmersion = async () => { buzz(12); if (immersionState.on) { disableImmersion(); setImmersed(false); } else { setImmersed(await enableImmersion()); } };
-  const pick = (id) => { buzz(); ensure(); $scale.set(id); applyDrone(); $hist.set({ seeds: [], idx: -1 }); };
+  const pick = (id) => { last.current = 0; buzz(); ensure(); $scale.set(id); applyDrone(); $hist.set({ seeds: [], idx: -1 }); };
 
   const fieldAt = (x, y) => { const el = document.elementFromPoint(x, y); const b = el && el.closest && el.closest("[data-field]"); return b ? Number(b.getAttribute("data-field")) : null; };
   const onDown = (e) => { const i = fieldAt(e.clientX, e.clientY); if (i == null) return; usingPtr.current = true; e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { } ptr.current.set(e.pointerId, i); strike(i); };
@@ -213,46 +220,56 @@ export function handpan({ S }) {
   const onLift = (e) => { ptr.current.delete(e.pointerId); };
   const onClickBoard = (e) => { if (usingPtr.current) return; const b = e.target.closest && e.target.closest("[data-field]"); if (b) strike(Number(b.getAttribute("data-field"))); };
 
-  const fields = s.midi.slice(1).map((m, k) => { const ang = -Math.PI / 2 + (k / n) * Math.PI * 2; const R = 37; return { idx: k + 1, m, x: 50 + R * Math.cos(ang), y: 50 + R * Math.sin(ang), size: clamp(24 - (m - s.midi[0]) * 0.32, 15, 23) }; });
+  const fields = s.midi.slice(1).map((m, k) => { const ang = -Math.PI / 2 + (k / n) * Math.PI * 2; const R = 33.5; return { idx: k + 1, m, x: 50 + R * Math.cos(ang), y: 50 + R * Math.sin(ang), size: clamp(22 - (m - s.midi[0]) * 0.22, 17.5, 21) }; });
 
-  return html`<div class="ms-stage z-20 flex flex-col">
-    <${RippleBg} />
-    ${immersionAvailable ? html`<button data-immersion aria-pressed=${immersed} aria-label=${T(t, "immersion")} onClick=${toggleImmersion} class=${`absolute top-14 right-3 z-20 btn btn-circle btn-sm ${immersed ? "bg-secondary/25 text-secondary" : "bg-base-100 text-muted"}`}>${Icon("lucide:orbit", "text-lg")}</button>` : null}
-    <div class="relative z-10 flex flex-col flex-1 min-h-0">
-    <div class="shrink-0 px-3 py-2">
+  return html`<div class="ms-stage z-20 hp-player">
+    ${lite ? null : html`<${RippleBg} />`}
+    <div class="hp-keys">
+      <div class="hp-tuning">
+        <h1>${T(t, s.name)}</h1>
+        ${immersionAvailable ? html`<button data-immersion aria-pressed=${immersed} aria-label=${T(t, "immersion")} onClick=${toggleImmersion} class=${`btn btn-circle btn-sm ${immersed ? "btn-secondary" : "btn-ghost"}`}>${Icon("lucide:orbit", "text-lg")}</button>` : null}
+        <output data-sounding>${label(note)}</output>
+      </div>
       <${Segmented} attr="data-scale" scroll variant="outline" label=${T(t, "scale")}
         items=${SCALES.map((sc) => ({ id: sc.id, label: T(t, sc.name), title: T(t, sc.mood) }))} value=${scaleId} onChange=${pick} />
     </div>
 
-    <div class="flex-1 min-h-0 relative grid place-items-center px-3">
-      ${""}
-      <div ref=${panRef} class="relative w-[min(90vw,62vh)] aspect-square rounded-full sf-raised select-none" style="touch-action:none"
+    <div class="hp-well">
+      <div ref=${panRef} class="hp-bowl"
         onPointerDown=${onDown} onPointerMove=${onMove} onPointerUp=${onLift} onPointerCancel=${onLift} onClick=${onClickBoard}>
-        <!-- ding (centre) — a convex steel dome -->
         <button data-field="0" aria-label=${label(s.midi[0])} class=${`hp-field hp-ding ${lit.has(0) ? "hp-lit" : ""}`} style="left:50%;top:50%;width:27%;height:27%">
-          <span class="hp-lbl">${letter(s.midi[0])}</span>
+          <span class="hp-lbl">${letter(s.midi[0])}<small>${Math.floor(s.midi[0] / 12) - 1}</small></span>
         </button>
         ${fields.map((f) => html`<button data-field=${f.idx} data-note=${letter(f.m)} aria-label=${label(f.m)} key=${f.idx}
           class=${`hp-field ${lit.has(f.idx) ? "hp-lit" : ""}`}
           style=${`left:${f.x}%;top:${f.y}%;width:${f.size}%;height:${f.size}%`}>
-          <span class="hp-lbl">${letter(f.m)}</span>
+          <span class="hp-lbl">${letter(f.m)}<small>${Math.floor(f.m / 12) - 1}</small></span>
         </button>`)}
       </div>
     </div>
 
-    <div class="shrink-0 px-3 pb-2 pt-1 flex justify-center">
-      <${Island} className="w-full max-w-md flex items-center gap-2">
-        <${Transport} form className="flex-[3]" locale=${loc} stopIcon playing=${playing} onToggle=${toggle}
-          actions=${[
-            { id: "flow", icon: "lucide:sparkles", label: T(t, "genFlow"), onClick: newFlow, tone: "accent", active: sweep >= 0, pulse: sweep >= 0, attr: { "data-flow": true } },
-            { id: "rec", icon: "lucide:circle-dot", label: T(t, "rec"), onClick: toggleRec, tone: "error", active: recording, pulse: recording, pressed: recording, attr: { "data-rec": true } },
-          ]} />
-        <div class="flex-[2] min-w-0">
+    <div class="hp-pedals">
+      <div class="hp-color">
+        <label><span>${T(t, "timbre")}</span>
+          <select data-voice aria-label=${T(t, "timbre")} onChange=${(e) => { buzz(); ensure(); $timbre.set(e.currentTarget.value); }}>
+            ${TIMBRES.map((v) => html`<option key=${v.id} value=${v.id} selected=${voice === v.id}>${T(t, v.name)}</option>`)}
+          </select>
+        </label>
+        <div class="hp-space">
+          <output>${Math.round(space * 100)}%</output>
           <${Slider} id="space" attr="data-space" label=${T(t, "space")} value=${space} min=${0} max=${1} step=${0.02} onInput=${(v) => { $space.set(v); applySpace(); }} />
         </div>
-      <//>
-    </div>
-    ${!audioSupported ? html`<div class="shrink-0 text-center text-sm text-muted pb-1">${T(t, "noAudio")}</div>` : null}
+      </div>
+      <div class="hp-buttons">
+        <${Transport} form locale=${loc} stopIcon playing=${playing} onToggle=${toggle}
+          actions=${[
+            { id: "flow", icon: "lucide:sparkles", label: T(t, "genFlow"), onClick: newFlow, tone: "accent", active: sweep >= 0 || (playing && origin === "genFlow"), pulse: !lite && sweep >= 0, attr: { "data-flow": true } },
+            { id: "rec", icon: "lucide:circle-dot", label: T(t, "rec"), onClick: toggleRec, tone: "error", active: recording, pulse: false, pressed: recording, attr: { "data-rec": true } },
+          ]} />
+        <button data-weave class="btn btn-ghost" onClick=${() => S.tab.set("weave")}>${Icon("lucide:grid-3x3", "text-xl")}<span>${T(t, "tabWeave")}</span></button>
+      </div>
+      <div class="hp-caption">${recording ? T(t, "rec") : playing ? T(t, origin) : T(t, s.mood)}</div>
+      ${!audioSupported ? html`<div class="shrink-0 text-center text-sm text-muted pb-1">${T(t, "noAudio")}</div>` : null}
     </div>
   </div>`;
 }
@@ -261,25 +278,17 @@ export function handpanWeave({ S, toast, screen, openScreen, closeScreen }) {
   const t = useStore(S.t); _dict = t;
   const loc = useStore(S.locale);
   const scaleId = useStore($scale), loop = useStore($loop), playing = useStore($playing), cur = useStore($cur), sweep = useStore($sweep);
-  const s = scaleById(scaleId), rows = s.midi.map((m, i) => ({ i, m })).reverse();
+  const rows = useMemo(() => scaleById(scaleId).midi.map((m, id) => ({
+    id, name: label(m), label: letter(m), tone: id === 0 ? "bg-secondary" : "bg-primary",
+    values: loop.map((step) => step.includes(id)),
+  })).reverse(), [scaleId, loop]);
   const cellToggle = (i, step) => { ensure(); const cell = loop[step] || []; const has = cell.includes(i); const next = loop.slice(); next[step] = has ? cell.filter((x) => x !== i) : [...cell, i]; $loop.set(next); if (!has) strike(i); };
-  const save = async () => { try { const list = await SAVES.all(); const rec = { loop, scaleId, bpm: $bpm.get() }; if (loopCount(loop) === 0) { buzz(); return; } if (list.find((it) => loopSig(it) === loopSig(rec))) { buzz(); toast?.(T(t, "toastDup", { name: autoName(t, scaleId, loop, list) })); return; } await SAVES.put("l" + Date.now(), { name: autoName(t, scaleId, loop, list), ...rec, timbreId: $timbre.get(), space: $space.get() }); toast?.(T(t, "toastSaved")); } catch { } };
+  const save = async () => { try { const list = await SAVES.all(); const rec = { loop, scaleId, bpm: $bpm.get(), origin: $origin.get() }; if (loopCount(loop) === 0) { buzz(); return; } if (list.find((it) => loopSig(it) === loopSig(rec))) { buzz(); toast?.(T(t, "toastDup", { name: autoName(t, scaleId, loop, list) })); return; } await SAVES.put("l" + Date.now(), { name: autoName(t, scaleId, loop, list), ...rec, timbreId: $timbre.get(), space: $space.get() }); toast?.(T(t, "toastSaved")); } catch { } };
 
   return html`<${Fragment}>
-    <div class="pb-40 flex flex-col gap-[3px]">
-      ${""}
-      <div class="sticky z-10 -mx-4 px-4 bg-base-100 sf-e2 flex items-center gap-[3px] py-1" style="top:calc(var(--hdr-h) + env(safe-area-inset-top))">
-        <div class="w-7 shrink-0"></div>
-        ${STEPS.map((step) => html`<div class=${`flex-1 h-1 rounded-full transition-colors ${step % 4 === 0 && step > 0 ? "ml-1" : ""} ${step === sweep ? "bg-accent" : step === cur ? "bg-secondary" : ""}`}
-          style=${step === sweep || step === cur ? "" : "background:var(--sf-track-face)"} key=${step}></div>`)}
-      </div>
-      ${rows.map(({ i, m }) => { const live = loop.some((cell) => cell && cell.includes(i)); return html`<div class="flex items-center gap-[3px]" key=${i}>
-        <div class=${`w-7 shrink-0 text-center text-sm font-medium tabular-nums ${i === 0 ? "text-secondary" : live ? "text-base-content" : "text-base-content/70"}`} title=${label(m)}>${letter(m)}</div>
-        ${""}
-        ${""}
-        ${STEPS.map((step) => { const on = (loop[step] || []).includes(i); const beat = step % 4 === 0; return html`<button data-cell=${`${i}-${step}`} aria-pressed=${on} aria-label=${`${label(m)} ${step + 1}`} onClick=${() => cellToggle(i, step)} key=${step}
-          class=${`flex-1 min-w-0 h-9 rounded-md touch-manipulation transition-[box-shadow,background-color,transform,scale] duration-[var(--t-press)] ease-[var(--ease-out)] ${beat && step > 0 ? "ml-1" : ""} ${on ? `sf-e2 ${i === 0 ? "bg-secondary" : "bg-primary"}` : "sf-inset"} ${step === sweep ? "outline-2 outline-accent scale-105" : step === cur ? "outline-2 outline-base-content/50" : ""}`}></button>`; })}
-      </div>`; })}
+    <div class="pb-40">
+      <${StepGrid} title=${T(t, "tabWeave")} zoomLabel=${T(t, "zoomSteps")} steps=${STEPS}
+        rows=${rows} onToggle=${cellToggle} current=${cur} sweep=${sweep} />
     </div>
 
     <${Island} pinned className="w-full max-w-xl">
@@ -289,7 +298,7 @@ export function handpanWeave({ S, toast, screen, openScreen, closeScreen }) {
           moreOpen=${screen === "more"} onMore=${() => openScreen("more")} onMoreClose=${closeScreen}
           actions=${[
             { id: "flow", icon: "lucide:sparkles", label: T(t, "genFlow"), onClick: newFlow, tone: "accent", active: sweep >= 0, pulse: sweep >= 0, attr: { "data-flow": true } },
-            { id: "clear", icon: "lucide:eraser", label: T(t, "clear"), onClick: () => { buzz(); $loop.set(emptyLoop()); }, haptic: "bump", attr: { "data-clear": true } },
+            { id: "clear", icon: "lucide:eraser", label: T(t, "clear"), onClick: () => { buzz(); $loop.set(emptyLoop()); $origin.set("loopWord"); }, haptic: "bump", attr: { "data-clear": true } },
             { id: "save", icon: "lucide:save", label: T(t, "aSave"), onClick: save, attr: { "data-save": true } },
             { id: "settings", icon: "lucide:sliders-horizontal", label: T(t, "settings"), onClick: () => openScreen("set"), attr: { "data-settings": true } },
           ]} />
@@ -330,7 +339,7 @@ function SettingsSheet({ open, onClose, t }) {
 
 const Spectrum = ({ loop, live, cur }) => { const bars = (loop || emptyLoop()).map((c) => (c ? c.length : 0)), mx = Math.max(1, ...bars); return html`<span data-spectrum class="flex items-end gap-px h-5 w-full" aria-hidden="true">${bars.map((v, s) => html`<span class=${`flex-1 rounded-sm transition-colors ${live && s === cur ? "bg-secondary" : v ? "bg-primary" : ""}`} style=${`height:${Math.round((v ? 0.25 + 0.75 * (v / mx) : 0.12) * 100)}%${(live && s === cur) || v ? "" : ";background:var(--sf-track-face)"}`} key=${s}></span>`)}</span>`; };
 
-export function handpanSaved({ S, undo }) {
+export function handpanSaved({ S, undo, confirm }) {
   const t = useStore(S.t); _dict = t;
   const [list, setList] = useState(null);
   const loop = useStore($loop), scaleId = useStore($scale), bpm = useStore($bpm), playing = useStore($playing), cur = useStore($cur);
@@ -338,13 +347,13 @@ export function handpanSaved({ S, undo }) {
   useEffect(() => { load(); }, []);
   const curSig = loopSig({ loop, scaleId, bpm });
   const isCur = (it) => playing && loopSig(it) === curSig;
-  const loadLoop = (it) => { $scale.set(it.scaleId || "kurd"); $loop.set((it.loop || emptyLoop()).map((c) => (c ? c.slice() : []))); $bpm.set(it.bpm || 80); if (it.timbreId) $timbre.set(it.timbreId); if (typeof it.space === "number") { $space.set(it.space); applySpace(); } applyDrone(); };
+  const loadLoop = (it) => { $origin.set(it.origin || "loopWord"); $scale.set(it.scaleId || "kurd"); $loop.set((it.loop || emptyLoop()).map((c) => (c ? c.slice() : []))); $bpm.set(it.bpm || 80); if (it.timbreId) $timbre.set(it.timbreId); if (typeof it.space === "number") { $space.set(it.space); applySpace(); } applyDrone(); };
   const open = (it) => { buzz(); loadLoop(it); S.tab.set("weave"); };
   const play = (it) => { buzz(); if (isCur(it)) { stop(); return; } loadLoop(it); start(); };
   const del = async (it) => { const { id, _ts, ...rec } = it; try { await SAVES.remove(id); } catch { } load(); undo?.(async () => { try { await SAVES.put(id, rec); } catch { } load(); }, it.name || T(t, "loopWord")); };
 
   if (!useReveal(list !== null)) return html`<div class="flex flex-col gap-2">${[0, 1, 2].map((i) => html`<div data-skel class="card bg-base-100 rounded-[var(--ms-r)] overflow-hidden" key=${i}><div class="card-body p-3 flex-row items-center gap-3 text-muted"><div class="w-9 h-9 rounded-full sf-inset shrink-0"></div><div class="flex-1 min-w-0 flex flex-col gap-1.5"><div class="truncate font-semibold"><${Scramble} len=${12} /></div><div class="h-5"><${Scramble} len=${16} /></div></div></div></div>`)}</div>`;
-  if (!list.length) return html`<div class="flex flex-col items-center text-base-content/70 py-20 gap-2 text-center px-6">${Icon("lucide:bookmark", "text-4xl")}<span>${T(t, "savedEmpty")}</span></div>`;
+  if (!list.length) return html`<div class="flex flex-col items-center text-base-content/70 py-20 gap-2 text-center px-6">${Icon("lucide:bookmark", "text-4xl")}<span>${T(t, "savedEmpty")}</span><button class="btn btn-primary mt-3" data-weave onClick=${() => S.tab.set("weave")}>${Icon("lucide:grid-3x3", "text-lg")}${T(t, "tabWeave")}</button></div>`;
 
   
   return html`<div class="ms-stagger flex flex-col gap-2">
@@ -354,9 +363,10 @@ export function handpanSaved({ S, undo }) {
         <button data-play data-on=${on ? "true" : "false"} aria-label=${on ? T(t, "aStop") : T(t, "aPlay")} class="hp-loop ms-press" onClick=${() => play(it)}><svg aria-hidden="true" viewBox="0 0 1 1"><path d=${pathOf(shapeOf(it.id))} /></svg>${Icon(on ? "lucide:square" : "lucide:play", "text-base")}</button>
         <button data-load class="flex-1 min-w-0 text-left flex flex-col gap-1.5 ms-press" onClick=${() => open(it)}>
           <span class="flex items-baseline justify-between gap-2"><span class="font-semibold truncate">${it.name || T(t, "loopWord")}</span><span class="font-mono text-[length:var(--ms-label)] text-base-content/70 tabular-nums shrink-0">${it.bpm || 80} BPM</span></span>
+          <span class="hp-length">${Icon(it.origin === "recorded" ? "lucide:circle-dot" : "lucide:repeat", "text-sm")} ${T(t, it.origin || "loopWord")} · ${(N * 30 / (it.bpm || 80)).toFixed(1)} ${T(t, "seconds")}</span>
           <${Spectrum} loop=${it.loop} live=${on} cur=${cur} />
         </button>
-        <button data-del aria-label=${T(t, "del")} data-haptic="bump" class="btn btn-ghost btn-sm btn-circle text-muted" onClick=${() => del(it)}>${Icon("lucide:trash-2", "text-lg")}</button>
+        <button data-del aria-label=${T(t, "del")} data-haptic="bump" class="btn btn-ghost btn-sm btn-circle text-muted" onClick=${() => confirm({ title: T(t, "deleteLoop"), body: it.name || T(t, "loopWord"), verb: T(t, "del"), onConfirm: () => del(it) })}>${Icon("lucide:trash-2", "text-lg")}</button>
       </div>
     </div>`; })}
   </div>`;

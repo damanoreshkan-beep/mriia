@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "pendulum",
-  version: "7e87a807df",
+  version: "fb54979200",
   precache: [
     "./",
     "./i18n/en.json",
@@ -12,6 +12,8 @@ self.MS = {
     "./icons/apple-touch-icon.png",
     "./index.html",
     "./manifest.json",
+    "./screen.css",
+    "./screens.json",
     "./spec.json",
     "./view.js",
     "/_rt/account.js",
@@ -36,6 +38,7 @@ self.MS = {
     "/_rt/enrich.js",
     "/_rt/feed.config.js",
     "/_rt/feed.js",
+    "/_rt/folio.css",
     "/_rt/fx.js",
     "/_rt/gate.js",
     "/_rt/geomag.js",
@@ -58,6 +61,7 @@ self.MS = {
     "/_rt/permissions.js",
     "/_rt/playback.js",
     "/_rt/player.js",
+    "/_rt/present.js",
     "/_rt/profile.config.js",
     "/_rt/profile.js",
     "/_rt/qrcode.js",
@@ -106,7 +110,6 @@ self.MS = {
     "https://esm.sh/@nanostores/persistent@0.10.2?external=nanostores",
     "https://esm.sh/@nanostores/preact@0.5.2?external=preact,nanostores",
     "https://esm.sh/htm@3.1.1/preact?external=preact",
-    "https://esm.sh/motion@11.18.2",
     "https://esm.sh/nanostores@0.11.4",
     "https://esm.sh/preact@10.27.1",
     "https://esm.sh/preact@10.27.1/hooks",

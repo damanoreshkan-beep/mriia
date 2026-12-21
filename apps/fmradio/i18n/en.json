@@ -6,7 +6,7 @@
   "toastRemoved": "Removed",
   "tabTune": "Radio",
   "tabSaved": "Saved",
-  "tabMe": "Profile",
+  "tabMe": "Me",
   "save": "Save station",
   "savedEmpty": "No saved stations yet",
   "del": "Delete",
@@ -19,7 +19,7 @@
   "installDesc": "Add to your home screen for full-screen listening.",
   "installIosHint": "Tap Share, then Add to Home Screen.",
   "installGenericHint": "Open the browser menu and choose Install.",
-  "connectTitle": "Connect your HackRF",
+  "connectTitle": "HackRF disconnected",
   "connectBody": "Plug the HackRF into this phone with a USB-C OTG cable, then grant access. Every sample is decoded here on your device — nothing is sent or recorded.",
   "connectBtn": "Connect HackRF",
   "noUsb": "This browser has no WebUSB. Open in Chrome on Android or desktop.",
@@ -46,5 +46,8 @@
   "volume": "Volume",
   "unitMhz": "MHz",
   "spectrum": "Spectrum",
-  "disconnect": "Disconnect"
+  "disconnect": "Disconnect",
+  "deviceHelp": "Connection details",
+  "savedTitle": "My stations",
+  "savedHint": "Bookmark a station in the radio to keep it here."
 }

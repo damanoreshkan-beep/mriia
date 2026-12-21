@@ -14,7 +14,7 @@
   "working": "Enlarging",
   "queued": "Waiting for a GPU",
   "quality": "Quality",
-  "qHd": "Sharp",
+  "qHd": "Quality",
   "qFast": "Fast",
   "options": "Options",
   "model": "Model",
@@ -47,5 +47,6 @@
   "installDesc": "Works offline, opens like an app",
   "installIosHint": "In Safari: tap Share, then Add to Home Screen.",
   "installGenericHint": "In the browser menu choose Install or Add to Home Screen.",
-  "close": "Close"
+  "close": "Close",
+  "upscale": "Enlarge a photo"
 }

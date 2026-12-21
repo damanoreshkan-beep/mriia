@@ -1,5 +1,7 @@
 import { html } from "htm/preact";
 import { useState, useEffect, useRef } from "preact/hooks";
+import { atom } from "nanostores";
+import { Shelf } from "./shelf.js";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
 import { collection } from "/_rt/db.js";
@@ -50,7 +52,10 @@ const GROUPS = [
 const ORDER = GROUPS.flatMap((g) => g.items);
 const GROUP_OF = new Map(GROUPS.flatMap((g, gi) => g.items.map((a) => [a.id, gi])));
 
+const $storeView = atom("showcase");
+
 export function store({ S }) {
+  const classic = useStore($storeView) === "comb";
   const t = useStore(S.t), locale = useStore(S.locale);
   const nameOf = (a) => a.titles?.[locale] || a.title;
   const taglineOf = (a) => a.taglines?.[locale] || a.tagline || "";
@@ -80,8 +85,8 @@ export function store({ S }) {
   const [shotIx, setShotIx] = useState(0);
   const shotAt = (a, i, light) => (a.shots?.length ? `./assets/shot-${a.id}--${a.shots[Math.min(i, a.shots.length - 1)]}${light ? "--light" : ""}.webp` : "");
   const shot = (a, light) => shotAt(a, bloom && bloom.app.id === a.id ? shotIx : 0, light);
-  const items = ORDER.map((a) => ({ id: a.id, name: nameOf(a), icon: a.icon ? `../${a.id}/icon.svg` : null, window: a.shots?.length ? { dark: shot(a), light: shot(a, true) } : null, color: a.fg || "accent", mark: markOf(a), form: formOf(a), group: GROUP_OF.get(a.id) || 0 }));
-  const groups = GROUPS.map((g) => ({ id: g.id, name: T(t, g.key), color: g.color }));
+  const items = classic && ORDER.map((a) => ({ id: a.id, name: nameOf(a), icon: a.icon ? `../${a.id}/icon.svg` : null, window: a.shots?.length ? { dark: shot(a), light: shot(a, true) } : null, color: a.fg || "accent", mark: markOf(a), form: formOf(a), group: GROUP_OF.get(a.id) || 0 }));
+  const groups = classic && GROUPS.map((g) => ({ id: g.id, name: T(t, g.key), color: g.color }));
   const Cell = (a, i, mode) => { const mark = markOf(a), word = mark === MARK.updated ? T(t, "updBadge") : mark === MARK.new ? T(t, "newBadge") : "";
     const label = word ? `${nameOf(a)} · ${word}` : nameOf(a);
     if (mode === "gl") return html`<button key=${a.id} data-app=${a.id} data-cell="comb" data-seen=${installed(a) ? "1" : null} data-mark=${mark || null} style=${`--i:${Math.min(i, 14)}`} aria-label=${label} onClick=${() => tap(a)}>${nameOf(a)}</button>`;
@@ -97,7 +102,14 @@ export function store({ S }) {
     const el = headRef.current; if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => setHeadH(el.offsetHeight || 0)); ro.observe(el); setHeadH(el.offsetHeight || 0);
     return () => ro.disconnect();
-  }, []);
+  }, [classic]);
+
+  if (!classic) return html`<div data-store-mode="today" data-store-used=${USED.length} data-store-lead=${LEAD?.id}>
+    <${Shelf} t=${t} all=${ORDER} categories=${CATS} nameOf=${nameOf} lineOf=${lineOf}
+      groupName=${(id) => T(t, catKey(id))} launch=${launch} tile=${Tile} markOf=${markOf} installed=${installed}
+      onComb=${() => $storeView.set("comb")} />
+    <${Forms} />
+  </div>`;
 
   const dateLine = new Intl.DateTimeFormat(locale === "uk" ? "uk-UA" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const headRow = html`<div class="flex flex-col gap-0.5 min-w-0 px-0.5">
@@ -121,7 +133,11 @@ export function store({ S }) {
   </div>` : null;
 
   return html`<div class="flex flex-col gap-4" data-store-mode="today" data-store-used=${USED.length} data-store-lead=${LEAD ? LEAD.id : null} data-store-focus=${focus ? focus.id : null}>
-    <div ref=${headRef} class="relative z-10 pointer-events-none [&_button]:pointer-events-auto">${headRow}</div>
+    <div ref=${headRef} class="relative z-10 flex items-center justify-between pointer-events-none [&_button]:pointer-events-auto">
+      ${headRow}
+      <button type="button" class="st-icon" data-store-return aria-label=${T(t, "showShelf")}
+        onClick=${() => { setBloom(null); $storeView.set("showcase"); }}>${Icon("lucide:circle-dot")}</button>
+    </div>
     <${Comb} items=${items} groups=${groups} cell=${cellOf} top=${headH + 32} onOpen=${(it) => { const a = byId.get(it.id); if (a) tap(a); }} onFocus=${(it) => setFocus(byId.get(it.id) || null)}
       onBloom=${(it, at) => { const a = it ? byId.get(it.id) : null; if (a) { setShotIx(0); setBloom({ app: a, at }); } else setBloom(null); }} />
     ${caption}

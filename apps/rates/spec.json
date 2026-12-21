@@ -30,7 +30,7 @@
       "icon": "lucide:arrow-left-right",
       "label": "tabConvert",
       "codeField": "code",
-      "rateField": "rate",
+      "rateField": "unitRate",
       "base": "USD",
       "defaultFrom": "USD",
       "defaultTo": "EUR",

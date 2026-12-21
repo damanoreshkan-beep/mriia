@@ -8,7 +8,7 @@
   "toastSaved": "Збережено",
   "toastRemoved": "Прибрано",
   "forgeUrlPlaceholder": "https://example.com",
-  "forgeUrlLabel": "URL сайту",
+  "forgeUrlLabel": "Адреса сайту",
   "forgeNamePlaceholder": "Назва застосунку",
   "forgeNameLabel": "Назва застосунку",
   "forgeGenerate": "Згенерувати APK",
@@ -23,5 +23,8 @@
   "installBtn": "Встановити",
   "installDesc": "Додай APK Forge на головний екран для повноекранного офлайн-режиму.",
   "installIosHint": "Натисни «Поділитися», тоді «На екран Домівки».",
-  "installGenericHint": "Відкрий меню браузера й обери «Встановити застосунок»."
+  "installGenericHint": "Відкрий меню браузера й обери «Встановити застосунок».",
+  "forgeTitle": "Сайт для Android",
+  "forgePreview": "Введи адресу, щоб побачити значок і назву застосунку.",
+  "forgeBadUrl": "Вкажи повну адресу сайту з https:// або http://"
 }

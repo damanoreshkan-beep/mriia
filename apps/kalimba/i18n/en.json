@@ -1,6 +1,8 @@
 {
   "title": "Kalimba",
   "tabPlay": "Play",
+  "melodies": "Melodies",
+  "turn": "Rotate instrument",
   "tabMe": "Me",
   "sMajor": "Major",
   "sMinor": "Minor",

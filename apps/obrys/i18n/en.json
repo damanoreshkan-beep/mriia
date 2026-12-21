@@ -52,5 +52,7 @@
   "installDesc": "Opens like an app, with an icon on your home screen",
   "installIosHint": "In Safari: tap Share, then Add to Home Screen.",
   "installGenericHint": "In the browser menu choose Install or Add to Home Screen.",
-  "close": "Close"
+  "close": "Close",
+  "angle": "Angle",
+  "turnPreview": "Rotate the sample"
 }

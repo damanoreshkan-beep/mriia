@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { DeviceIntro } from "/_rt/device-art.js";
 import { Fragment } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { atom } from "nanostores";
@@ -134,10 +135,13 @@ export function fmradioView({ S, screen, openScreen, closeScreen, undo }) {
 
   if (!connected) {
     const supported = usbSupported() && usbOk;
-    return html`<div class="flex flex-col items-center justify-center text-center gap-5 pt-10 px-2 max-w-sm mx-auto" data-connected="false">
-      <div class="w-20 h-20 rounded-[var(--ms-r)] grid place-items-center bg-primary/12 text-primary sf-e2">${Icon("lucide:radio-tower", "text-4xl")}</div>
-      <h2 class="text-2xl font-semibold">${T(t, "connectTitle")}</h2>
-      <p class="text-base-content/70 leading-relaxed">${T(t, "connectBody")}</p>
+    return html`<div class="flex flex-col gap-4 w-full max-w-sm mx-auto" data-connected="false">
+      <${DeviceIntro} kind="dial" title=${T(t, "title")} status=${T(t, "connectTitle")}>
+        <details class="text-base-content/80">
+          <summary class="cursor-pointer py-3 font-medium text-base-content">${T(t, "deviceHelp")}</summary>
+          <p class="text-sm leading-relaxed">${T(t, "connectBody")}</p>
+        </details>
+      <//>
       ${supported
         ? html`<button id="connect" data-connect class="btn btn-primary btn-lg gap-2 mt-1" onClick=${connect}>${Icon("lucide:usb")}${T(t, "connectBtn")}</button>`
         : html`<div class="alert bg-warning/12 text-warning text-sm justify-center gap-2">${Icon("lucide:triangle-alert", "shrink-0")}${T(t, "noUsb")}</div>`}
@@ -231,8 +235,15 @@ export function savedView({ S, undo }) {
   const t = useStore(S.t), saved = useStore($saved), freq = useStore($freq), known = useStore($known);
   const open = (s) => { buzz(); setFreq(s.freq); S.tab.set("tune"); };
   const del = (i) => { buzz(); const removed = saved[i]; $saved.set(saved.filter((_, k) => k !== i)); undo?.(() => $saved.set([...$saved.get(), removed].sort((a, b) => a.freq - b.freq)), removed.ps || fmMhz(removed.freq)); };
-  if (!saved.length) return html`<div data-empty class="flex flex-col items-center text-muted py-16 gap-2 text-center px-6"><span data-mascot aria-hidden="true"></span>${Icon("lucide:bookmark", "text-4xl")}<span class="font-medium">${T(t, "savedEmpty")}</span></div>`;
+  if (!saved.length) return html`<div data-empty class="fm-shelf">
+    <h1>${T(t, "savedTitle")}</h1>
+    ${Icon("lucide:bookmark", "text-4xl text-primary")}
+    <h2>${T(t, "savedEmpty")}</h2>
+    <p>${T(t, "savedHint")}</p>
+    <button class="btn btn-primary rounded-full" onClick=${() => S.tab.set("tune")}>${T(t, "tabTune")}${Icon("lucide:arrow-right")}</button>
+  </div>`;
   return html`<div class="flex flex-col gap-2 max-w-[440px] mx-auto w-full pb-6" data-saved-count=${saved.length}>
+    <h1 class="text-xl font-semibold tracking-tight mb-3">${T(t, "savedTitle")}</h1>
     ${saved.map((s, i) => {
     const on = Math.abs(s.freq - freq) < STEP_HZ / 2, nm = s.ps || known[s.freq]?.ps || "";
     return html`<div key=${s.freq} data-saved class=${`flex items-center gap-3 rounded-[var(--ms-r)] px-[var(--ms-pad)] py-3 transition-colors ${on ? "bg-primary/10 sf-e3" : "sf-raised sf-e2"}`}>

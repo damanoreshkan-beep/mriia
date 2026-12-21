@@ -1,0 +1,5 @@
+{
+  "air": {"layout":"device"},
+  "send": {"layout":"device"},
+  "me": {"layout":"profile","caption":{"uk":"Приватність і згода","en":"Privacy and consent"}}
+}

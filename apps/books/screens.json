@@ -1,0 +1,5 @@
+{
+  "feed": {"layout":"books","title":{"uk":"Каталог книжок","en":"Book catalogue"},"art":"jacket","image":"cover"},
+  "saved": {"layout":"saved","title":{"uk":"Моя полиця","en":"My bookshelf"},"art":"jacket","image":"cover","emptyTo":"feed"},
+  "me": {"layout":"profile","caption":{"uk":"Моя полиця","en":"My bookshelf"},"shortcut":"saved"}
+}

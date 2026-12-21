@@ -24,5 +24,7 @@
   "installDesc": "Opens like an app, straight into the field",
   "installIosHint": "In Safari: tap Share, then Add to Home Screen.",
   "installGenericHint": "In the browser menu choose Install or Add to Home Screen.",
-  "close": "Close"
+  "close": "Close",
+  "diagnostics": "Metrics",
+  "touchField": "Touch the field to start a wave"
 }

@@ -1,0 +1,5 @@
+{
+  "feed": {"layout":"feed","title":{"uk":"Hacker News","en":"Hacker News"},"art":"rank"},
+  "saved": {"layout":"saved","title":{"uk":"На потім","en":"Read later"},"art":"rank","emptyTo":"feed"},
+  "me": {"layout":"profile","caption":{"uk":"Статті на потім","en":"Read later"},"shortcut":"saved"}
+}

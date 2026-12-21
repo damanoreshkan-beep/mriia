@@ -1,0 +1,4 @@
+{
+  "live": {"layout":"chart"},
+  "me": {"layout":"profile","caption":{"uk":"Джерело подій","en":"Event source"}}
+}

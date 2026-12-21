@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { DeviceArt } from "/_rt/device-art.js";
 import { useMemo } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { atom } from "nanostores";
@@ -45,6 +46,16 @@ export function useField(S) {
 }
 
 export const labelOf = (d, t) => d.name || (d.kind === "wifi" ? T(t, "hidden") : T(t, "unnamed"));
+
+export const unavailable = (field) => !gate && !field.length && !!shell.whyCapability("ble");
+
+export function AccessNote({ t, label }) {
+  return html`<div class="hv-access" role="status">
+    <h1>${T(t, label)}</h1>
+    <${DeviceArt} kind="lock" />
+    <${Reason} t=${t} />
+  </div>`;
+}
 
 export function Reason({ t }) {
   const err = useStore($err);

@@ -1,0 +1,26 @@
+.br-session { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.15rem }
+.br-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap }
+.br-heading h1 { font-size: clamp(1.6rem, 7vw, 2rem); letter-spacing: -.05em; font-weight: 560; line-height: 1.1 }
+.br-heading span { font: 520 1rem ui-monospace, monospace; color: var(--color-secondary) }
+.br-wheel { display: grid; place-items: center; padding-block: 1rem }
+.br-wheel > * { grid-area: 1 / 1 }
+.br-wheel .br-orb {
+  width: min(91%, 43dvh, 23rem);
+  aspect-ratio: 1;
+  background: repeating-radial-gradient(circle, transparent 0 7%, color-mix(in srgb, var(--color-secondary) 24%, transparent) 7.3% 7.6%);
+  border-radius: 50%;
+}
+.br-wheel .br-fill { opacity: .46 }
+.br-timer { position: relative; z-index: 1; text-align: center; display: grid; padding: 1rem; border-radius: 50%; min-width: 7rem; aspect-ratio: 1; align-content: center; background: var(--color-base-100); box-shadow: var(--sf-lift2) }
+.br-timer [data-phase] { font-weight: 540 }
+.br-timer [data-seconds] { line-height: 1.1; font-variant-numeric: tabular-nums; font-weight: 540; font-size: clamp(2.2rem, 6dvh, 3.45rem) }
+.br-action { display: grid; place-content: center; justify-items: center; gap: .5rem; color: var(--color-base-muted) }
+[data-ms-lite] .br-orb .br-fill, [data-ms-lite] .br-orb :is(.b1, .b2) { display: none }
+@media (height < 580px) {
+  .br-session { grid-template-columns: minmax(0, 1fr) auto; gap: .45rem }
+  .br-heading, .br-menu { grid-column: 1 / 3 }
+  .br-wheel { padding-block: 0 }
+  .br-wheel .br-orb { width: min(95%, 32dvh) }
+  .br-action { align-content: center }
+  .br-timer { min-width: 5rem; padding: .5rem }
+}

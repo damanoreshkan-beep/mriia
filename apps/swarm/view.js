@@ -5,7 +5,7 @@ import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
-import { Sheet } from "/_rt/ui.js";
+import { Sheet, Transport } from "/_rt/ui.js";
 import { Pixels } from "/_rt/skeleton.js";
 import { gate } from "/_rt/gate.js";
 import { compass, tilt, haptic } from "/_rt/sensors.js";
@@ -45,6 +45,9 @@ export function swarm(props) {
   const over = useStore($over);
 
   const [live, setLive] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const hold = useRef(true);
+  hold.current = paused || screen === "records" || (!gate && !live);
   const [ready, setReady] = useState(false);
   const [engErr, setEngErr] = useState("");
 
@@ -89,7 +92,7 @@ export function swarm(props) {
   }, []);
 
   useEffect(() => {
-    let live = true, raf = 0, muzzle = 0;
+    let live = true, raf = 0, muzzle = 0, release;
     (async () => {
       let E;
       try { E = await loadEngine(); } catch (e) { if (live) setEngErr(String(e?.message || e)); return; }
@@ -117,7 +120,7 @@ export function swarm(props) {
         for (let i = 0; i < len; i++) E.step(botInput(E));
       }
 
-      const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+      const dpr = Math.min(document.documentElement.hasAttribute("data-ms-lite") ? 1 : 2, globalThis.devicePixelRatio || 1);
       const fit = () => {
         const el = cv.current, box = stage.current;
         if (!el || !box) return;
@@ -202,17 +205,22 @@ export function swarm(props) {
 
       const frame = (now) => {
         if (!live) return;
-        if (!$over.get()) clock.tick(now);
-        paint();
+        if (!$over.get() && !hold.current && !document.hidden) {
+          clock.tick(now);
+          paint();
+        } else {
+          clock.reset();
+          fire.current = pulse.current = 0;
+        }
         raf = requestAnimationFrame(frame);
       };
       paint();
       raf = requestAnimationFrame(frame);
-      const vis = () => { if (document.hidden) clock.reset(); };
+      const vis = () => { clock.reset(); if (document.hidden) fire.current = pulse.current = 0; };
       document.addEventListener("visibilitychange", vis);
-      return () => { document.removeEventListener("visibilitychange", vis); ro?.disconnect(); };
+      release = () => { document.removeEventListener("visibilitychange", vis); ro?.disconnect(); };
     })();
-    return () => { live = false; cancelAnimationFrame(raf); };
+    return () => { live = false; cancelAnimationFrame(raf); release?.(); };
   }, []);
 
   const restart = useCallback(() => {
@@ -232,7 +240,7 @@ export function swarm(props) {
         style="background:radial-gradient(130% 90% at 50% 18%, #141210, #000000 68%)"></div>` : null}
       ${""}
       ${""}
-      <${CamStage} loc=${loc} reason=${T(t, "camReason")} onSettings=${() => A.screen.set("perms")}
+      <${CamStage} loc=${loc} reason=${html`<span class="swarm-primer" aria-hidden="true">${Icon("lucide:rotate-3d")}${Icon("lucide:arrow-right")}${Icon("lucide:crosshair")}</span>${T(t, "camReason")}`} onSettings=${() => A.screen.set("perms")}
           onEnable=${() => { compass.request().catch(() => {}); }}
           show=${true} fullscreen=${false} gestures=${false} onState=${(s) => setLive(s.ready)}>
       <canvas ref=${cv} class="absolute inset-0 z-[2] w-full h-full touch-none" role="img"
@@ -256,6 +264,9 @@ export function swarm(props) {
             <div ref=${hearts} class="flex items-center gap-1 rounded-full bg-black px-2.5 py-1.5 border border-white/15" aria-hidden="true">
               ${[0, 1, 2].map(() => html`<svg viewBox="0 0 12 12" class="w-3 h-3" fill="var(--app-accent)"><path d="M6 1.5 10.5 6 6 10.5 1.5 6z"/></svg>`)}
             </div>
+            <div data-pause title=${T(t, paused ? "resume" : "pause")}>
+              <${Transport} locale=${loc} size="sm" dense playing=${!paused} onToggle=${() => setPaused(!paused)} />
+            </div>
             <button class=${chipBtn} aria-pressed=${soundOn} aria-label=${T(t, "sound")} data-sound
               onClick=${() => { const nx = $sound.get() !== "1"; $sound.set(nx ? "1" : "0"); if (sound.current) sound.current.enabled = nx; arm(); }}>
               ${Icon(soundOn ? "lucide:volume-2" : "lucide:volume-x", "text-base")}
@@ -265,11 +276,13 @@ export function swarm(props) {
           </div>
         </div>
 
-        <button data-fire aria-label=${T(t, "fire")}
+        ${paused ? html`<button class="swarm-resume" onClick=${() => setPaused(false)}>${Icon("lucide:play")}${T(t, "resume")}</button>` : null}
+        <button data-fire disabled=${paused} aria-label=${T(t, "fire")}
           class="pointer-events-auto absolute bottom-4 right-4 w-[4.4rem] h-[4.4rem] rounded-full bg-black border-2 border-white/25 grid place-items-center active:scale-95 transition-transform"
           onPointerDown=${() => { fire.current = 1; arm(); }}
           onPointerUp=${() => { fire.current = 0; }}
           onPointerLeave=${() => { fire.current = 0; }}
+          onPointerCancel=${() => { fire.current = 0; }}
           onClick=${() => { pulse.current = 18; }}>
           <span class="w-9 h-9 rounded-full border-2 border-[var(--app-accent)] grid place-items-center">
             <span class="w-3 h-3 rounded-full bg-[var(--app-accent)]"></span>

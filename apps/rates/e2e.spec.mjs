@@ -41,6 +41,10 @@ export default [
       await h.click("#conv-swap"); await h.wait(200);
       const res2 = (await h.text("#conv-result")).trim();
       h.expect(res2 !== res1, "swap не змінив результат");
+      await h.select("#conv-from", "USD");
+      await h.select("#conv-to", "UAH");
+      await h.type("#conv-amount", "100");
+      h.expect(await h.until('document.querySelector("#conv-result").textContent.replace(/[^0-9]/g, "") === "447071"'), "округлено до завершення конвертації");
       await h.click('[data-tab="rates"]'); await h.wait(150);
     },
   },

@@ -18,7 +18,7 @@ function SourceFace({ s, size = "w-10 h-10" }) {
   const pic = s.avatar || avatarSeen.get(s.url) || null;
   const [src, setSrc] = useState(pic);
   if (!src) return html`<${Favicon} url=${s.url} size=${size} />`;
-  return html`<img src=${src} alt="" loading="lazy" class=${`${size} rounded-full object-cover shrink-0 bg-base-300`} onError=${() => setSrc(null)} />`;
+  return html`<img src=${src} alt="" loading="lazy" decoding="async" class=${`${size} rounded-full object-cover shrink-0 bg-base-300`} onError=${() => setSrc(null)} />`;
 }
 
 function PageRow({ s, active, subbed, onPlay, onToggle, lead, sub, t }) {
@@ -42,7 +42,7 @@ function DomainCard({ g, curSrc, subbedUrls, onPlay, onOpen, onToggle, onSession
   const one = g.items.length === 1 ? g.items[0] : null;
   const oneName = one ? sourceTitle(one.url, { pageTitle: one.name, max: ROW_MAX }) : "";
   const solo = one && oneName.toLowerCase() === String(g.name || "").toLowerCase();
-  const head = html`<div class="flex items-center gap-2.5 min-w-0 flex-1 text-left px-2.5 py-2.5 rounded-xl">
+  const head = html`<div class="rl-domain flex items-center gap-2.5 min-w-0 flex-1 text-left px-2.5 py-2.5 rounded-xl">
     <${SourceFace} s=${one || g.items[0]} />
     <span class="min-w-0 flex-1">
       ${""}
@@ -51,7 +51,7 @@ function DomainCard({ g, curSrc, subbedUrls, onPlay, onOpen, onToggle, onSession
     </span>
   </div>`;
   const siteActs = html`<${Fragment}>
-    <button data-open-site class="btn btn-ghost btn-sm btn-circle shrink-0 opacity-70" aria-label=${T(t, "openSite")} onClick=${() => onOpen(g.items[0])}>${Icon("lucide:external-link", "text-lg")}</button>
+    <button data-open-site class="btn btn-ghost btn-sm rounded-full" aria-label=${T(t, "openSite") + " · " + g.domain} onClick=${() => onOpen(g.items[0])}>${T(t, "site")}${Icon("lucide:external-link", "text-sm")}</button>
     ${onSession ? html`<button data-session class=${`btn btn-ghost btn-sm btn-circle shrink-0 ${hasSession ? "text-primary" : "opacity-70"}`} aria-label=${T(t, "sessTitle")} aria-pressed=${hasSession} onClick=${() => onSession(g.items[0])}>${Icon("lucide:key-round", "text-lg")}</button>` : null}
   <//>`;
 
@@ -88,7 +88,8 @@ export function sources({ S, undo, toast }) {
   const discover = groupByDomain(PRESETS.filter((p) => !subbedUrls.has(p.url) && hit(p)));
 
   return html`<${Fragment}>
-    <div class="flex flex-col gap-4 @container">
+    <div class="rl-sources flex flex-col gap-4 @container">
+      <h1 class="rl-title">${T(t, "tabSources")}</h1>
       ${""}
       <div class="flex items-center gap-2">
         ${subs.length >= FILTER_FROM ? html`<label class="input input-sm flex items-center gap-2 rounded-2xl flex-1 min-w-0 h-auto min-h-8">
@@ -99,16 +100,18 @@ export function sources({ S, undo, toast }) {
       </div>
 
       <div class="flex flex-col gap-2.5">
-        <div class="text-sm font-semibold px-1 flex items-center gap-1.5">${Icon("lucide:bookmark", "text-primary")} ${T(t, "subs")}</div>
+        <h2 class="rl-section">${T(t, "subs")}<span>${subs.filter(hit).length}</span></h2>
         ${mine.length
           ? mine.map((g) => html`<${DomainCard} g=${g} curSrc=${curSrc} subbedUrls=${subbedUrls} onPlay=${play} onOpen=${openSite} onToggle=${(s) => unsubscribe(s.url)} onSession=${editSession} sessions=${sessions} t=${t} key=${g.domain} />`)
           : html`<div class="text-sm text-base-content/70 px-1 py-3">${T(t, needle ? "noHits" : "noSubs")}</div>`}
       </div>
 
-      ${discover.length ? html`<div class="flex flex-col gap-2.5">
-        <div class="text-sm font-semibold px-1 flex items-center gap-1.5">${Icon("lucide:compass")} ${T(t, "discover")}</div>
+      ${discover.length ? html`<details open class="rl-catalog">
+        <summary class="rl-section">${T(t, "discover")}${Icon("lucide:chevron-down")}</summary>
+        <div class="flex flex-col gap-2.5">
         ${discover.map((g) => html`<${DomainCard} g=${g} curSrc=${curSrc} subbedUrls=${subbedUrls} onPlay=${play} onOpen=${openSite} onToggle=${(s) => subscribe(s)} t=${t} key=${g.domain} />`)}
-      </div>` : null}
+      </div>
+      </details>` : null}
 
       ${watchedN > 0 ? html`<button id="clear-watched" class="btn btn-ghost btn-sm rounded-2xl gap-2 text-base-content/70 self-center mt-2" onClick=${clearWatched} data-haptic="bump">${Icon("lucide:rotate-ccw")} ${T(t, "clearWatched", { n: watchedN })}</button>` : null}
     </div>

@@ -41,5 +41,16 @@
   "close": "Закрити",
   "refresh": "Оновити",
   "toastSaved": "Збережено",
-  "toastRemoved": "Видалено"
+  "toastRemoved": "Видалено",
+  "lviv": "Львів",
+  "kharkiv": "Харків",
+  "dnipro": "Дніпро",
+  "odesa": "Одеса",
+  "chooseCity": "Оберіть місто",
+  "denied": "Місце недоступне, показано Київ",
+  "geoSource": "Геолокація",
+  "selected": "Обране місто",
+  "defaultCity": "Типове місто",
+  "loading": "Оновлюємо дані…",
+  "noForecast": "Прогноз недоступний"
 }

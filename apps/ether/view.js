@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { DeviceIntro } from "/_rt/device-art.js";
 import { Fragment } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { atom } from "nanostores";
@@ -111,7 +112,7 @@ export function listenView({ S, screen, openScreen, closeScreen }) {
     $connected.set(true); $preset.set("air"); $listenState.set("live"); $signal.set(0.66); $playing.set(true);
   }, []);
 
-  if (!connected) return html`<${ConnectPrime} t=${t} usbOk=${usbOk} />`;
+  if (!connected) return html`<${ConnectPrime} mode="tabListen" t=${t} usbOk=${usbOk} />`;
 
   const p = presetOf(preset);
   return html`<${Fragment}>
@@ -202,7 +203,7 @@ export function radarView({ S, screen, openScreen, closeScreen }) {
     $wf.set(seedWaterfall());
   }, []);
 
-  if (!connected) return html`<${ConnectPrime} t=${t} usbOk=${usbOk} />`;
+  if (!connected) return html`<${ConnectPrime} mode="tabRadar" t=${t} usbOk=${usbOk} />`;
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)] max-w-[440px] mx-auto w-full pb-24"
     data-radar=${scanning ? "scanning" : radar.length ? "hits" : "empty"} data-hits=${radar.length}>
@@ -254,12 +255,15 @@ function EngineerSheet({ open, onClose, t }) {
   </${Sheet}>`;
 }
 
-function ConnectPrime({ t, usbOk }) {
+function ConnectPrime({ t, usbOk, mode }) {
   const supported = usbSupported() && usbOk;
-  return html`<div class="flex flex-col items-center justify-center text-center gap-5 pt-10 px-2 max-w-sm mx-auto" data-connect-state=${supported ? "ready" : "unsupported"}>
-    <div class=${TILE}>${Icon("lucide:usb", "text-4xl")}</div>
-    <h2 class="text-2xl font-semibold">${T(t, "connectTitle")}</h2>
-    <p class="text-base-content/70 leading-relaxed">${T(t, "connectBody")}</p>
+  return html`<div class="flex flex-col gap-4 w-full max-w-sm mx-auto" data-connect-state=${supported ? "ready" : "unsupported"}>
+    <${DeviceIntro} kind=${mode === "tabListen" ? "wave" : "arcs"} icon="lucide:usb" title=${T(t, mode)} status=${T(t, "connectTitle")}>
+      <details class="text-base-content/80">
+        <summary class="cursor-pointer py-3 font-medium text-base-content">${T(t, "deviceHelp")}</summary>
+        <p class="text-sm leading-relaxed">${T(t, "connectBody")}</p>
+      </details>
+    <//>
     ${supported
     ? html`<button id="connect" data-connect class="btn btn-primary btn-lg rounded-full gap-2 mt-1" onClick=${connect}>${Icon("lucide:usb")}${T(t, "connectBtn")}</button>`
     : html`<${Panel} className="w-full items-center text-warning text-sm"><div class="flex items-center gap-2">${Icon("lucide:triangle-alert", "shrink-0")}<span>${T(t, "noUsb")}</span></div><//>`}

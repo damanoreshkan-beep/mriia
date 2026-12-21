@@ -1,0 +1,4 @@
+{
+  "listen": {"layout":"player"},
+  "me": {"layout":"profile","caption":{"uk":"Радіо і синхронізація","en":"Radio and sync"}}
+}

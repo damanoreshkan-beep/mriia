@@ -1,0 +1,28 @@
+.vd-root { overflow-y: auto; overscroll-behavior: contain; }
+.vd-top { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .4rem; width: 100%; padding: 0 var(--ms-pad) .5rem; }
+.vd-top [data-input-mode] { min-height: 2.75rem; padding-inline: .4rem; }
+.vd-top [data-seg-label] { white-space: normal; line-height: 1.15; }
+.vd-root .ms-side-main { flex-shrink: 0; min-height: auto; }
+.vd-root[data-mode=text] [data-stage-box] { min-height: 6rem; max-height: 25dvh; }
+.vd-root[data-mode=text] .vd-centre { display: none; }
+.vd-root[data-mode=text]:has(.vd-result) [data-stage-box],
+.vd-root:has([data-words]:focus) [data-stage-box],
+.vd-root[data-mode=record] :is([data-words],.vd-style,[data-styles],[data-generate],.vd-result) { display: none; }
+.vd-root[data-mode=record] [data-stage-box] { min-height: 14rem; }
+.vd-centre :is([data-play-take],[data-delete-take]) { min-height: 2.75rem; min-width: 2.75rem; }
+.vd-root .vd-words { padding: .6rem; font-size: 1rem; min-height: 4.5rem; background: var(--color-base-200); border-radius: var(--ms-r-in); }
+.vd-root .vd-words:focus { outline: 2px solid var(--color-secondary); }
+.vd-help { font-size: .85rem; line-height: 1.35; color: var(--mr-quiet); }
+.vd-style { display: flex; align-items: baseline; gap: .6rem; line-height: 1.2; }
+.vd-style span, .vd-root [data-voice-pick] > span:first-child { font: 400 .86rem var(--font-sans); color: var(--mr-quiet); text-transform: none; }
+.vd-style strong, [data-voice-name] { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.vd-result { padding-block-start: .7rem; border-block-start: 1px solid var(--mr-hairline); }
+.vd-result h2 { font-size: 1.1rem; line-height: 1.2; font-weight: 650; }
+.vd-root .vd-card-name { font: 500 .73rem var(--font-sans); text-transform: none; letter-spacing: 0; }
+.vd-root [data-generate], .vd-next { min-height: 3rem; }
+html[data-ms-lite] .vd-root :is(.vd-dots span,.vd-card,.vd-card-pic,.vd-ring line) { box-shadow: none; animation: none; transition: none; }
+html[data-ms-lite] .vd-root[data-mode=text] [data-stage-box] { max-height: 7rem; }
+@media (max-height: 560px) {
+  .vd-root[data-mode=text] [data-stage-box] { display: none; }
+  .vd-top { padding-bottom: .125rem; }
+}

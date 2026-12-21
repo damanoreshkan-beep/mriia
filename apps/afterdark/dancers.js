@@ -46,7 +46,7 @@ export function createDanceStage(canvas, getEnv, onStatus = () => {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
-  const DPR = Math.min(1.75, globalThis.devicePixelRatio || 1);
+  const DPR = Math.min(document.documentElement.hasAttribute("data-ms-lite") ? 1 : 1.75, globalThis.devicePixelRatio || 1);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
@@ -139,7 +139,9 @@ void main(){ float along = pow(vA, 2.4); float edge = 0.04 + 0.96 * pow(vF, 2.2)
     });
   }
 
+  let redraw = true;
   function computeLayout() {
+    redraw = true;
     const w = globalThis.innerWidth || 1, h = globalThis.innerHeight || 1, aspect = w / h;
     camera.aspect = aspect;
     const n = order.length || 1;
@@ -259,6 +261,8 @@ void main(){ float along = pow(vA, 2.4); float edge = 0.04 + 0.96 * pow(vF, 2.2)
     raf = requestAnimationFrame(frame);
     if (document.hidden) return;
     const env = getEnv() || {};
+    if (env.paused && !redraw) return;
+    redraw = false;
     const pulse = clamp(env.pulse || 0, 0, 1);
     const active = env.playing !== false;
     const now = performance.now();

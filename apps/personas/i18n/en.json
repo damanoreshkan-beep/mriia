@@ -24,7 +24,7 @@
   "gathering": "Gathering people",
   "peopleN": "{n} people",
   "askedN": "{n} answers",
-  "note": "Made-up people are hypotheses, not proof. Check with real ones.",
+  "note": "These are hypotheses. Check the answers and estimated prices with real people.",
   "guideBtn": "Amazon's 5 questions",
   "guideTitle": "Amazon's 5 questions",
   "guideSub": "Before you build anything",
@@ -83,5 +83,9 @@
   "eModelView": "The model would not open on this phone.",
   "replaceTitle": "Gather new people?",
   "replaceBody": "The current people and your talks with them will be gone.",
-  "replaceYes": "Gather new"
+  "replaceYes": "Gather new",
+  "groupPlaceholder": "Describe your audience",
+  "example": "For example, {text}",
+  "compareBy": "Compare answers",
+  "priceAnswer": "Estimated price"
 }

@@ -1,0 +1,4 @@
+{
+  "play": {"layout":"game"},
+  "me": {"layout":"profile","caption":{"uk":"Камера та гра","en":"Camera and game"}}
+}

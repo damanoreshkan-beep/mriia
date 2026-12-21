@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "preact/hooks";
 import { atom } from "nanostores";
 import { useStore } from "@nanostores/preact";
 import { persistentAtom } from "@nanostores/persistent";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { Transport, Segmented, Panel, Slider } from "/_rt/ui.js";
 import { createEngine, audioSupported } from "/_rt/audio.js";
@@ -42,7 +43,7 @@ const $logv = atom(0);
 
 let eng = null, analyser = null, stream = null, srcNode = null, osc = null, oscGain = null;
 let raf = 0, buf = null, cal = null, det = null, lastT = 0, startedAt = 0, burst = null, frameN = 0;
-let paint = null;
+let paint = null, lastPaint = 0;
 let gen = 0, wl = null;
 
 const carrierHz = () => Number($carrier.get()) || DEFAULTS.carrierHz;
@@ -69,8 +70,12 @@ function reset() {
 
 function consume(db, dtMs, sampleRate) {
   const r = analyzeFrame(db, { sampleRate, fftSize: DEFAULTS.fftSize, carrierHz: carrierHz() });
-  $reading.set({ ok: r.ok, motionDb: r.motionDb, direction: r.direction, dominantHz: r.dominantHz, snrDb: r.carrier.snrDb });
-  if (r.ok) paint?.(db, r);
+  const nowMs = performance.now();
+  if (gate || !$reading.get() || nowMs - lastPaint >= (liteDisplay($displayMode.get()) ? 125 : 40)) {
+    lastPaint = nowMs;
+    $reading.set({ ok: r.ok, motionDb: r.motionDb, direction: r.direction, dominantHz: r.dominantHz, snrDb: r.carrier.snrDb });
+    if (r.ok) paint?.(db, r);
+  }
   if (!r.ok) { $active.set(false); return; }
 
   if (!cal.ready) {
@@ -115,7 +120,13 @@ function gateWarmup() {
   for (let i = 0; i < GATE_END; i++) consume(gateFrame(frameN++), 16, GATE_RATE);
 }
 
+function stopWhenHidden() {
+  if (document.hidden) stop();
+}
+
 function teardown() {
+  document.removeEventListener("visibilitychange", stopWhenHidden);
+  globalThis.removeEventListener("pagehide", stop);
   if (raf) cancelAnimationFrame(raf);
   raf = 0; lastT = 0;
   try { osc?.stop(); } catch { }
@@ -123,6 +134,7 @@ function teardown() {
   osc = null; oscGain = null; srcNode = null; analyser = null; buf = null;
   try { stream?.getTracks().forEach((tr) => tr.stop()); } catch { }
   stream = null;
+  eng?.close(); eng = null;
   try { wl?.release(); } catch { }
   wl = null;
 }
@@ -130,28 +142,44 @@ function teardown() {
 function stop() {
   gen++;
   teardown();
-  burst = null;
-  $active.set(false);
+  reset();
+  $diag.set({ ctxRate: 0, micRate: 0, emitted: 0, settings: null });
   $status.set("idle");
 }
 
 const MIC = CONFIG.mic;
 
-async function start() {
-  if ($status.get() === "listening") return;
+async function start(accessOnly = false) {
+  if (["listening", "preparing", "starting"].includes($status.get())) return;
   reset();
-  startedAt = performance.now();
-  if (gate) { $status.set("listening"); gateWarmup(); return; }
+  if (gate) {
+    if (accessOnly) { $status.set("ready"); return; }
+    $status.set("listening"); gateWarmup(); return;
+  }
   if (!audioSupported || !navigator.mediaDevices?.getUserMedia) { $status.set("unsupported"); return; }
-
   const mine = ++gen;
+  $status.set(accessOnly ? "preparing" : "starting");
+  document.addEventListener("visibilitychange", stopWhenHidden);
+  globalThis.addEventListener("pagehide", stop);
   await Effect.runPromise(Effect.tryPromise({ try: async () => navigator.mediaDevices.getUserMedia(MIC), catch: (e) => e }).pipe(Effect.matchEffect({
     onFailure: (e) => Effect.sync(() => {
       if (mine !== gen) return;
+      teardown();
+      $primed.set("0");
       const n = e && e.name;
       $status.set(CONFIG.refused.includes(n) ? "denied" : "unavailable");
     }),
-    onSuccess: (s) => Effect.sync(() => mine !== gen ? s.getTracks().forEach((tr) => tr.stop()) : listen(s)),
+    onSuccess: (s) => Effect.sync(() => {
+      if (mine !== gen || accessOnly) {
+        s.getTracks().forEach((tr) => tr.stop());
+        if (mine !== gen) return;
+        teardown();
+        $primed.set("1");
+        $status.set("ready");
+        return;
+      }
+      try { listen(s); } catch { teardown(); $status.set("unavailable"); }
+    }),
   })));
 }
 
@@ -182,6 +210,7 @@ function listen(s) {
   try { settings = stream.getAudioTracks()[0]?.getSettings?.() || null; } catch { }
   $diag.set({ ctxRate: ctx.sampleRate, micRate: settings?.sampleRate || 0, emitted, settings });
 
+  startedAt = performance.now();
   wl = wakeLock.acquire();
   $status.set("listening");
   raf = requestAnimationFrame(pump);
@@ -263,40 +292,58 @@ function Waterfall({ t }) {
   </div>`;
 }
 
+function Volume({ t }) {
+  const vol = useStore($volume);
+  const label = `${T(t, "sigVolume")} · ${Math.round(volume() / VOL_MAX * 100)}%`;
+  return html`<${Slider} id="s-vol" label=${label} min=${0.005} max=${VOL_MAX} step=${0.005}
+    value=${Number(vol)} onInput=${(v) => {
+      $volume.set(String(v));
+      if (oscGain && eng) oscGain.gain.setTargetAtTime(Math.min(VOL_MAX, v), eng.ctx.currentTime, 0.05);
+    }} />`;
+}
+
+const phase = (s) => s === "listening" ? "measuring" : s === "preparing" || s === "starting" ? "preparing" : s === "ready" ? "ready" : "stateOff";
+
+function SessionStatus({ t, title }) {
+  const status = useStore($status);
+  return html`<header class="sn-heading">
+    <h2>${T(t, title)}</h2>
+    <div role="status" data-measure=${status}>${T(t, phase(status))}</div>
+    ${["listening", "preparing", "starting"].includes(status) ?
+      html`<button class="btn btn-ghost" onClick=${stop}>${Icon("lucide:square")} ${T(t, "stopMeasure")}</button>` : null}
+  </header>`;
+}
+
 export function sonar({ t, toast, S }) {
   const loc = useStore(S.locale);
   const status = useStore($status), reading = useStore($reading), active = useStore($active);
   const calS = useStore($cal), primed = useStore($primed);
-  const [showPrime, setPrime] = useState(false);
-
+  const pending = status === "preparing" || status === "starting";
+  const showPrime = (!gate ? primed !== "1" : MOCK === "prime") && !pending && status !== "ready" && status !== "listening";
   useEffect(() => {
-    setPrime((!gate && primed !== "1") || MOCK === "prime");
-    if (gate && $status.get() !== "listening") start();
-    const onHide = () => { if (document.hidden && $status.get() === "listening") stop(); };
-    document.addEventListener("visibilitychange", onHide);
-    return () => document.removeEventListener("visibilitychange", onHide);
-  }, [primed]);
+    if (gate && MOCK !== "prime" && $status.get() === "idle") start();
+  }, []);
 
   const listening = status === "listening";
   const err = status === "denied" ? "errDenied" : status === "unavailable" ? "errUnavailable" : status === "unsupported" ? "errUnsupported" : null;
   const weak = listening && reading && !reading.ok;
   const calibrating = listening && !calS.ready && !weak;
-  const state = !listening ? "stateOff" : weak ? "stateWeak" : calibrating ? "stateCal" : active ? "stateMotion" : "stateStill";
+  const state = !listening ? phase(status) : weak ? "stateWeak" : calibrating ? "stateCal" : active ? "stateMotion" : "stateStill";
   const dir = active && reading && Math.abs(reading.direction) >= DEFAULTS.directionMin
     ? (reading.direction > 0 ? "dirNear" : "dirFar") : null;
 
-  return html`<div class="h-full min-h-0 flex flex-col gap-[var(--ms-gap)] relative" data-status=${status} data-motion=${active ? "on" : "off"} data-calibrated=${calS.ready ? "yes" : "no"}>
+  return html`<div class="sn-room h-full min-h-0 flex flex-col gap-[var(--ms-gap)] relative" data-status=${status} data-motion=${active ? "on" : "off"} data-calibrated=${calS.ready ? "yes" : "no"}>
     <div class="shrink-0 flex items-center gap-[var(--ms-gap)]">
       <span class=${`sn-led w-3 h-3 rounded-full shrink-0 ${active ? "bg-[var(--app-accent)]" : "bg-base-content/25"}`}></span>
       <div class="min-w-0 flex-1">
-        <div class="text-[length:var(--ms-title)] font-semibold leading-tight truncate">${T(t, state)}</div>
+        <div class="sn-state" role="status">${T(t, state)}</div>
         <div class=${`${LABEL} truncate`}>
           ${dir ? T(t, dir) : calibrating ? `${calS.frames}/${CAL_FRAMES}` : listening ? kHz(carrierHz()) : T(t, "sigAutoStop")}
         </div>
       </div>
     </div>
 
-    <${Waterfall} t=${t} />
+    ${listening ? html`<${Waterfall} t=${t} />
 
     <div class="shrink-0 grid grid-cols-3 gap-[var(--ms-gap)] font-mono tabular-nums">
       <${Metric} label=${T(t, "mSignal")} value=${reading ? num(reading.motionDb) : "—"} unit="dB" live />
@@ -304,17 +351,25 @@ export function sonar({ t, toast, S }) {
       <${Metric} label=${T(t, "mCarrier")} value=${reading && reading.ok ? num(reading.snrDb, 0) : "—"} unit="dB" />
     </div>
 
+    ` : html`<div class="sn-preflight"><strong>${T(t, "sigAudibleTitle")}</strong><p>${T(t, "sigAudible")}</p></div>`}
+
+    <${Volume} t=${t} />
     ${err ? html`<div data-err class="shrink-0 text-center text-sm text-muted">${T(t, err)}</div>` : null}
 
-    <${Transport} form locale=${loc} playing=${listening} stopIcon
+    <div class="sn-transport">
+    <${Transport} form locale=${loc} playing=${listening} stopIcon disabled=${showPrime || pending}
       onToggle=${() => (listening ? stop() : start())}
       actions=${[{ id: "s-cal", icon: "lucide:crosshair", label: T(t, "aCalibrate"), disabled: !listening,
         onClick: () => { reset(); toast?.(T(t, "stateCal")); }, attr: { "data-cal": "1" } }]} />
 
+    <button class="btn btn-ghost" disabled=${showPrime} onClick=${() => (listening || pending ? stop() : start())}>
+      ${T(t, listening || pending ? "stopMeasure" : "startMeasure")}
+    </button>
+    </div>
     ${showPrime ? html`<${MicPrime} loc=${loc} reason=${T(t, "primeWhy")} privacy=${T(t, "primePrivacy")}
       denied=${status === "denied"} unavailable=${status === "unavailable" || status === "unsupported"}
-      onEnable=${() => { setPrime(false); start(); }}
-      onSettings=${() => S?.screen?.set("permissions")} />` : null}
+      onEnable=${() => start(true)}
+      onSettings=${() => S.screen.set("perms")} />` : null}
   </div>`;
 }
 
@@ -340,7 +395,7 @@ export function sonarLog({ t, S, toast, confirm, undo }) {
     return () => { live = false; };
   }, [v]);
 
-  const fmt = (ms) => new Date(ms).toLocaleTimeString(loc === "uk" ? "uk-UA" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+  const fmt = (ms) => new Date(ms).toLocaleTimeString(loc === "uk" ? "uk-UA" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
   const day = (ms) => new Date(ms).toLocaleDateString(loc === "uk" ? "uk-UA" : "en-GB", { day: "2-digit", month: "short" });
 
   const del = async (it) => {
@@ -359,14 +414,16 @@ export function sonarLog({ t, S, toast, confirm, undo }) {
 
   if (!list) return html`<div class="flex flex-col gap-2">${[0, 1, 2].map((i) => html`<div data-skel key=${i} class="card bg-base-100 rounded-[var(--ms-r)]"><div class="card-body p-3 flex-row items-center gap-3 text-muted"><div class="w-10 h-10 rounded-full sf-inset shrink-0"></div><div class="flex-1 min-w-0 flex flex-col gap-1"><div class="font-mono font-semibold"><${Scramble} len=${5} /></div><div class=${META}><${Scramble} len=${16} /></div></div></div></div>`)}</div>`;
   if (!list.length) {
-    return html`<div class="flex flex-col items-center text-center gap-2 px-6 py-20 text-base-content/70">
+    return html`<div class="flex flex-col gap-2 text-center text-base-content/70">
+      <${SessionStatus} t=${t} title="tabLog" />
       ${Icon("lucide:radio", "text-4xl")}
       <span class="font-semibold text-base-content">${T(t, "logEmpty")}</span>
       <span class="text-sm">${T(t, "logEmptyHint")}</span>
     </div>`;
   }
   return html`<div class="flex flex-col gap-2">
-    <div class="ms-stagger flex flex-col gap-2">${list.map((it, i) => html`<div data-event key=${it.id} style=${`--i:${i}`} class="card bg-base-100 rounded-[var(--ms-r)]">
+    <${SessionStatus} t=${t} title="tabLog" />
+    <div class="sn-events ms-stagger flex flex-col gap-2">${list.map((it, i) => html`<div data-event key=${it.id} style=${`--i:${i}`} class="card bg-base-100 rounded-[var(--ms-r)]">
       <div class="card-body p-3 flex-row items-center gap-3">
         
         <span data-form data-lit=${Math.abs(it.dir) >= DEFAULTS.directionMin ? "true" : "false"} class=${`sn-event ${Math.abs(it.dir) >= DEFAULTS.directionMin ? "text-[var(--app-accent)]" : "text-base-content/70"}`}>
@@ -375,7 +432,7 @@ export function sonarLog({ t, S, toast, confirm, undo }) {
         </span>
         <div class="flex-1 min-w-0">
           <div class="flex items-baseline gap-2">
-            <span class="font-mono tabular-nums font-semibold">${fmt(it.t)}</span>
+            <time dateTime=${new Date(it.t).toISOString()} class="font-mono tabular-nums font-semibold">${fmt(it.t)}</time>
             <span class=${META}>${T(t, "logDur", { s: num(it.dur) })}</span>
           </div>
           <div class=${`${META} truncate`}>${day(it.t)} · ${num(it.peak)} dB${Math.abs(it.dir) >= DEFAULTS.directionMin ? ` · ${T(t, it.dir > 0 ? "dirNear" : "dirFar")}` : ""}</div>
@@ -389,20 +446,25 @@ export function sonarLog({ t, S, toast, confirm, undo }) {
 }
 
 export function sonarSignal({ t }) {
-  const carrier = useStore($carrier), vol = useStore($volume), diag = useStore($diag), reading = useStore($reading);
+  const carrier = useStore($carrier), diag = useStore($diag), reading = useStore($reading);
   const s = diag.settings || {};
   const proc = (v) => (v === undefined ? T(t, "dUnknown") : v ? T(t, "dProcOn") : T(t, "dProcOff"));
   const rate = diag.ctxRate || 0;
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)]">
+    <${SessionStatus} t=${t} title="tabSignal" />
+    <div class="sn-limits">
+      <strong>${T(t, "sigHonestTitle")}</strong>
+      <p>${T(t, "sigHonestReal")}</p>
+      <p>${T(t, "sigHonestNot")}</p>
+    </div>
     <${Panel} title=${T(t, "sigCarrier")}>
       <${Segmented} attr="data-carrier" value=${String(carrier)} onChange=${(v) => { $carrier.set(v); if ($status.get() === "listening") { stop(); start(); } }}
         items=${CARRIERS.map((hz) => ({ id: String(hz), label: kHz(hz) }))} />
-      <${Slider} id="s-vol" label=${T(t, "sigVolume")} min=${0.005} max=${VOL_MAX} step=${0.005}
-        value=${Number(vol)} onInput=${(v) => { $volume.set(String(v)); if (oscGain && eng) oscGain.gain.setTargetAtTime(Math.min(VOL_MAX, v), eng.ctx.currentTime, 0.05); }} />
+      <${Volume} t=${t} />
     </${Panel}>
-
-    <${Panel} title=${T(t, "sigMeasured")}>
+    <details class="sn-facts" open=${!!rate}>
+      <summary>${T(t, "sigMeasured")}</summary>
       <dl class="grid grid-cols-2 gap-x-3 gap-y-1.5 font-mono text-sm tabular-nums">
         <${Fact} k=${T(t, "dEmitted")} v=${rate ? `${snapCarrier(Number(carrier), rate, DEFAULTS.fftSize).toFixed(2)} Hz` : "—"} />
         <${Fact} k=${T(t, "dSnr")} v=${reading && reading.ok ? `${num(reading.snrDb, 0)} dB` : "—"} />
@@ -414,12 +476,7 @@ export function sonarSignal({ t }) {
       <div class=${`mt-1 ${META}`}>
         ${T(t, "dProcessing")}: AEC ${proc(s.echoCancellation)} · NS ${proc(s.noiseSuppression)} · AGC ${proc(s.autoGainControl)}
       </div>
-    </${Panel}>
-
-    <${Panel} title=${T(t, "sigHonestTitle")}>
-      <p class="text-sm leading-relaxed">${T(t, "sigHonestReal")}</p>
-      <p class="text-sm leading-relaxed text-base-content/70">${T(t, "sigHonestNot")}</p>
-    </${Panel}>
+    </details>
 
     <${Panel} title=${T(t, "sigAudibleTitle")}>
       <p class="text-sm leading-relaxed">${T(t, "sigAudible")}</p>

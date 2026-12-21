@@ -68,7 +68,7 @@ export function hunt(props) {
   useKeyboardPad(setKeys, act);
 
   useEffect(() => {
-    let live = true, raf = 0;
+    let live = true, raf = 0, release;
     (async () => {
       let E;
       try { E = await loadEngine(); } catch (e) { if (live) setErr(String(e?.message || e)); return; }
@@ -144,17 +144,19 @@ export function hunt(props) {
 
       const frame = (now) => {
         if (!live) return;
-        if (!$over.get()) clock.tick(now);
-        paint();
+        if (!$over.get() && !document.hidden) {
+          clock.tick(now);
+          paint();
+        } else clock.reset();
         raf = requestAnimationFrame(frame);
       };
       paint();
       raf = requestAnimationFrame(frame);
-      const vis = () => { if (document.hidden) clock.reset(); };
+      const vis = () => { clock.reset(); };
       document.addEventListener("visibilitychange", vis);
-      return () => document.removeEventListener("visibilitychange", vis);
+      release = () => document.removeEventListener("visibilitychange", vis);
     })();
-    return () => { live = false; cancelAnimationFrame(raf); };
+    return () => { live = false; cancelAnimationFrame(raf); release?.(); };
   }, []);
 
   const restart = useCallback(() => {

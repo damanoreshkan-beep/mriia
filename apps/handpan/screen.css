@@ -1,0 +1,99 @@
+.hp-player {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 36rem);
+  justify-content: center;
+  padding: .65rem 1rem .5rem;
+  gap: .55rem;
+}
+.hp-player > div { position: relative; min-width: 0 }
+.hp-tuning { display: flex; align-items: center; gap: .6rem }
+.hp-tuning h1 {
+  flex: 1;
+  font-size: clamp(1.38rem, 7vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -.05em;
+  font-weight: 560;
+}
+.hp-tuning output { color: var(--color-secondary); font: 520 1.4rem ui-monospace, monospace }
+.hp-keys { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem }
+.hp-well { container-type: size; display: grid; place-items: center; min-height: 0 }
+.hp-bowl {
+  position: relative;
+  width: min(96cqw, 97cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  touch-action: none;
+  user-select: none;
+  background: color-mix(in srgb, var(--color-base-100) 86%, transparent);
+  box-shadow: var(--sf-lift2);
+  --line: color-mix(in srgb, var(--color-base-content) 19%, transparent);
+  --accent: color-mix(in srgb, var(--color-secondary) 56%, transparent);
+}
+.hp-bowl::before, .hp-bowl::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.hp-bowl::before {
+  inset: 3%;
+  border: 1px solid var(--accent);
+  background: repeating-conic-gradient(var(--line) 0deg .45deg, transparent .45deg 3deg);
+  mask-image: radial-gradient(circle closest-side, #0000 93%, #000 93.5%);
+}
+.hp-bowl::after { inset: 30%; border: 1px dashed var(--line) }
+.hp-bowl .hp-field {
+  background: var(--color-base-100);
+  box-shadow: var(--sf-lift2), 0 0 0 1px var(--line), 0 0 0 4px var(--color-base-100), 0 0 0 5px var(--line);
+  color: var(--color-base-content);
+}
+.hp-bowl .hp-field::after { opacity: calc(.15 + var(--lx, 0) * .12) }
+.hp-bowl .hp-lbl { color: inherit; text-shadow: none; font-size: clamp(.85rem, 5cqmin, 1.5rem); letter-spacing: -.045em }
+.hp-bowl .hp-lbl small { font: 500 .63em ui-monospace, monospace; margin-left: .09em }
+.hp-bowl .hp-ding { color: var(--color-primary-content); background: var(--color-primary) }
+.hp-bowl .hp-ding .hp-lbl { font-size: clamp(1.1rem, 8cqmin, 2rem) }
+.hp-bowl .hp-lit { animation: none; background: var(--color-secondary); color: var(--color-secondary-content); box-shadow: 0 0 0 4px var(--accent) }
+.hp-bowl .hp-field:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px }
+.hp-pedals { display: grid; gap: .4rem; align-items: center; grid-template-columns: minmax(0, 1fr) }
+.hp-color { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem }
+.hp-color > label > span, .hp-caption {
+  font: 550 var(--ms-label) ui-monospace, monospace;
+  color: var(--color-base-muted);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.hp-color select {
+  display: block;
+  background: var(--color-base-100);
+  width: 100%;
+  min-height: 2.45rem;
+  color: var(--color-base-content);
+  font-weight: 540;
+}
+.hp-space { position: relative; align-self: center }
+.hp-space output { position: absolute; right: 0; top: 0; font: 500 .78rem ui-monospace, monospace; color: var(--color-secondary) }
+.hp-space [data-space] > span { flex-direction: column; align-items: stretch }
+.hp-space input { width: 100%; min-height: 1.7rem }
+.hp-buttons { display: flex; justify-content: center; gap: .75rem; align-items: center }
+.hp-buttons > :first-child { min-width: 0; flex: 1 }
+.hp-buttons [data-tp-row] { justify-content: space-around }
+.hp-buttons :is([data-flow], [data-rec]) { width: 2.75rem; height: 2.75rem }
+.hp-buttons [data-rec] { border: 2px solid var(--color-error) }
+.hp-buttons [data-rec][aria-pressed=false] { color: var(--color-error) }
+.hp-caption { text-align: center }
+.hp-length { display: inline-flex; gap: .4rem; align-items: center; color: var(--color-base-muted); font-size: .85rem }
+[data-ms-lite] .hp-bowl::before, [data-ms-lite] .hp-bowl .hp-field::after { display: none }
+[data-ms-lite] .hp-bowl .hp-field { box-shadow: 0 0 0 1px var(--line) }
+@media (width < 340px), (height < 570px) {
+  .hp-player { gap: .3rem; padding: .3rem .6rem }
+  .hp-buttons [data-weave] span, .hp-caption { display: none }
+  .hp-buttons [data-weave] { width: 2.75rem; padding: 0 }
+  .hp-keys, .hp-pedals { gap: .15rem }
+  .hp-space output { font-size: .68rem }
+}
+@media (orientation: landscape) and (height < 650px) {
+  .hp-player { grid-template-columns: minmax(0, 1fr) minmax(14rem, 41%); grid-template-rows: auto minmax(0, 1fr); overflow-y: auto }
+  .hp-well { grid-row: 1 / 3; min-height: 11rem }
+  .hp-pedals { align-content: center; min-height: 7rem }
+}

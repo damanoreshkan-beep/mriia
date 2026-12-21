@@ -1,4 +1,10 @@
 {
+  "appOptions": "Installation and settings",
+  "radarScope": "Radar runs in the Android app. It starts when you turn it on.",
+  "fsScope": "Android shares only the folders you choose and their contents. Other folders stay private.",
+  "fsChange": "Choose another folder",
+  "alarmScope": "In the Android app, set a timer for 1, 5, 15 or 60 minutes. It works offline.",
+  "alRetry": "Reload scheduled alarms",
   "title": "microspec OS",
   "dv_absent": "not connected",
   "dv_present": "attached",

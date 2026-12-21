@@ -4,7 +4,7 @@
   "close": "Close",
   "tabListen": "Listen",
   "tabRadar": "Radar",
-  "tabMe": "Profile",
+  "tabMe": "Me",
 
   "profTagline": "Hear the invisible world around you, live from your HackRF",
   "profTheme": "Dark theme",
@@ -16,7 +16,7 @@
   "installIosHint": "Tap Share, then Add to Home Screen.",
   "installGenericHint": "Open the browser menu and choose Install.",
 
-  "connectTitle": "Connect your HackRF",
+  "connectTitle": "HackRF disconnected",
   "connectBody": "Plug the HackRF into your phone with a USB-C cable, then grant access. Everything runs on your device.",
   "connectBtn": "Connect",
   "noUsb": "This browser can't reach USB. Open Ether in Chrome on Android.",
@@ -61,5 +61,6 @@
   "bandDect": "Cordless phone",
   "bandIsm24": "Wi-Fi or Bluetooth",
   "bandWifi5": "Wi-Fi (5 GHz)",
-  "bandUnknown": "Unknown signal"
+  "bandUnknown": "Unknown signal",
+  "deviceHelp": "Connection details"
 }

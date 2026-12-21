@@ -68,7 +68,7 @@ export const $likes = atom(gate ? GATE_LIKES : []);
 if (idbSupported && !gate) likesDB.all().then((rows) => $likes.set(rows)).catch(() => {});
 export function addLike(i) {
   const id = likeId(i); if (!id || $likes.get().some((l) => l.id === id)) return;
-  const rec = { id, video: i.video, orig: i.orig || null, poster: i.poster || null, page: i.page || null, title: i.title || null, host: hostOf(i.page || i.orig || i.video), eph: i.eph != null ? i.eph : $ephemeral.get(), ts: Date.now() };
+  const rec = { id, video: i.video, orig: i.orig || null, poster: i.poster || null, page: i.page || null, title: i.title || null, host: hostOf(i.page || i.orig || i.video), duration: Number.isFinite(i.duration) && i.duration > 0 ? i.duration : null, eph: i.eph != null ? i.eph : $ephemeral.get(), ts: Date.now() };
   $likes.set([rec, ...$likes.get()]);
   likesDB.put(id, rec).catch(() => { });
 }

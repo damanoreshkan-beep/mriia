@@ -135,7 +135,11 @@ export function LikesHead({ t, l, id, toast, confirm }) {
   const askOff = () => confirm({ title: T(t, "offTitle"), body: T(t, "offBody"), verb: T(t, "offYes"), onConfirm: () => disconnect(toast, t) });
   return html`<div class="flex items-center justify-between gap-3">
     <h2 id=${id} class="min-w-0 truncate font-mono text-[length:var(--ms-label)] uppercase tracking-wider text-base-content/70">${l.channel ? T(t, "ytAs", { name: l.channel }) : T(t, "likesTitle")}</h2>
-    <button data-yt-off onClick=${askOff} class="btn btn-ghost btn-sm shrink-0 min-h-0 h-8 px-2 text-xs font-normal text-base-content/70">${T(t, "ytOffBtn")}</button>
+    <details class="relative shrink-0">
+      <summary class="btn btn-ghost gap-2 px-2 text-sm">${Icon("lucide:settings-2")} ${T(t, "ytOptions")}</summary>
+      <button data-yt-off onClick=${(e) => { e.currentTarget.parentElement.open = false; askOff(); }}
+        class="btn absolute z-10 right-0 whitespace-nowrap mt-1 sf-e3">${T(t, "ytOffBtn")}</button>
+    </details>
   </div>`;
 }
 

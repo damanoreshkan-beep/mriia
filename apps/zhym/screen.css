@@ -1,0 +1,14 @@
+[data-zhym] .zh-guide { color:white; width:min(52vw,14rem); height:auto; max-height:18dvh }
+[data-zhym] [data-count] { font-family:Geist,system-ui,sans-serif; font-weight:550; letter-spacing:-.065em }
+[data-zhym] [data-clock] { font-size:clamp(1.45rem,6.5vmin,2.4rem); color:#fffe }
+[data-zhym] [data-meter] { font-size:.69rem; text-transform:none; letter-spacing:.01em }
+[data-zhym] :is([data-start],[data-stop]) { width:min(100%,22rem) }
+html[data-mr-page=log] [data-empty] { grid-column:1/-1; width:100%; padding:clamp(1.25rem,8vh,5rem) .5rem; display:grid; justify-items:center; gap:1.25rem; font-size:1.15rem; line-height:1.4; text-wrap:balance }
+html[data-mr-page=log] :is([data-goal-less],[data-goal-more]) { width:2.75rem; height:2.75rem }
+html[data-mr-page=log] [data-goalpanel] [role=progressbar] { height:.65rem }
+@media (max-height:460px) {
+  [data-zhym] .zh-ink { flex-direction:row; gap:.75rem; flex-wrap:wrap; align-content:center }
+  [data-zhym] .zh-guide { width:25vw }
+  [data-zhym] [data-today] { flex-basis:100%; order:1 }
+  [data-zhym] > div:last-child { padding:.28rem }
+}

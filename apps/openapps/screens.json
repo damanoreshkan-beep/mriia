@@ -1,0 +1,5 @@
+{
+  "apps": {"layout":"shop","title":{"uk":"Відкриті застосунки","en":"Open source apps"},"art":"icon","controls":["os"]},
+  "saved": {"layout":"empty","title":{"uk":"Збережені застосунки","en":"Saved apps"},"art":"icon","emptyTo":"apps"},
+  "me": {"layout":"profile","caption":{"uk":"Закладки GitHub","en":"GitHub bookmarks"},"shortcut":"saved"}
+}

@@ -41,5 +41,16 @@
   "close": "Close",
   "refresh": "Refresh",
   "toastSaved": "Saved",
-  "toastRemoved": "Removed"
+  "toastRemoved": "Removed",
+  "lviv": "Lviv",
+  "kharkiv": "Kharkiv",
+  "dnipro": "Dnipro",
+  "odesa": "Odesa",
+  "chooseCity": "Choose a city",
+  "denied": "Location unavailable, showing Kyiv",
+  "geoSource": "Device location",
+  "selected": "Selected city",
+  "defaultCity": "Default city",
+  "loading": "Updating readings…",
+  "noForecast": "Forecast unavailable"
 }

@@ -1,6 +1,6 @@
 import { html } from "htm/preact";
 import { Fragment } from "preact";
-import { useState, useEffect } from "preact/hooks";
+import { useState, useEffect, useMemo } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
 import { geo, compass } from "/_rt/sensors.js";
@@ -8,7 +8,6 @@ import { Globe } from "/_rt/globe.js";
 import { BODY_KEYS, skyPositions, sunHorizon, sunTimes } from "/_rt/astro.js";
 import { SkyDial } from "/_rt/skydial.js";
 import { TimeScale } from "/_rt/timescale.js";
-import { Scramble } from "/_rt/skeleton.js";
 import { Sheet } from "/_rt/ui.js";
 import { pathOf, shapeOf } from "/_rt/shape.js";
 import { isGate, MOCK, gate } from "/_rt/gate.js";
@@ -21,7 +20,7 @@ const PRESETS = [["Kyiv", 50.45, 30.52, "Cookie7Sided"], ["London", 51.5, -0.13,
 const formOf = (p) => PRESETS.find(([n]) => n === p.name)?.[3] || shapeOf(p.name || `${p.lat.toFixed(1)},${p.lng.toFixed(1)}`);
 const PlaceForm = (p) => { const f = formOf(p); return html`<svg viewBox="0 0 1 1" class="sn-form" data-form=${f} aria-hidden="true"><path d=${pathOf(f)} /></svg>`; };
 const DIRS = ["Пн", "Пн-Сх", "Сх", "Пд-Сх", "Пд", "Пд-Зх", "Зх", "Пн-Зх"];
-const dirName = (b) => DIRS[Math.round((b % 360) / 45) % 8];
+const directions = (locale) => locale === "uk" ? DIRS : ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const hhmm = (d) => d instanceof Date && !isNaN(d) ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "—";
 const minOfDay = (d) => d instanceof Date && !isNaN(d) ? d.getHours() * 60 + d.getMinutes() : null;
 const bodyLabel = (t, k) => T(t, "b" + k[0].toUpperCase() + k.slice(1));
@@ -43,6 +42,8 @@ const SKY_RINGS = html`<svg viewBox="0 0 100 100" class="absolute inset-0 w-full
 
 export function sun({ S, openScreen, closeScreen }) {
   const t = useStore(S.t), screen = useStore(S.screen), filters = useStore(S.filters);
+  const dirs = directions(useStore(S.locale));
+  const lite = document.documentElement.hasAttribute("data-ms-lite");
   const [pos, setPos] = useState(MOCK || isGate ? KYIV : null);
   const [heading, setHeading] = useState(MOCK || isGate ? 300 : null);
   const [needPerm, setNeedPerm] = useState(compass.needsPermission && !MOCK);
@@ -53,14 +54,17 @@ export function sun({ S, openScreen, closeScreen }) {
   const [, tick] = useState(0);
 
   useEffect(() => {
-    if (MOCK || isGate) return;
+    if (MOCK || isGate || picked) return;
     if (!geo.supported) { setPos(KYIV); return; }
     const stop = geo.watch((p) => setPos(p), () => setPos(KYIV));
     const to = setTimeout(() => setPos((cur) => cur || KYIV), 4000);
     return () => { stop(); clearTimeout(to); };
-  }, []);
-  useEffect(() => { if (MOCK || needPerm) return; return compass.start(setHeading); }, [needPerm]);
-  useEffect(() => { const id = setInterval(() => tick((x) => x + 1), 30000); return () => clearInterval(id); }, []);
+  }, [picked]);
+  useEffect(() => {
+    if (MOCK || needPerm) return;
+    return compass.start((deg) => { if (!document.hidden) setHeading(lite ? Math.round(deg / 3) * 3 : deg); });
+  }, [needPerm, lite]);
+  useEffect(() => { const id = setInterval(() => { if (!document.hidden) tick((x) => x + 1); }, 30000); return () => clearInterval(id); }, []);
 
   const grant = async () => { if (await compass.request()) setNeedPerm(false); };
   const openGlobe = () => { const l = picked || pos || KYIV; setTmp({ lat: l.lat, lng: l.lng, name: l.name }); setFocus({ lat: l.lat, lon: l.lng }); openScreen("globe"); };
@@ -68,7 +72,7 @@ export function sun({ S, openScreen, closeScreen }) {
   const globeSheet = html`<${Sheet} id="globesheet" open=${screen === "globe"} onClose=${closeScreen}
     title=${T(t, "pickTitle")} icon="lucide:globe">
     <div class="flex flex-col items-center gap-4">
-      ${screen === "globe" ? html`<${Globe} marker=${tmp ? { lat: tmp.lat, lon: tmp.lng } : null} focus=${focus} spin=${!tmp} onPick=${({ lat, lon, name }) => setTmp({ lat, lng: lon, name })} height=${300} />` : null}
+      ${screen === "globe" ? html`<${Globe} marker=${tmp ? { lat: tmp.lat, lon: tmp.lng } : null} focus=${focus} spin=${!lite && !tmp} onPick=${({ lat, lon, name }) => setTmp({ lat, lng: lon, name })} height=${300} />` : null}
       <div class="text-center min-h-10">
         <div class="font-semibold">${tmp?.name || T(t, "tapGlobe")}</div>
         <div class=${`${LABEL} text-muted tabular-nums`}>${tmp ? `${tmp.lat.toFixed(2)}°, ${tmp.lng.toFixed(2)}°` : ""}</div>
@@ -85,24 +89,28 @@ export function sun({ S, openScreen, closeScreen }) {
   const ready = !!loc;
   const now = new Date();
   const date = scrub == null ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate(), Math.floor(scrub / 60), scrub % 60);
-  let bearing = 0, alt = 0, up = false, times = {}, marks = [];
-  if (ready) {
-    const sunPos = sunHorizon(loc.lat, loc.lng, date);
-    bearing = sunPos.az; alt = sunPos.alt; up = alt > -0.833;
-    times = sunTimes(loc.lat, loc.lng, now);
-    const shown = Array.isArray(filters.bodies) ? filters.bodies : BODY_KEYS;
-    marks = skyPositions(loc.lat, loc.lng, date, shown).map((m) => ({
-      key: m.key, body: m.key, angle: m.az, value: m.alt, label: bodyLabel(t, m.key),
-      attrs: m.key === "sun" ? { "data-sun": true } : null,
-    }));
-    if (loc.lat > 0.5) marks.push({ key: "polaris", node: html`<${PoleStar} />`, angle: 0, value: loc.lat, label: T(t, "bPolaris"), opacity: 1, title: "Polaris", attrs: { "data-polaris": true } });
-  }
+  const minute = Math.floor(date.getTime() / 60000);
+  const { bearing, alt, up, times, marks } = useMemo(() => {
+    let bearing = 0, alt = 0, up = false, times = {}, marks = [];
+    if (ready) {
+      const sunPos = sunHorizon(loc.lat, loc.lng, date);
+      bearing = sunPos.az; alt = sunPos.alt; up = alt > -0.833;
+      times = sunTimes(loc.lat, loc.lng, now);
+      const shown = Array.isArray(filters.bodies) ? filters.bodies : BODY_KEYS;
+      marks = skyPositions(loc.lat, loc.lng, date, shown).map((m) => ({
+        key: m.key, body: m.key, angle: m.az, value: m.alt, label: bodyLabel(t, m.key),
+        attrs: m.key === "sun" ? { "data-sun": true } : null,
+      }));
+      if (loc.lat > 0.5) marks.push({ key: "polaris", node: html`<${PoleStar} />`, angle: 0, value: loc.lat, label: T(t, "bPolaris"), opacity: 1, title: "Polaris", attrs: { "data-polaris": true } });
+    }
+    return { bearing, alt, up, times, marks };
+  }, [minute, loc?.lat, loc?.lng, filters.bodies, t]);
   const polarisAlt = ready && loc.lat > 0.5 ? Math.round(loc.lat) : null;
 
   const center = html`<div class="contents">
-    <div data-bearing class="text-5xl font-bold tabular-nums"><${Scramble} text=${ready ? Math.round(bearing) + "°" : null} len=${4} /></div>
-    <div class="text-base font-medium"><${Scramble} text=${ready ? dirName(bearing) : null} len=${6} /></div>
-    <div class="text-sm text-muted tabular-nums"><${Scramble} text=${ready ? (up ? `${T(t, "alt")} ${Math.round(alt)}°` : T(t, "belowHorizon")) : null} len=${9} /></div>
+    <div data-bearing class="text-5xl font-bold tabular-nums">${ready ? Math.round(bearing) + "°" : "—"}</div>
+    <div class="text-base font-medium">${ready ? dirs[Math.round((bearing % 360) / 45) % 8] : ""}</div>
+    <div class="text-sm text-muted tabular-nums">${ready ? (up ? T(t, "alt") + " " + Math.round(alt) + "°" : T(t, "belowHorizon")) : T(t, "locating")}</div>
   </div>`;
 
   const anchors = [
@@ -113,29 +121,29 @@ export function sun({ S, openScreen, closeScreen }) {
   ];
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)] items-center" data-located=${ready ? "yes" : "no"} data-picked=${picked ? "yes" : "no"} data-heading=${heading == null ? "no" : "yes"}>
+    <div class="sn-place">
+      <strong>${hhmm(date)}</strong>
+      <button id="open-globe" class="btn btn-ghost btn-sm gap-2" onClick=${openGlobe}>${Icon("lucide:globe")}${T(t, "pickOnGlobe")}</button>
+      ${picked
+        ? html`<button id="clear-pick" class=${`sn-picked ${NAME_LABEL} text-primary flex items-center gap-1.5 min-h-[var(--ms-ctl)] ms-press`} onClick=${() => setPicked(null)}>${PlaceForm(picked)}${picked.name || `${picked.lat.toFixed(1)}°, ${picked.lng.toFixed(1)}°`} · ${T(t, "myLocation")}</button>`
+        : html`<div role="status" class="sn-where text-muted">${Icon("lucide:map-pin")} ${T(t, ready ? pos.approx ? "approxKyiv" : "myLocation" : "locating")}</div>`}
+    </div>
     <!-- data-live marks the dial as heading-bearing: display:contents, so it is a claim about state and
          not a box. Without a heading the dial sits at 0° and its rotated bounding box — the thing that
          actually overflows — never exists for a gate to measure. -->
     <div data-live=${heading == null ? null : true} class="contents">
-      <${SkyDial} size=${360} rotate=${-(heading || 0)} marks=${marks} rim=${CARDINALS} center=${center}
+      <${SkyDial} size=${360} rotate=${-(heading || 0)} marks=${marks} rim=${CARDINALS.map((c, i) => ({ ...c, label: dirs[i * 2] }))} center=${center}
         overlay=${html`<${Fragment}>${SKY_RINGS}<div class="absolute left-1/2 -top-1 -translate-x-1/2 text-muted">${Icon("lucide:chevron-up", "text-xl")}</div></${Fragment}>`} />
     </div>
 
     ${""}
     ${heading == null ? html`<div class=${`${LABEL} text-muted flex items-center gap-1.5`}>${Icon("lucide:compass")}${needPerm ? "" : T(t, "noCompass")}</div>` : null}
     ${needPerm ? html`<button id="grant" class="btn btn-primary btn-sm gap-2" onClick=${grant}>${Icon("lucide:compass")}${T(t, "enableCompass")}</button>` : null}
-    <div class="flex flex-col items-center gap-1.5">
-      <button id="open-globe" class="btn btn-ghost btn-sm gap-2" onClick=${openGlobe}>${Icon("lucide:globe")}${T(t, "pickOnGlobe")}</button>
-      ${picked
-        ? html`<button id="clear-pick" class=${`sn-picked ${NAME_LABEL} text-primary flex items-center gap-1.5 min-h-[var(--ms-ctl)] ms-press`} onClick=${() => setPicked(null)}>${PlaceForm(picked)}${picked.name || `${picked.lat.toFixed(1)}°, ${picked.lng.toFixed(1)}°`} · ${T(t, "myLocation")}</button>`
-        : ready ? (pos?.approx ? html`<div class=${LABEL}>${T(t, "approxKyiv")}</div>` : null)
-        : html`<div class=${`${LABEL} text-muted flex items-center gap-1.5`}>${Icon("lucide:map-pin")}${T(t, "locating")}</div>`}
-    </div>
 
     ${polarisAlt != null ? html`<div data-polaris-info class=${`${NAME_LABEL} text-muted flex items-center gap-1.5 tabular-nums`}><${PoleStar} size=${13} />${T(t, "bPolaris")} · ${polarisAlt}°</div>` : null}
 
-    ${ready ? html`<${TimeScale} value=${scrub} now=${now.getHours() * 60 + now.getMinutes()} onChange=${setScrub} t=${t}
-      sunrise=${minOfDay(times.sunrise)} sunset=${minOfDay(times.sunset)} anchors=${anchors} />` : null}
+    ${ready ? html`<div class="sn-scale"><${TimeScale} value=${scrub} now=${now.getHours() * 60 + now.getMinutes()} onChange=${setScrub} t=${t}
+      sunrise=${minOfDay(times.sunrise)} sunset=${minOfDay(times.sunset)} anchors=${anchors} /></div>` : null}
 
     ${globeSheet}
   </div>`;

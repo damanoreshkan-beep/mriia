@@ -1,0 +1,8 @@
+.sp-toolbar { display:flex; flex-wrap:wrap; gap:.3rem; padding:.25rem; border-radius:2rem; background:var(--color-base-200); box-shadow:var(--sf-sink2) }
+.sp-toolbar button { flex:1; display:flex; align-items:center; justify-content:center; gap:.5rem; border-radius:2rem; min-height:2.75rem; min-width:6.5rem; font-size:.9rem; font-weight:550 }
+.sp-toolbar button[aria-pressed=true] { color:var(--color-base-content); background:var(--color-base-100); box-shadow:var(--sf-lift2) }
+.sp-deck [data-section] > div:first-child { position:sticky; top:0; z-index:1; background:var(--color-base-200); padding:.55rem .2rem; border-bottom:1px solid color-mix(in srgb,var(--color-base-content) 16%,transparent) }
+.sp-deck h2 { font:550 1.15rem/1.3 Geist,sans-serif; text-transform:none; letter-spacing:-.02em; color:var(--color-base-content) }
+.sp-deck [data-deck-card] > span:last-child { white-space:normal; font:500 .78rem/1.22 Geist,sans-serif; letter-spacing:0; text-transform:none; color:var(--color-base-content); text-wrap:balance }
+.sp-deck[data-columns="3"] [data-deck-card] > span:last-child { font-size:.91rem }
+html[data-ms-lite] .sp-deck :is([data-section],[data-deck-card]) { animation:none; transition:none }

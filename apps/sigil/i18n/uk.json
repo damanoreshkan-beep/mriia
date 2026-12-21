@@ -48,5 +48,8 @@
   "close": "Закрити",
   "back": "Назад",
   "toastSaved": "Збережено",
-  "toastRemoved": "Видалено"
+  "toastRemoved": "Видалено",
+  "example": "Наприклад, «{text}»",
+  "yourIntent": "Введи намір",
+  "makeSeal": "Створити сигіл"
 }

@@ -1,0 +1,5 @@
+{
+  "catalog": {"layout":"feed","title":{"uk":"Нові проєкти","en":"New projects"},"art":"mark","controls":["period"],"fullName":true},
+  "saved": {"layout":"saved","title":{"uk":"Мої проєкти","en":"My projects"},"art":"mark","emptyTo":"catalog"},
+  "me": {"layout":"profile","caption":{"uk":"Добірка проєктів","en":"Project collection"},"shortcut":"saved"}
+}

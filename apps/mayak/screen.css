@@ -1,0 +1,9 @@
+.map-rest {display:grid;align-content:center;gap:.45rem;text-wrap:pretty}
+.map-rest p,.map-offline {line-height:1.45;font-weight:510}
+.map-offline {border-block:1px solid color-mix(in srgb,var(--color-base-content) 16%,transparent);padding:.9rem 0;text-wrap:pretty}
+html[data-mr-page=map] [data-status] {gap:.6rem;flex-wrap:wrap;overflow-wrap:anywhere}
+html[data-mr-page=map] [data-status] > .text-warning {text-align:start;font-size:.95rem;line-height:1.45}
+html[data-mr-page=path] [data-fail] {font-size:.95rem;line-height:1.45;overflow-wrap:anywhere}
+html[data-mr-page=state] [data-plan] [data-sample] {height:auto;min-height:1.75rem}
+html[data-ms-lite] .map-rest {display:contents}
+html[data-ms-lite] [data-list="0"]:has(.map-rest:not(:has(p))) {display:none}

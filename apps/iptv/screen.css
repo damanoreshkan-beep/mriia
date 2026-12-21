@@ -1,0 +1,31 @@
+.tv-page {display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
+.tv-page h1 {font-size:var(--mr-display);font-weight:550;letter-spacing:-.04em;line-height:1.13}
+.tv-filters {display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem}
+.tv-search {display:grid;grid-template-columns:minmax(0, .95fr) minmax(0,1.3fr);gap:.55rem}
+.tv-search #country,.tv-search .input {width:100%;min-width:0;height:2.9rem;font-size:.95rem;text-overflow:ellipsis;border-radius:99rem}
+.tv-search #ch-search {font-size:1rem}
+.tv-filters [data-cat] {min-height:2.65rem;font-size:.91rem}
+.tv-count {font:500 .84rem/1.35 var(--font-mono);color:var(--mr-quiet)}
+.tv-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.15rem .8rem}
+.tv-channel {display:grid;gap:.45rem;position:relative;text-align:start;align-content:start;min-width:0;cursor:pointer}
+.tv-image {display:grid;place-items:center;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:var(--ms-r-in);background:var(--mr-wash)}
+.tv-channel:nth-child(3n+1) .tv-image {background:color-mix(in srgb,var(--color-accent) 9%,var(--color-base-100))}
+.tv-image strong {font-size:1.6rem;letter-spacing:-.04em;font-weight:560}
+.tv-image img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:.5rem;background:var(--color-base-200)}
+.tv-image img[hidden] {display:none}
+.tv-name {display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-block-size:2.65em;font-weight:530;font-size:.98rem;line-height:1.32;overflow-wrap:anywhere}
+.tv-play {position:absolute;top:.4rem;right:.4rem;padding:.24rem;border-radius:50%;background:var(--color-base-100);font-size:.77rem}
+html[data-ms-lite] .tv-grid {display:flex;flex-direction:column;gap:0}
+html[data-ms-lite] .tv-channel {display:grid;grid-template-columns:3rem minmax(0,1fr) 1.5rem;align-items:center;gap:.85rem;padding-block:.8rem;border-top:1px solid var(--mr-hairline)}
+html[data-ms-lite] .tv-image {aspect-ratio:1;border-radius:50%}
+html[data-ms-lite] .tv-image strong {font:550 .98rem var(--font-mono)}
+html[data-ms-lite] .tv-name {min-block-size:0}
+html[data-ms-lite] .tv-play {position:static;background:none;font-size:1rem}
+@media (min-width:530px) {
+  .tv-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:325px) {
+  .tv-search {grid-template-columns:minmax(0,1fr)}
+  .tv-grid {gap:.75rem}
+  .tv-name {font-size:.9rem}
+}

@@ -1,9 +1,11 @@
 import { html } from "htm/preact";
 import { Fragment } from "preact";
-import { useState, useEffect, useRef } from "preact/hooks";
+import { useState, useEffect, useRef, useMemo } from "preact/hooks";
 import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
+import { StepGrid } from "/_rt/steps.js";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { usePanX } from "/_rt/gesture.js";
 import { Sheet, Segmented, Transport, Island, Slider } from "/_rt/ui.js";
@@ -244,17 +246,29 @@ export function rave({ S, screen, openScreen, closeScreen }) {
   useEffect(() => { loadPackSamples($pack.get()); }, []);
   useEffect(() => { try { const q = new URLSearchParams(location.search).get("viz"); if (q != null) { const n = parseInt(q, 10); if (n >= 0 && n < VIZ_COUNT) $viz.set(n); } } catch { } }, []);
   const pick = (i) => { buzz(); ensure(); const [id, b] = PLAYER[i]; $style.set(i); $tracks.set(parse(presetById(id))); $bpm.set(b); $hist.set({ seeds: [], idx: -1 }); $gen.set(null); syncNP(); };
-  const kickRow = tracks.kick;
+  const kickRow = tracks.kick, lite = liteDisplay(useStore($displayMode)), generated = useStore($gen);
+  const title = T(t, presetName(generated || PLAYER[style]?.[0]) || "tabBeat");
   const [immersed, setImmersed] = useState(immersionState.on);
   const toggleImmersion = async () => { buzz(12); if (immersionState.on) { disableImmersion(); setImmersed(false); } else { setImmersed(await enableImmersion()); } };
   const setViz = (i) => { buzz(); $viz.set(((i % VIZ_COUNT) + VIZ_COUNT) % VIZ_COUNT); };
   const { pan } = usePanX({ onNext: () => setViz(viz + 1), onPrev: () => setViz(viz - 1) });
 
   return html`<${Fragment}>
-    <${SpectrumStage} index=${viz} />
+    ${lite ? html`<div class="rv-pulse" data-stage aria-hidden="true">
+      <svg viewBox="-110 -110 220 220">
+        ${kickRow.map((v, i) => html`<path key=${i} stroke=${i === cur ? "var(--color-secondary)" : "currentColor"} stroke-width="5" stroke-linecap="round"
+          opacity=${v || i === cur ? 1 : .3} transform=${`rotate(${i * 22.5 + viz * 3})`} d=${`M0 -63 V-${v ? 98 : 72 + Math.round(9 * Math.sin((viz + 1) * i))}`} />`)}
+      </svg>
+    </div>` : html`<${SpectrumStage} index=${viz} playing=${playing || immersed} />`}
 
     ${""}
     <div class="relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)]" data-playing=${playing ? "on" : "off"} data-gen=${sweep >= 0 ? "on" : "off"} data-scene=${viz}>
+      <div class="rv-heading">
+        <h1>${title}</h1>
+        <button id="gen" data-gen type="button" class="btn btn-ghost gap-2" onClick=${newTrack}>
+          ${Icon("lucide:sparkles", "text-lg")}${T(t, "newBeat")}
+        </button>
+      </div>
       <div class="flex items-center gap-2">
         <div class="flex-1 min-w-0">
           <${Segmented} attr="data-style" scroll variant="outline" label=${T(t, "tabPads")}
@@ -287,8 +301,8 @@ export function rave({ S, screen, openScreen, closeScreen }) {
           onPrev=${() => stepTrack(-1)} onNext=${() => stepTrack(1)}
           keep=${2} moreOpen=${screen === "more"} onMore=${() => openScreen("more")} onMoreClose=${closeScreen}
           actions=${[
-            ...(immersionAvailable ? [{ id: "immersion", icon: "lucide:orbit", label: T(t, "immersion"), onClick: toggleImmersion, active: immersed, pressed: immersed, attr: { "data-immersion": true } }] : []),
-            { id: "gen", icon: "lucide:sparkles", label: T(t, "gen"), onClick: newTrack, tone: "accent", active: sweep >= 0, pulse: sweep >= 0, attr: { "data-gen": true } }]} />
+            ...(immersionAvailable ? [{ id: "immersion", icon: "lucide:orbit", label: T(t, "immersion"), onClick: toggleImmersion, active: immersed, pressed: immersed, attr: { "data-immersion": true } }] : [])
+          ]} />
         ${!audioSupported ? html`<div class="text-xs text-muted text-center">${T(t, "noAudio")}</div>` : null}
       <//>
     </div>
@@ -297,24 +311,16 @@ export function rave({ S, screen, openScreen, closeScreen }) {
 
 export function ravePads({ S, toast, screen, openScreen, closeScreen }) {
   const t = useStore(S.t), loc = useStore(S.locale), tracks = useStore($tracks), bpm = useStore($bpm), playing = useStore($playing), cur = useStore($cur), sweep = useStore($sweep);
+  const rows = useMemo(() => TRACKS.map((tr) => ({
+    id: tr.id, name: T(t, tr.name), label: Icon(tr.icon, "text-base"), values: tracks[tr.id], tone: tr.on,
+  })), [tracks, t]);
   const cellToggle = (tid, s) => { ensure(); $tracks.set({ ...tracks, [tid]: tracks[tid].map((v, i) => (i === s ? !v : v)) }); };
   const save = async () => { try { const list = await SAVES.all(); const rec = { tracks, bpm, riff: $riff.get() }; if (list.find((it) => beatSig(it) === beatSig(rec))) { buzz(); toast?.(T(t, "toastDup", { name: autoName(t, tracks, bpm, list) })); return; } await SAVES.put("p" + Date.now(), { name: autoName(t, tracks, bpm, list), ...rec, fx: $fx.get() }); toast?.(T(t, "toastSaved")); } catch { } };
 
   return html`<${Fragment}>
-    <div class="pb-40 flex flex-col gap-1">
-      ${""}
-      <div class="sticky z-10 -mx-4 px-4 bg-base-100 sf-e2 flex items-center gap-[3px] py-1" style="top:calc(var(--hdr-h) + env(safe-area-inset-top))">
-        <div class="w-7 shrink-0"></div>
-        ${STEPS.map((s) => { const hot = s === sweep ? "bg-accent" : s === cur ? "bg-secondary" : ""; return html`<div class=${`flex-1 h-1 rounded-full transition-colors ${s % 4 === 0 && s > 0 ? "ml-1" : ""} ${hot}`} style=${hot ? "" : "background:var(--sf-track-face)"} key=${s}></div>`; })}
-      </div>
-      ${""}
-      ${TRACKS.map((tr) => { const live = tracks[tr.id].some(Boolean); return html`<div class="flex items-center gap-[3px]" key=${tr.id}>
-        <div class=${`w-7 shrink-0 flex items-center justify-center ${live ? "text-base-content" : "text-muted"}`} title=${T(t, tr.name)}>${Icon(tr.icon, "text-base")}</div>
-        ${""}
-        ${STEPS.map((s) => { const on = tracks[tr.id][s], sw = s === sweep, playhead = sw || s === cur; return html`<button data-cell=${`${tr.id}-${s}`} data-current=${s === cur || null} data-sweep=${sw || null} aria-pressed=${on} aria-label=${`${T(t, tr.name)} ${s + 1}`} onClick=${() => cellToggle(tr.id, s)} key=${s}
-          class=${`relative overflow-hidden flex-1 min-w-0 h-8 rounded touch-manipulation transition-[box-shadow,background-color,transform,scale] duration-150 ${s % 4 === 0 && s > 0 ? "ml-1" : ""} ${on ? `${tr.on} sf-e2` : "sf-inset"} ${sw ? "scale-105" : ""}`}
-          >${playhead ? html`<span class=${`pointer-events-none absolute inset-y-1 left-1/2 -translate-x-1/2 w-1 rounded-full ${sw ? "bg-accent" : "bg-secondary"}`}></span>` : null}</button>`; })}
-      </div>`; })}
+    <div class="pb-40">
+      <${StepGrid} title=${T(t, "tabPads")} zoomLabel=${T(t, "zoomSteps")} steps=${STEPS}
+        rows=${rows} onToggle=${cellToggle} current=${cur} sweep=${sweep} />
     </div>
 
     <${Island} pinned className="w-full max-w-xl">
@@ -376,7 +382,7 @@ export function raveSaved({ S, undo }) {
   const del = async (it) => { const { id, _ts, ...rec } = it; try { await SAVES.remove(id); } catch { } load(); undo?.(async () => { try { await SAVES.put(id, rec); } catch { } load(); }, it.name || T(t, "beatWord")); };
 
   if (!useReveal(list !== null)) return html`<div class="flex flex-col gap-2">${[0, 1, 2].map((i) => html`<div data-skel class="card bg-base-100 rounded-[var(--ms-r)] overflow-hidden" key=${i}><div class="card-body p-3 flex-row items-center gap-3 text-muted"><div class="w-9 h-9 rounded-full sf-inset shrink-0"></div><div class="flex-1 min-w-0 flex flex-col gap-1.5"><div class="truncate font-semibold"><${Scramble} len=${12} /></div><div class="h-5"><${Scramble} len=${16} /></div></div></div></div>`)}</div>`;
-  if (!list.length) return html`<div class="flex flex-col items-center text-base-content/70 py-20 gap-2 text-center px-6">${Icon("lucide:bookmark", "text-4xl")}<span>${T(t, "savedEmpty")}</span></div>`;
+  if (!list.length) return html`<div class="flex flex-col items-center text-base-content/70 py-20 gap-2 text-center px-6">${Icon("lucide:bookmark", "text-4xl")}<span>${T(t, "savedEmpty")}</span><button class="btn btn-primary mt-3" data-edit onClick=${() => S.tab.set("pads")}>${Icon("lucide:grid-3x3", "text-lg")}${T(t, "tabPads")}</button></div>`;
 
   return html`<div class="flex flex-col gap-2">
     ${""}

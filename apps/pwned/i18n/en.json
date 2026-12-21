@@ -31,5 +31,9 @@
   "close": "Close",
   "back": "Back",
   "toastSaved": "Saved",
-  "toastRemoved": "Removed"
+  "toastRemoved": "Removed",
+  "checkTitle": "Check",
+  "visibilityNotice": "Avoid entering a real password on someone else’s device.",
+  "visible": "Visible",
+  "concealed": "Hidden"
 }

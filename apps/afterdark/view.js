@@ -345,6 +345,8 @@ export function afterdark({ S }) {
   const playing = useStore($playing);
   const state = useStore($state);
   const entered = useStore($entered);
+  const lite = document.documentElement.hasAttribute("data-ms-lite");
+  useEffect(() => { env.paused = entered && !playing; }, [entered, playing]);
   const mute = useStore($muted) === "1";
   const dockOpen = useStore($dock) !== "0";
   const stage3d = useStore($stage3d), stage3dWhy = useStore($stage3dWhy);
@@ -388,7 +390,7 @@ export function afterdark({ S }) {
     ${""}
     <div class="dk-bg fixed inset-0 z-0"></div>
     <${GlStage} shader=${new URL("afterdark.frag", import.meta.url)} seed=${((cast[0] || "a").charCodeAt(0) % 13) / 13}
-      vary=${vary} ink=${ink} points=${() => env.pal} zClass="z-0" />
+      vary=${vary} ink=${ink} points=${() => env.pal} dprMax=${lite ? 1 : undefined} live=${() => !env.paused} zClass="z-0" />
     ${""}
     <canvas ref=${stageRef} data-dancers aria-hidden="true" class="fixed inset-0 z-0 w-full h-full pointer-events-none"></canvas>
 
@@ -414,7 +416,7 @@ export function afterdark({ S }) {
       <${Island} tone="dark" className="dk-isle dk-dock shrink-0 flex flex-col gap-[var(--ms-gap)] w-full mx-auto" data-dock=${dockOpen ? "open" : "folded"}>
         <div class="dk-fold"><div class="dk-fold-in flex flex-col gap-[var(--ms-gap)]">
         
-        <${Transport} form locale=${loc} playing=${playing} onToggle=${onToggle} stopIcon=${true}
+        <${Transport} form locale=${loc} playing=${playing} onToggle=${onToggle} stopIcon=${false}
           actions=${[
             { id: "mute", icon: mute ? "lucide:volume-x" : "lucide:volume-2", label: T(t, mute ? "aUnmute" : "aMute"), active: mute, pressed: mute, onClick: () => setMuted(!mute), attr: { "data-mute": "" } },
             { id: "fs", icon: fs ? "lucide:minimize" : "lucide:maximize", label: T(t, fs ? "aExitFs" : "aFs"), active: fs, pressed: fs, onClick: toggleFullscreen, attr: { "data-fs-key": "" } },

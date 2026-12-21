@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "persona",
-  version: "bc43826f66",
+  version: "fda9c5c347",
   precache: [
     "./",
     "./config.js",
@@ -15,6 +15,7 @@ self.MS = {
     "./index.html",
     "./manifest.json",
     "./presence.frag",
+    "./screens.json",
     "./spec.json",
     "./view.js",
     "/_rt/account.js",
@@ -27,6 +28,10 @@ self.MS = {
     "/_rt/authwall.js",
     "/_rt/backend.js",
     "/_rt/build.js",
+    "/_rt/catalogue-data.js",
+    "/_rt/catalogue-row.js",
+    "/_rt/catalogue.css",
+    "/_rt/catalogue.js",
     "/_rt/characters.config.js",
     "/_rt/characters.js",
     "/_rt/chrome.js",
@@ -41,6 +46,7 @@ self.MS = {
     "/_rt/enrich.js",
     "/_rt/feed.config.js",
     "/_rt/feed.js",
+    "/_rt/folio.css",
     "/_rt/fx.js",
     "/_rt/gate.js",
     "/_rt/geomag.js",
@@ -63,6 +69,7 @@ self.MS = {
     "/_rt/personavoice.js",
     "/_rt/playback.js",
     "/_rt/player.js",
+    "/_rt/present.js",
     "/_rt/profile.config.js",
     "/_rt/profile.js",
     "/_rt/qrcode.js",

@@ -1,0 +1,5 @@
+{
+  "cast": {"layout":"form"},
+  "log": {"layout":"saved"},
+  "me": {"layout":"profile","caption":{"uk":"Журнал питань","en":"My questions"},"shortcut":"log"}
+}

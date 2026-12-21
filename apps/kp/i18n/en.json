@@ -28,5 +28,8 @@
   "close": "Close",
   "refresh": "Refresh",
   "toastSaved": "Saved",
-  "toastRemoved": "Removed"
+  "toastRemoved": "Removed",
+  "peak": "Peak",
+  "threshold": "Threshold",
+  "kpLoading": "Updating Kp…"
 }

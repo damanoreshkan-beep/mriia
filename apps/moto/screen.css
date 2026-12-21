@@ -1,0 +1,25 @@
+[data-moto] .ride-dial {border-radius:var(--ms-r)}
+[data-moto]:not([data-moto=hud]) .ride-dial {background:transparent;box-shadow:none}
+.ride-wait {position:absolute;inset:auto .45rem .45rem;display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--color-secondary);font:500 .88rem/1.3 var(--font-mono)}
+[data-moto=hud] .ride-wait {color:inherit}
+[data-moto][data-on="0"] .ride-dial > :first-child {padding-bottom:1.85rem}
+.ride-meters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ms-gap)}
+.ride-meters > * {min-width:0}
+[data-moto] :is(#go,#look) {min-height:2.85rem}
+[data-moto] #look {min-width:2.85rem}
+.ride-log-title,.ride-blank h1 {font-size:1.28rem;font-weight:570;letter-spacing:-.03em}
+.ride-blank {display:grid;align-content:center;gap:.95rem}
+.ride-blank h2 {font-size:var(--mr-display);font-weight:550;line-height:1.13;letter-spacing:-.035em;text-wrap:balance}
+.ride-blank p {line-height:1.45;color:var(--mr-quiet)}
+.ride-blank button {min-height:3.1rem}
+html[data-mr-page=log] [data-log] [data-panel-title] {font-size:.92rem;line-height:1.3;letter-spacing:0;text-transform:none;text-wrap:pretty}
+html[data-ms-lite] .ride-dial .animate-pulse {animation:none}
+@container (width < 20rem) {
+  .ride-meters {gap:.4rem}
+  .ride-meters > * {padding-inline:.25rem;font-size:.9rem}
+  .ride-meters > * > :is(:first-child,:last-child) {letter-spacing:0;font-size:.72rem;white-space:normal;overflow-wrap:anywhere}
+}
+@media (max-height:460px) {
+  .ride-wait {font-size:.78rem}
+  .ride-meters > * {padding-block:.35rem}
+}

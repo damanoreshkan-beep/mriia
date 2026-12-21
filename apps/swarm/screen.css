@@ -1,0 +1,15 @@
+[data-swarm] [data-readout] > div:first-child { align-items:center; gap:.3rem }
+[data-swarm] [data-readout] > div:first-child > div { gap:.3rem }
+[data-swarm] [data-readout] [data-fire] { background:color-mix(in srgb,var(--color-base-100) 82%,transparent); border:2px solid var(--app-accent); box-shadow:0 0 0 .28rem #0005 }
+[data-swarm] :is([data-pause],[data-sound],[data-records]) { min-height:2.5rem; min-width:2.5rem }
+[data-swarm] .swarm-resume { position:absolute; inset:0; margin:auto; width:max-content; max-width:90%; height:max-content; min-height:3rem; padding:.7rem 1.2rem; border-radius:3rem; background:var(--color-primary); color:var(--color-primary-content); pointer-events:auto; display:flex; gap:.5rem; align-items:center }
+html[data-ms-lite] [data-swarm] [data-fire] { transition:none; box-shadow:none }
+@media (max-height:460px) {
+  [data-swarm] [data-readout] { padding:.35rem }
+  [data-swarm] [data-fire] { bottom:.65rem; right:.65rem; width:3.75rem; height:3.75rem }
+}
+.swarm-primer { display:flex; gap:.55rem; align-items:center; justify-content:center; margin-bottom:.4rem; font-size:1.25rem; }
+.swarm-primer iconify-icon:nth-child(2) { font-size:.8rem; }
+@media (max-height:490px) { .swarm-primer { display:none; } }
+[data-swarm] [data-pause] { width:2.5rem; pointer-events:auto; }
+[data-swarm] [data-pause] #play { width:2.5rem; height:2.5rem; min-height:2.5rem; }

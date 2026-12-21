@@ -5,7 +5,7 @@
   "toastSaved": "Збережено",
   "toastRemoved": "Вилучено",
   "tabWatch": "Ефір",
-  "tabMe": "Профіль",
+  "tabMe": "Я",
   "profTagline": "Побач сигнали LoRa довкола себе — датчики, лічильники, трекери. Потрібен приймач HackRF.",
   "profTheme": "Темна тема",
   "profLang": "Мова",
@@ -15,7 +15,7 @@
   "installDesc": "Додай на головний екран для повноекранного режиму.",
   "installIosHint": "Натисни «Поділитися», далі «На екран Домівка».",
   "installGenericHint": "Відкрий меню браузера та обери «Встановити».",
-  "connectTitle": "Підключи свій HackRF",
+  "connectTitle": "HackRF не під’єднано",
   "connectBody": "Під’єднай HackRF до телефона кабелем USB-C OTG і надай доступ. Він стежить за LoRa-діапазоном на пристрої — чирпи у водоспаді, і декодує пакети в сирі байти.",
   "connectBtn": "Підключити HackRF",
   "noUsb": "Цей браузер не має WebUSB. Відкрий у Chrome на Android або десктопі.",
@@ -26,5 +26,6 @@
   "packets": "Декодовані пакети",
   "crcOk": "CRC OK",
   "crcBad": "CRC збій",
-  "disconnect": "Відключити"
+  "disconnect": "Відключити",
+  "deviceHelp": "Про режим LoRa"
 }

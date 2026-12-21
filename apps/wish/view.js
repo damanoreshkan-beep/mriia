@@ -305,9 +305,20 @@ export function wish({ S, closeScreen, confirm, undo }) {
 
   return html`<${Fragment}>
     ${!ready ? null : lists.length === 0 ? html`
-      <div class="flex flex-col items-center justify-center text-center gap-3 py-16 px-6 text-base-content/70" data-lists="0">
-        ${Icon("lucide:gift", "text-5xl text-muted")}
-        <div class="font-semibold text-base-content">${T(t, "emptyListTitle")}</div>
+      <div class="wish-intro" data-lists="0">
+        <h1>${T(t, "title")}</h1>
+        <svg viewBox="0 0 320 240" aria-hidden="true" fill="none" stroke="var(--color-secondary)" stroke-linejoin="round" stroke-width="2">
+          ${Array.from({ length: 10 }, (_, n) => html`<ellipse key=${n} cx="160" cy="127" rx=${142-n*3} ry=${34+n*3} transform=${`rotate(${n*7-35} 160 127)`} opacity=".35" stroke-width=".8" />`)}
+          <g transform="rotate(-8 160 132)">
+            <rect x="96" y="106" width="128" height="90" rx="8" fill="var(--color-base-100)" />
+            <rect x="90" y="86" width="140" height="26" rx="6" fill="var(--color-base-100)" />
+            <path d="M148 86h24v110h-24z" fill="var(--color-secondary)" />
+            <path d="M160 86Q101 87 111 57Q128 25 160 86Q188 25 209 57Q219 87 160 86Z" stroke="var(--color-accent)" stroke-width="6"/>
+          </g>
+          <path d="M58 54v18M49 63h18M259 169v24M247 181h24" stroke="var(--color-accent)" stroke-linecap="round"/>
+        </svg>
+        <h2>${T(t, "emptyListTitle")}</h2>
+        <p>${T(t, "firstHint")}</p>
         <button id="empty-add-list" class="btn btn-primary gap-2 mt-1" onClick=${openListAdd}>${Icon("lucide:plus")} ${T(t, "addFirstList")}</button>
         ${idbSupported ? null : html`<div class="text-xs text-warning mt-2">${T(t, "noStore")}</div>`}
       </div>` : html`
@@ -323,26 +334,29 @@ export function wish({ S, closeScreen, confirm, undo }) {
             </div>
             <div class="text-sm text-base-content/70 mt-0.5 flex flex-wrap items-center gap-x-2">
               <span>${T(t, "nWishes", { n: pending.length })}</span>
+              ${granted.length ? html`<button class="wish-jump" onClick=${() => document.getElementById("granted-list")?.focus()}>
+                ${T(t, "grantedSection")} · ${granted.length}
+              </button>` : null}
               ${totals.map((x) => html`<span key=${x.currency} class="font-mono tabular-nums">· ${fmtMoney(x.sum, x.currency)}</span>`)}
             </div>
           </div>
         </div>
 
         ${pending.length === 0 && granted.length === 0 ? html`
-          <div class="flex flex-col items-center justify-center text-center gap-3 py-12 px-6 text-base-content/70">
+          <div class="wish-blank">
             ${Icon("lucide:sparkles", "text-4xl text-muted")}
             <div class="font-semibold text-base-content">${T(t, "emptyWishTitle")}</div>
             <button id="empty-add-wish" class="btn btn-primary gap-2 mt-1" onClick=${openWishAdd}>${Icon("lucide:plus")} ${T(t, "addFirstWish")}</button>
           </div>` : html`
           <div class="flex flex-col gap-2.5">
             ${pending.map((w) => html`<${WishCard} key=${w.id} w=${w} list=${activeList} t=${t} onOpen=${openDetail} />`)}
-            ${granted.length ? html`<div class="flex items-center gap-2 mt-2 mb-0.5 text-sm font-semibold text-base-content/70">
+            ${granted.length ? html`<div id="granted-list" tabindex="-1" class="flex items-center gap-2 mt-2 mb-0.5 text-sm font-semibold text-base-content/70">
               ${Icon("lucide:check-circle", "text-base text-success")} ${T(t, "grantedSection")} · ${granted.length}</div>` : null}
             ${granted.map((w) => html`<${WishCard} key=${w.id} w=${w} list=${activeList} t=${t} onOpen=${openDetail} />`)}
           </div>`}
 
         <div class="flex items-center gap-2 mt-1">
-          <button id="add-wish" class="btn btn-primary flex-1 gap-2" onClick=${openWishAdd}>${Icon("lucide:plus")} ${T(t, "addWish")}</button>
+          ${pending.length || granted.length ? html`<button id="add-wish" class="btn btn-primary flex-1 gap-2" onClick=${openWishAdd}>${Icon("lucide:plus")} ${T(t, "addWish")}</button>` : null}
           <button class="btn btn-square" aria-label=${T(t, "export")} onClick=${exportData}>${Icon("lucide:download")}</button>
           <label class="btn btn-square" aria-label=${T(t, "import")}>${Icon("lucide:upload")}
             <input type="file" accept="application/json" class="hidden" onChange=${(e) => e.target.files[0] && importData(e.target.files[0])} /></label>

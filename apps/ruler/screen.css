@@ -1,0 +1,22 @@
+.measure-head {display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap}
+.measure-head h1 {font-size:1.28rem;font-weight:570;letter-spacing:-.03em}
+.measure-head span {font:500 .84rem/1.35 var(--font-mono);color:var(--color-secondary)}
+.measure-field {position:relative;overflow:hidden;height:clamp(12rem,46dvh,28rem);border-radius:var(--ms-r);box-shadow:var(--sf-sink2)}
+.measure-field[data-idle="1"] {height:auto;box-shadow:none}
+.measure-field[data-idle="1"] canvas {position:absolute;inset:0;visibility:hidden}
+.measure-blank {display:grid;align-content:center;justify-items:center;gap:.85rem;padding:.5rem 0;text-align:center}
+.measure-blank p {font-size:1rem;text-wrap:pretty;line-height:1.45}
+.measure-actions {display:flex;gap:.65rem;align-items:center;min-width:0}
+.measure-actions button {min-height:2.9rem}
+.measure-actions #add {border-radius:99rem}
+.measure-actions :is(#undo,#clear) {min-width:2.75rem}
+html[data-mr-page=ruler] [data-readout] > div:nth-child(2) {flex-wrap:wrap;font-size:.86rem}
+@media (max-width:330px) {
+  .measure-actions {display:grid;grid-template-columns:repeat(2,1fr)}
+  .measure-actions #add {grid-column:span 2}
+  .measure-actions :is(#undo,#clear) {width:100%}
+}
+@media (max-height:510px) {
+  .measure-field {height:35dvh}
+  .measure-blank {padding:.2rem 0}
+}

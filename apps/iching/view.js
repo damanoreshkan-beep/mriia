@@ -180,7 +180,7 @@ export function iching({ S, screen, openScreen, closeScreen }) {
 
   return html`<${Fragment}>
     ${""}
-    <${HeroStage} shader=${new URL("hero.wgsl", import.meta.url)} seed=${packSeed(shuffling ?? (r ? r.lines : null) ?? [7, 7, 7, 7, 7, 7])} />
+    ${document.documentElement.hasAttribute("data-ms-lite") ? null : html`<${HeroStage} shader=${new URL("hero.wgsl", import.meta.url)} seed=${packSeed(shuffling ?? (r ? r.lines : null) ?? [7, 7, 7, 7, 7, 7])} />`}
 
     ${""}
     <div class="ms-stage z-10 flex flex-col items-center pointer-events-none" data-ic-state=${shuffling ? "shuffle" : r ? "cast" : "empty"}>
@@ -203,7 +203,6 @@ export function iching({ S, screen, openScreen, closeScreen }) {
             </div>
           </button>`
         : html`<div data-live class="pointer-events-auto flex flex-col items-center gap-3 text-center">
-            <${CastOrb} form=${IDLE} hold=${screen === "ask"} />
             <div class="ic-pane flex flex-col items-center gap-2 rounded-[var(--ms-r)] px-[calc(var(--ms-pad)*1.5)] py-[var(--ms-pad)]">
               <span class="text-base-content/90">${T(t, "emptyCast")}</span>
               <span class="text-sm text-muted">${T(t, "emptyCastHint")}</span>
@@ -461,6 +460,7 @@ export function ichingLog({ S, screen, openScreen, closeScreen, confirm, undo })
       ${Icon("lucide:scroll-text", "text-4xl text-muted")}
       <span class="text-base-content/80">${T(t, "logEmpty")}</span>
       <span class="text-sm text-muted">${T(t, "logEmptyHint")}</span>
+      <button class="btn btn-primary rounded-full mt-2" onClick=${() => S.tab.set("cast")}>${T(t, "askTitle")}</button>
     </div>`;
   }
 

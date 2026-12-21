@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "podoba",
-  version: "573b0f30a5",
+  version: "666ed65f26",
   precache: [
     "./",
     "./config.js",
@@ -14,6 +14,8 @@ self.MS = {
     "./index.html",
     "./manifest.json",
     "./podoba.frag",
+    "./screen.css",
+    "./screens.json",
     "./spec.json",
     "./state.js",
     "./view.js",
@@ -42,6 +44,7 @@ self.MS = {
     "/_rt/enrich.js",
     "/_rt/feed.config.js",
     "/_rt/feed.js",
+    "/_rt/folio.css",
     "/_rt/fx.js",
     "/_rt/gate.js",
     "/_rt/geomag.js",
@@ -70,6 +73,7 @@ self.MS = {
     "/_rt/permissions.js",
     "/_rt/playback.js",
     "/_rt/player.js",
+    "/_rt/present.js",
     "/_rt/profile.config.js",
     "/_rt/profile.js",
     "/_rt/qrcode.js",

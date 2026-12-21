@@ -1,0 +1,4 @@
+{
+  "shoot": {"layout":"camera"},
+  "me": {"layout":"profile","caption":{"uk":"Доступ до камери","en":"Camera access"}}
+}

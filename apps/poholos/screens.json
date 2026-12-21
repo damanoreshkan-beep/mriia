@@ -1,0 +1,7 @@
+{
+  "room": {"layout":"device"},
+  "pub": {"layout":"feed"},
+  "dm": {"layout":"empty"},
+  "logs": {"layout":"device"},
+  "me": {"layout":"profile","caption":{"uk":"Профіль і доступ","en":"Profile and access"}}
+}

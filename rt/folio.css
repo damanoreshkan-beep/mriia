@@ -1,0 +1,64 @@
+html[data-mr-app] {
+  --mr-hairline: color-mix(in srgb, var(--color-base-content) 16%, transparent);
+  --mr-quiet: var(--color-base-muted, color-mix(in srgb, var(--color-base-content) 72%, var(--color-base-100)));
+  --mr-wash: color-mix(in srgb, var(--color-secondary) 9%, var(--color-base-100));
+  --mr-display: clamp(1.48rem, 7vw, 2rem);
+}
+.mr-account { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.mr-identity { display: flex; gap: 1rem; align-items: center; padding-block: .4rem .8rem; }
+.mr-portrait { display: grid; flex: none; place-items: center; width: clamp(3rem, 18vw, 4.875rem); aspect-ratio: 1; }
+.mr-portrait > * { grid-area: 1 / 1; }
+.mr-portrait [data-mascot] {
+  display: block; width: 100%; height: 100%; margin: 0;
+  background: var(--ds-mascot) no-repeat center / contain;
+}
+.mr-portrait iconify-icon { font-size: 2rem; }
+html:not([data-ms-lite]) .mr-portrait [data-mascot] + iconify-icon { display: none; }
+.mr-intro { min-width: 0; overflow-wrap: anywhere; }
+.mr-intro h1 { font-size: var(--mr-display); letter-spacing: -.042em; line-height: 1.1; font-weight: 650; }
+.mr-intro :is(button,p) { color: var(--mr-quiet); font-size: .925rem; line-height: 1.27; }
+.mr-intro p { margin: .4rem 0 0; }
+.mr-intro button { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; text-align: start; }
+.mr-intro button b { font: 600 .8rem var(--font-mono); color: var(--color-base-content); }
+.mr-intro button iconify-icon { flex: none; }
+.mr-account [data-profile] { gap: .75rem; padding-top: 0; min-width: 0; }
+.mr-account :is([data-app-card],[data-settings],[data-appearance]) {
+  box-shadow: none; background: none; border: 0; border-radius: 0; overflow: visible;
+}
+.mr-account [data-app-card] { order: 2; border-block-start: 1px solid var(--mr-hairline); }
+.mr-account [data-appearance] { order: -1; }
+.mr-account [data-settings] { order: 1; }
+.mr-account [data-profile] > :last-child { order: 3; }
+.mr-account [data-app-card] .card-body { padding: .8rem 0; gap: .8rem; }
+.mr-account [data-app-card] .card-body > :first-child { order: 2; }
+.mr-account [data-app-card] :is(.pf-hero,.font-bold.truncate) { display: none; }
+.mr-account .pf-acts { border: 0; padding-top: 0; }
+.mr-account .pf-acts > * { min-height: 2.75rem; }
+.mr-account [data-appearance] > .card-body { padding: 0 0 .75rem; gap: .85rem; }
+.mr-account [data-appearance] :is([data-mode],[data-tone-id],[data-material-id]) { min-height: 2.75rem; }
+.mr-account [data-appearance] [data-material-id] { min-width: 2.75rem; }
+.mr-account [data-appearance] [data-thumb] { width: 2.625rem; height: 2.625rem; }
+.mr-account [data-settings] > * { border-block-start: 1px solid var(--mr-hairline); min-height: 3.2rem; padding-inline: .25rem; }
+.mr-account #p-lang > * { min-height: 2.5rem; }
+.mr-account [data-settings] .truncate { white-space: normal; overflow-wrap: anywhere; }
+.mr-account :where(button, a):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+html[data-ms-lite] .mr-portrait [data-mascot] { display: none; background: none; }
+html[data-ms-lite] .mr-portrait { width: 2.75rem; }
+@media (max-width: 320px), (max-height: 490px) {
+  .mr-identity { padding: 0; gap: .65rem; }
+  .mr-portrait { width: 2.8rem; }
+  .mr-intro h1 { font-size: 1.375rem; }
+  .mr-account [data-appearance] > .card-body { gap: .5rem; }
+  .mr-account [data-appearance] [data-thumb] { width: 2.25rem; height: 2.25rem; }
+  .mr-account [data-display] span { padding-inline: .125rem; }
+}
+html[data-ms-lite] [data-device-art] { display: none; }
+@media (max-height: 510px) {
+  [data-device-art] { display: none; }
+}
+@media (min-width: 301px) and (max-width: 389px) {
+  nav[data-dock]:has(> button:nth-child(5)) > button {
+    min-width: 2.75rem;
+    padding-inline: clamp(.25rem, 15vw - 2.75rem, .875rem);
+  }
+}

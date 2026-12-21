@@ -1,0 +1,18 @@
+[data-rave][data-entered=no] [data-dock] { display:none }
+[data-rave][data-entered=no] .dk-void > div:has([data-enter]) { justify-content:flex-end; padding:0 0 .8rem }
+[data-rave] [data-enter] { flex-direction:row; width:min(92%,24rem); min-height:3.4rem; border-radius:3rem; padding:.45rem 1.15rem; background:var(--color-primary); color:var(--color-primary-content); justify-content:center }
+[data-rave] [data-enter] .dk-enter-ring { width:2.1rem; height:2.1rem; animation:none; border:none; background:none; box-shadow:none; backdrop-filter:none }
+[data-rave] [data-enter] .dk-enter-ring iconify-icon { font-size:1.55rem }
+[data-rave] [data-enter] .dk-ink { font:550 1.07rem/1.26 Geist,sans-serif; text-transform:none; letter-spacing:0; color:inherit; text-shadow:none }
+[data-cast-tab] .ad-selected { display:flex; gap:.45rem; overflow-x:auto; padding:.45rem .12rem; scrollbar-width:none; scroll-snap-type:x proximity }
+[data-cast-tab] .ad-selected button { flex:none; display:inline-flex; gap:.4rem; align-items:center; min-height:2.75rem; background:var(--color-base-100); border-radius:2rem; padding:.4rem .8rem; scroll-snap-align:start; font-size:.84rem; border:1px solid color-mix(in srgb,var(--color-secondary) 42%,transparent) }
+[data-cast-tab] .ad-selected iconify-icon { color:var(--color-secondary) }
+[data-cast-tab] .ad-char { opacity:1; position:relative }
+[data-cast-tab] .ad-char .ad-art img { filter:none }
+[data-cast-tab] .ad-char .ad-face { width:min(100%,4.5rem); height:auto; aspect-ratio:1 }
+[data-cast-tab] .ad-char > span:last-child { font-size:.82rem }
+[data-cast-tab] .ad-tick { position:absolute; top:.2rem; right:.2rem; color:var(--color-primary-content); background:var(--color-primary); border-radius:50%; font-size:.86rem; padding:.18rem }
+[data-cast-tab] [data-cast-section], [data-cast-tab] [data-move] { min-height:2.7rem }
+[data-cast-tab] [data-char-grid] { gap:.8rem .35rem }
+html[data-ms-lite] :is([data-rave] .dk-isle,[data-cast-tab] .ad-char,[data-cast-tab] [data-move]) { backdrop-filter:none; animation:none; transition:none }
+@media (max-width:330px) { [data-cast-tab] [data-char-grid] { grid-template-columns:repeat(3,minmax(0,1fr)) } }

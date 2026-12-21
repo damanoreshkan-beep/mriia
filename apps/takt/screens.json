@@ -1,0 +1,6 @@
+{
+  "air": {"layout":"stage"},
+  "stations": {"layout":"shop"},
+  "dash": {"layout":"mixer"},
+  "me": {"layout":"profile","caption":{"uk":"Станція та сцена","en":"Station and stage"}}
+}

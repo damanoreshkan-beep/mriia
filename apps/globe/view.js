@@ -44,6 +44,7 @@ export function globe({ S }) {
   const [sel, setSel] = useState(null);
   const [q, setQ] = useState("");
   const [focus, setFocus] = useState(null);
+  const lite = document.documentElement.hasAttribute("data-ms-lite");
   const f = sel ? facts[sel] : null;
   const ql = q.trim().toLowerCase();
   const matches = ql ? LIST.filter((c) => c.n.toLowerCase().includes(ql) || (c.nUk || "").toLowerCase().includes(ql)).slice(0, 6) : [];
@@ -55,17 +56,19 @@ export function globe({ S }) {
   const row = (icon, label, val) => val ? html`<div class="flex items-start gap-2.5 py-2"><span class="text-muted shrink-0 w-5 text-center mt-0.5">${Icon(icon)}</span><div class="min-w-0"><div class=${LABEL}>${T(t, label)}</div><div class="font-medium break-words">${val}</div></div></div>` : null;
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)]" data-sel=${sel || ""} data-matches=${matches.length}>
-    <${Globe} selected=${sel} focus=${focus} onPick=${pick} spin=${!sel} />
+    <${Globe} selected=${sel} focus=${focus} onPick=${pick} spin=${!lite && !sel && !ql} height=${ql ? 220 : 340} />
 
-    <label class="input flex items-center gap-2 h-auto min-h-[var(--ms-ctl)] rounded-[var(--ms-r)]">${Icon("lucide:search", "text-lg text-muted")}<textarea rows="1" data-line enterkeyhint="search" id="country-search" class="grow leading-6 py-1.5 bg-transparent outline-none border-0" placeholder=${T(t, "search")} autocomplete="off" value=${q} onInput=${(e) => setQ(e.target.value)}></textarea></label>
-    ${matches.length ? html`<div class="flex flex-col gap-1 ms-stagger" id="matches">${matches.map((c, i) => html`<button class="gl-pick btn btn-ghost justify-start gap-2.5 ms-press" style=${`--i:${i}`} data-id=${c.id} key=${c.id} onClick=${() => choose(c)}><span class="gl-mark" data-form=${formOf(c.id)} aria-hidden="true"><svg viewBox="0 0 1 1" class="gl-form"><path d=${pathOf(formOf(c.id))} /></svg><span class="gl-mark-code">${iso(c.flag)}</span></span>${c.n}</button>`)}</div>` : null}
+    ${!ql && !sel ? html`<p class="gl-note">${T(t, "hint")}</p>` : null}
+    <div class="gl-search input flex items-center gap-2 h-auto min-h-[var(--ms-ctl)] rounded-[var(--ms-r)]">${Icon("lucide:search", "text-lg text-muted")}<textarea rows="1" data-line enterkeyhint="search" id="country-search" aria-label=${T(t, "search")} onKeyDown=${(e) => { if (!e.isComposing && e.key === "Enter") { e.preventDefault(); if (matches[0]) choose(matches[0]); } }} class="grow leading-6 py-1.5 bg-transparent outline-none border-0" placeholder=${T(t, "search")} autocomplete="off" value=${q} onInput=${(e) => setQ(e.target.value)}></textarea>${q ? html`<button type="button" class="btn btn-ghost btn-circle btn-sm" aria-label=${T(t, "clear")} onClick=${() => setQ("")}>${Icon("lucide:x")}</button>` : null}</div>
+    ${ql && !matches.length ? html`<p role="status" class="gl-note">${T(t, "noMatch")}</p>` : null}
+    ${matches.length ? html`<div class="flex flex-col gap-1 ms-stagger" id="matches">${matches.map((c, i) => html`<button class="gl-pick btn btn-ghost justify-start gap-2.5 ms-press" style=${`--i:${i}`} data-id=${c.id} key=${c.id} onClick=${() => choose(c)}><span class="gl-mark" data-form=${formOf(c.id)} aria-hidden="true"><svg viewBox="0 0 1 1" class="gl-form"><path d=${pathOf(formOf(c.id))} /></svg><span class="gl-mark-code">${iso(c.flag)}</span></span>${loc === "uk" && c.nUk || c.n}</button>`)}</div>` : null}
 
     ${f
       ? html`<${Panel} data-facts=${sel}>
           <div class="flex items-center gap-3">
             ${""}
             <${CountryOrb} id=${sel} code=${iso(f.flag)} />
-            <div class="min-w-0"><div class="font-bold text-lg leading-tight break-words">${f.n}</div><div class="text-sm text-muted">${f.reg}${f.sub ? " · " + f.sub : ""}</div></div>
+            <div class="min-w-0"><div class="font-bold text-lg leading-tight break-words">${loc === "uk" && f.nUk ? f.nUk + " · " + f.n : f.n}</div><div class="text-sm text-muted">${f.reg}${f.sub ? " · " + f.sub : ""}</div></div>
           </div>
           <div class="divide-y divide-base-300/40">
             ${row("lucide:landmark", "fCapital", f.cap)}

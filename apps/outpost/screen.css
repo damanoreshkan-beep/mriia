@@ -1,0 +1,21 @@
+[data-op-state] { gap: 1rem }
+.op-title { width: min(100%, 440px); font-weight: 560; letter-spacing: -.05em; font-size: clamp(1.65rem, 7vw, 2.25rem); line-height: 1.12; text-wrap: balance }
+.op-core .op-orb { width: clamp(6rem, 22dvh, 11rem) }
+.op-bank [data-fader] { border-bottom: 1px solid var(--mr-hairline) }
+.op-bank [data-fader] output { width: 3.5rem; flex-shrink: 0; text-align: right; color: var(--color-secondary); font: 540 .9rem ui-monospace, monospace }
+.op-bank [data-level] input { width: 100%; min-height: 1.75rem }
+.op-bank [data-level] > span { flex-direction: column; align-items: stretch }
+[data-ms-lite] :is(.op-wash, .op-rim .b1, .op-rim .b2, .op-fill) { display: none }
+[data-ms-lite] .op-led { animation: none }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-ms-lite]) .op-core .op-orb { animation: op-fold linear both; animation-timeline: scroll(root block); animation-range: 0 10rem }
+    @keyframes op-fold { to { scale: .66 } }
+  }
+}
+@media (height < 580px) {
+  [data-op-state] { gap: .5rem }
+  .op-core .op-orb { width: 4.75rem }
+  .op-title { font-size: 1.35rem }
+  .op-bank [data-fader] { padding-block: .3rem }
+}

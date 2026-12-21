@@ -1,8 +1,7 @@
 import { html } from "htm/preact";
-import { Fragment } from "preact";
 import { useState, useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
-import { animate } from "motion";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { state as pstate } from "/_rt/pendulum.js";
 import { gate } from "/_rt/gate.js";
@@ -30,20 +29,30 @@ const AMP = 15;
 const ADVANCE = 6;
 const PULSE_MS = 700;
 const GATE_PH = 0.12;
-const PIVOT = "9vh";
-const ARM = "47vh";
+
 
 const poleInk = (w) => (0.7 + 0.3 * w).toFixed(3);
 
 export function pendulum({ S }) {
   const t = useStore(S.t);
   const [durIdx, setDurIdx] = useState(0);
+  const lite = liteDisplay(useStore($displayMode));
+  const [hint, setHint] = useState(() => { try { return !localStorage.getItem("pendulum.turned"); } catch { return true; } });
 
   const armRef = useRef(), bobRef = useRef();
   const aRef = useRef(), bRef = useRef();
-  const aWrapRef = useRef(), bWrapRef = useRef();
   const totalRef = useRef(0), advanceAtRef = useRef(ADVANCE), pulseAtRef = useRef(-PULSE_MS);
 
+  const turn = () => {
+    setHint(false);
+    try { localStorage.setItem("pendulum.turned", "1"); } catch { }
+    advance();
+  };
+  useEffect(() => {
+    if (!hint) return;
+    const timeout = setTimeout(() => setHint(false), 6000);
+    return () => clearTimeout(timeout);
+  }, [hint]);
   const advance = () => { pulseAtRef.current = performance.now(); buzz(); setDurIdx((i) => (i + 1) % N); advanceAtRef.current = totalRef.current + ADVANCE; };
 
   const paint = (st, bloom) => {
@@ -57,28 +66,31 @@ export function pendulum({ S }) {
   useEffect(() => {
     if (gate) return;
     const reduce = reduced();
-    let raf, startT = performance.now(), runLast = 0;
+    let raf, timer, startT = performance.now(), runLast = 0, hiddenAt = null;
     const loop = (now) => {
       const st = pstate(now - startT, PERIOD, AMP);
       if (reduce) st.angle = 0;
-      paint(st, Math.sin(clamp01((now - pulseAtRef.current) / PULSE_MS) * Math.PI));
+      paint(st, reduce ? 0 : Math.sin(clamp01((now - pulseAtRef.current) / PULSE_MS) * Math.PI));
       if (st.breath !== runLast) {
         runLast = st.breath; totalRef.current += 1;
         if (totalRef.current >= advanceAtRef.current) advance();
       }
-      raf = requestAnimationFrame(loop);
+      if (reduce || lite) timer = setTimeout(() => loop(performance.now()), reduce ? 500 : 1000 / 24);
+      else raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  useEffect(() => {
-    if (gate || reduced() || !aWrapRef.current || !bWrapRef.current) return;
-    const opts = { ease: "easeInOut", repeat: Infinity, repeatType: "mirror" };
-    const a1 = animate(aWrapRef.current, { y: [-6, 6] }, { duration: 5.6, ...opts });
-    const a2 = animate(bWrapRef.current, { y: [6, -6] }, { duration: 6.7, delay: 0.5, ...opts });
-    return () => { a1.stop(); a2.stop(); };
-  }, []);
+    const pause = () => { clearTimeout(timer); cancelAnimationFrame(raf); };
+    const resume = () => {
+      pause();
+      const now = performance.now();
+      if (document.hidden) { hiddenAt = now; return; }
+      if (hiddenAt != null) startT += now - hiddenAt;
+      hiddenAt = null;
+      loop(now);
+    };
+    resume();
+    document.addEventListener("visibilitychange", resume);
+    return () => { pause(); document.removeEventListener("visibilitychange", resume); };
+  }, [lite]);
 
   const fillRef = useRef(), rimRef = useRef(), formRef = useRef();
   useLayoutEffect(() => {
@@ -99,28 +111,20 @@ export function pendulum({ S }) {
   const init = gate ? pstate(GATE_PH * PERIOD, PERIOD, AMP) : pstate(0, PERIOD, AMP);
   const poleStyle = (w) => `opacity:${poleInk(w)};color:${w >= 0.5 ? "var(--color-accent)" : "inherit"}`;
 
-  return html`<${Fragment}>
-    <!-- full-screen pendulum body; tap (or Enter) turns to the next duality -->
-    <button data-stage data-pair=${durIdx} type="button" class="fixed inset-0 z-0 overflow-hidden cursor-pointer appearance-none bg-transparent border-0 p-0 block" onClick=${advance} aria-label=${T(t, "aTurn")}>
-      <div aria-hidden="true">
-        <div ref=${armRef} style=${`position:absolute;left:50%;top:${PIVOT};transform-origin:top center;transform:rotate(${init.angle.toFixed(2)}deg)`}>
-          <div style="position:absolute;top:-5px;left:-5px;width:9px;height:9px;border-radius:9999px;background:var(--color-base-content);opacity:0.35"></div>
-          <div style=${`width:2px;height:${ARM};margin-left:-1px;background:linear-gradient(to bottom, transparent, color-mix(in oklch, var(--color-base-content) 70%, transparent));opacity:0.28`}></div>
-          <div ref=${bobRef} data-bob data-form=${FORM[durIdx]} style=${`position:absolute;top:${ARM};left:0;width:6rem;height:6rem;transform:translate(-50%,-50%)`}>
+  return html`<button data-stage data-pair=${durIdx} type="button" class="ms-stage pd-stage" onClick=${turn} aria-label=${`${T(t, aKey)}, ${T(t, bKey)}. ${T(t, "aTurn")}`}>
+    <div class="pd-poles">
+      <span ref=${aRef} data-pole data-pole-a style=${poleStyle(init.weightA)}>${T(t, aKey)}</span>
+      <span ref=${bRef} data-pole data-pole-b style=${poleStyle(init.weightB)}>${T(t, bKey)}</span>
+    </div>
+    <div class="pd-orbit" aria-hidden="true">
+      <div class="pd-bearing" ref=${armRef} style=${`transform:rotate(${init.angle.toFixed(2)}deg)`}>
+        <div class="pd-weight" ref=${bobRef} data-bob data-form=${FORM[durIdx]}>
             <div class="pd-halo" style="position:absolute;left:50%;top:50%;width:15rem;height:15rem;transform:translate(-50%,-50%)"></div>
             <div ref=${fillRef} class="pd-bob" style="position:absolute;inset:0"></div>
             <svg ref=${rimRef} class="pd-rim" viewBox="0 0 1 1"><path class="b1" /><path class="b2" /><path class="e" /></svg>
-          </div>
         </div>
       </div>
-    </button>
-
-    <!-- the two pole words, floating above the orb; the one the breath favours takes the accent -->
-    <div class="fixed inset-x-0 z-10 pointer-events-none flex justify-center px-4" style="top:27vh">
-      <div class="grid grid-cols-2 gap-5 w-full max-w-sm text-center">
-        <div ref=${aWrapRef} style="will-change:transform"><div ref=${aRef} data-pole data-pole-a class="text-[1.6rem] font-semibold leading-tight break-words" style=${poleStyle(init.weightA)}>${T(t, aKey)}</div></div>
-        <div ref=${bWrapRef} style="will-change:transform"><div ref=${bRef} data-pole data-pole-b class="text-[1.6rem] font-semibold leading-tight break-words" style=${poleStyle(init.weightB)}>${T(t, bKey)}</div></div>
-      </div>
     </div>
-  </${Fragment}>`;
+    <span class="pd-hint">${hint ? T(t, "tapNext") : `${durIdx + 1} / ${N}`}</span>
+  </button>`;
 }

@@ -1,6 +1,13 @@
 {
   "title": "Такт",
   "tabAir": "Ефір",
+  "selected": "Вибрано",
+  "live": "В ефірі",
+  "offline": "Без мережі",
+  "connecting": "З’єднання",
+  "arming": "Готую запис",
+  "moreStage": "Більше сцени",
+  "moreControls": "Розгорнути панель",
   "tabMe": "Я",
   "tabStations": "Станції",
   "tabDash": "Дашборд",

@@ -1,0 +1,5 @@
+{
+  "likes": {"layout":"library"},
+  "mix": {"layout":"form"},
+  "me": {"layout":"profile","caption":{"uk":"Підключення музики","en":"Music connection"}}
+}

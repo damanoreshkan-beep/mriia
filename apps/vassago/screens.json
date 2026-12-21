@@ -1,0 +1,5 @@
+{
+  "days": {"layout":"feed"},
+  "month": {"layout":"calendar"},
+  "me": {"layout":"profile","caption":{"uk":"Регіон і джерела","en":"Region and sources"}}
+}

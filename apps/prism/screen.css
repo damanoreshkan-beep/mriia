@@ -1,0 +1,14 @@
+[data-prism] [data-empty] h2 { font-weight:570; font-size:clamp(1.6rem,7.85vw,2.38rem); line-height:1.09; letter-spacing:-.046em; text-wrap:balance }
+[data-prism] [data-empty] p { font-size:.95rem; line-height:1.42; text-wrap:pretty }
+[data-prism] [data-empty] > div:last-child { min-height:10.4rem; border-radius:0; box-shadow:none; background:none }
+[data-prism] [data-empty] [data-source] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-width:100%; padding:0; gap:.6rem; background:transparent; box-shadow:none; border:none; backdrop-filter:none }
+[data-prism] [data-empty] [data-source] > div:first-child, [data-prism] [data-src-last] { grid-column:1/-1 }
+[data-prism] [data-source] button { justify-content:center; min-height:2.8rem; padding:.55rem .3rem; gap:.3rem; font-size:.87rem }
+[data-prism] [data-grid] { gap:clamp(.6rem,2.65vw,1.1rem); grid-template-columns:repeat(3,minmax(0,1fr)) }
+[data-prism] .pr-tile { border-radius:1.2rem }
+html[data-ms-lite] [data-prism] :is(.pr-tile,.pr-work,[data-grid] > *) { animation:none; transition:none }
+@media (max-width:363px),(max-height:490px) {
+  [data-prism] [data-grid] { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  [data-prism] [data-empty] [data-source] button { flex-direction:column; min-height:3.4rem }
+  [data-prism] [data-empty] > div:last-child { min-height:12.15rem }
+}

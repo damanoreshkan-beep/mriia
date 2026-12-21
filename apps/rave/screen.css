@@ -1,0 +1,15 @@
+.rv-heading { display: flex; justify-content: space-between; align-items: center; gap: .75rem }
+.rv-heading h1 { min-width: 0; overflow-wrap: anywhere; font-weight: 560; font-size: clamp(1.35rem, 6vw, 2rem); letter-spacing: -.05em; line-height: 1.1 }
+.rv-heading #gen { background: var(--color-base-100); color: var(--color-base-content); box-shadow: var(--sf-lift2); min-height: 2.75rem; border-radius: 2rem }
+.rv-pulse { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--color-base-content) }
+.rv-pulse svg { width: min(76vw, 38dvh); transform: translateY(-18%) }
+[data-scene] [data-viztick] { min-width: 1.15rem; min-height: 2.1rem; display: grid; place-items: center }
+[data-scene] [data-viztick][aria-current=true] > span { width: .9rem }
+[data-mr-page=saved] [data-saved] { border-radius: 0; border-bottom: 1px solid var(--mr-hairline) }
+[data-mr-page=saved] .rv-beat { width: 2.75rem; height: 2.75rem }
+@media (height < 570px) {
+  [data-scene] { gap: .35rem; overflow-y: auto }
+  .rv-heading h1 { font-size: 1.14rem }
+  .rv-heading #gen { min-height: 2.25rem }
+  .rv-pulse { display: none }
+}

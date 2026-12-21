@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { DeviceArt } from "/_rt/device-art.js";
 import { useEffect, useMemo } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { atom } from "nanostores";
@@ -271,7 +272,12 @@ export function proxView({ S, t, openScreen, closeScreen }) {
   const sel = CARDS.find((c) => c.key === selKey) || null;
 
   return html`<div class="flex flex-col gap-3 px-[var(--ms-pad)] pb-[calc(var(--dock-h)+2rem)]">
-    <div data-scanner class="flex items-center gap-2 pt-1 text-base-content/70">
+    ${blocked || err ? html`<div class="prox-disabled">
+      <h1>${T(t, "accessTitle")}</h1>
+      <${DeviceArt} kind="grid" icon="lucide:lock" />
+      <p role="status">${T(t, "accessInfo")}</p>
+    </div>` : null}
+    <div data-scanner class="flex items-center gap-2 pt-1 text-base-content/70" hidden=${!!(blocked || err)}>
       <span class=${`w-1.5 h-1.5 rounded-full ${listening ? "bg-[var(--app-accent)]" : "bg-base-content/30"} ${listening && !gate ? "animate-pulse" : ""}`}></span>
       <span class=${MONO}>${packets}</span>
       <span class=${MONO}>${T(t, "packets")}</span>
@@ -387,7 +393,7 @@ function PresetCard({ preset, active, t }) {
   </div>`;
 }
 
-export function sendView({ t }) {
+export function sendView({ t, S }) {
   const okStore = useStore($labOk);
   const labOk = gate || okStore;
   const active = useStore($active);
@@ -396,15 +402,22 @@ export function sendView({ t }) {
 
   useEffect(() => {
     if (gate && !$active.get()) $active.set({ id: "swiftPair", bytes: assemble(PRESETS.find((p) => p.id === "swiftPair").build("тук тук")) });
-    return () => { if (!gate) { stopReemit(); $active.set(null); try { shell.call("ble.silence", {}); } catch { } } };
+    return () => {
+      if (gate) return;
+      stopReemit();
+      $active.set(null);
+      if (shell.has("ble.silence")) shell.call("ble.silence", {}).catch(() => undefined);
+    };
   }, []);
 
   if (!labOk) {
     return html`<div class="flex flex-col gap-4 px-[var(--ms-pad)] pt-6 pb-[calc(var(--dock-h)+2rem)]">
       <div data-prime class="rounded-[var(--ms-r)] p-[var(--ms-pad)] sf-raised sf-e2 flex flex-col gap-3">
         ${Icon("lucide:radio-tower", "text-[1.6em] text-[var(--app-accent)]")}
-        <div class="text-lg font-semibold text-base-content">${T(t, "labTitle")}</div>
+        <h1 class="text-lg font-semibold text-base-content">${T(t, "labTitle")}</h1>
+        <span class="prox-off" role="status">${T(t, "labOff")}</span>
         <p class="text-base-content/80 leading-relaxed">${T(t, "labWarn")}</p>
+        <button class="btn btn-outline" onClick=${() => S.tab.set("me")}>${T(t, "exitLab")}</button>
         <button data-enable onClick=${enableLab} class="btn btn-primary self-start mt-1">${T(t, "labEnable")}</button>
       </div>
     </div>`;

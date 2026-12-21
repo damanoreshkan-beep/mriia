@@ -1,11 +1,11 @@
 import { html } from "htm/preact";
+import { DeviceArt } from "/_rt/device-art.js";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
 import { geo } from "/_rt/sensors.js";
 import { stationaryTail, meanFix, segErr, totalErr, usableFix } from "/_rt/geofix.js";
 import { collection } from "/_rt/db.js";
-import { Scramble } from "/_rt/skeleton.js";
 import { Panel } from "/_rt/ui.js";
 import { isGate, MOCK, gate } from "/_rt/gate.js";
 
@@ -135,10 +135,16 @@ export function ruler({ S, toast }) {
   const tErr = pts.length >= 2 ? totalErr(pts.slice(1).map((p, i) => segErr(pts[i], p))) : null;
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)]" data-points=${pts.length} data-ready=${ready} data-fixed=${canAdd}>
-      ${""}
-      ${""}
-      <div class="rounded-[var(--ms-r)] sf-inset overflow-hidden" style="height:clamp(280px,52svh,460px)">
+      <div class="measure-head">
+        <h1>${T(t, "title")}</h1>
+        ${!ready && pts.length > 0 ? html`<span>${T(t, "previousRoute")}</span>` : null}
+      </div>
+      <div class="measure-field" data-idle=${!ready && !pts.length ? "1" : "0"}>
         <canvas ref=${cv} aria-hidden="true" class="w-full h-full block text-base-content"></canvas>
+        ${!ready && !pts.length ? html`<div class="measure-blank">
+          <${DeviceArt} kind="measure" />
+          <p>${T(t, "firstPoint")}</p>
+        </div>` : null}
       </div>
       ${""}
       <${Panel} data-readout>
@@ -146,7 +152,7 @@ export function ruler({ S, toast }) {
         <div class="min-w-0">
           <div class=${LABEL}>${T(t, "total")}</div>
           <div class="flex items-baseline gap-2 flex-wrap">
-            <div class="text-3xl font-bold tabular-nums leading-none">${pts.length >= 2 ? fmt(total) : (ready || err) ? "—" : html`<${Scramble} len=${5} />`}</div>
+            <div class="text-3xl font-bold tabular-nums leading-none">${pts.length >= 2 ? fmt(total) : `— ${T(t, "uM")}`}</div>
             ${tErr != null ? html`<span data-err class="text-xs font-mono tabular-nums text-muted">${fmtErr(tErr)}</span>` : null}
           </div>
           ${area != null ? html`<div class="text-sm text-muted mt-1 tabular-nums">${T(t, "area")}: ${fmtArea(area)}</div>` : null}
@@ -163,12 +169,12 @@ export function ruler({ S, toast }) {
               ±${shownAcc < 10 ? Math.round(shownAcc * 10) / 10 : Math.round(shownAcc)} ${T(t, "uM")}
               ${depth >= 2 ? html`<span class="text-[0.9em]">${depth}×</span>` : null}
             </span>`
-          : html`<span data-locating class="text-muted flex items-center gap-1.5">${Icon("lucide:satellite")}<${Scramble} text=${T(t, "locating")} /></span>`}
+          : html`<span data-locating class="text-muted flex items-center gap-1.5">${Icon("lucide:satellite")}${T(t, "locating")}</span>`}
         ${ready ? html`<button id="coords" data-coords aria-label=${T(t, "copyCoords")} class="font-mono tabular-nums text-base-content/70 flex items-center gap-1.5 min-w-0 active:text-muted" onClick=${copyCoords}>
           <span class="truncate">${coordStr(cur)}</span>${Icon("lucide:copy", "text-[0.9em] shrink-0 text-muted")}
         </button>` : null}
       </div>
-      <div class="flex items-center gap-2">
+      <div class="measure-actions">
         <button id="add" aria-label=${T(t, "addPoint")} disabled=${!canAdd} class="btn btn-primary flex-1 min-w-0 gap-2" onClick=${add}>${Icon("lucide:map-pin-plus", "text-lg shrink-0")}<span class="truncate">${T(t, "addPoint")}</span></button>
         <button id="undo" aria-label=${T(t, "undo")} disabled=${!pts.length} class="btn btn-outline btn-square" onClick=${undo}>${Icon("lucide:undo-2", "text-lg")}</button>
         <button id="clear" data-haptic="bump" aria-label=${T(t, "clear")} disabled=${!pts.length} class="btn btn-ghost btn-square" onClick=${clear}>${Icon("lucide:eraser", "text-lg")}</button>

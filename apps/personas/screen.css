@@ -1,0 +1,15 @@
+html[data-mr-page=people] [data-ask] { gap:.7rem }
+[data-ask] label[for=who] { font:550 clamp(1.6rem,7.15vw,2.1rem)/1.12 Geist,sans-serif; text-transform:none; letter-spacing:-.036em; color:var(--color-base-content) }
+[data-ask] #who { padding:.85rem 1rem; border-radius:1.15rem; min-height:3.3rem; font-size:1.04rem }
+[data-ask] .ps-example { font-size:.88rem; line-height:1.38; color:var(--color-base-muted); text-wrap:pretty }
+[data-ask] [data-gather] { min-height:3rem; font-weight:550 }
+[data-note] { line-height:1.42; text-wrap:pretty }
+[data-people] [data-persona] { border-radius:1.35rem; padding:.75rem; align-items:start }
+html[data-mr-page=compare] [data-empty] { grid-column:1/-1; width:100%; align-self:center; font-size:1.08rem; text-wrap:balance }
+.ps-criterion { display:grid; gap:.3rem; color:var(--color-base-muted); font-weight:500; font-size:.86rem }
+.ps-criterion select { width:100%; max-width:100%; min-width:0; border-radius:1.1rem; min-height:2.9rem; color:var(--color-base-content) }
+[data-compare] [data-row] { padding:.8rem 0 1rem; border-radius:0; box-shadow:none; background:none; border-bottom:1px solid color-mix(in srgb,var(--color-base-content) 15%,transparent) }
+[data-compare] [data-row] .font-semibold { font-size:1.06rem }
+[data-compare] [data-quote] { font-size:.98rem; line-height:1.45; color:var(--color-base-content) }
+html[data-ms-lite] :is([data-people],[data-compare]) button { animation:none; transition:none }
+@media (max-width:330px) { [data-people] { grid-template-columns:1fr } }

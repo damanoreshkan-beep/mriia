@@ -187,5 +187,17 @@
   "moonOpen": "the hour decides this",
   "matchContacts": "Contacts between the charts",
   "matchNoContacts": "No contact between these two charts falls inside orb",
-  "verdictTitle": "What this pair is"
+  "verdictTitle": "What this pair is",
+  "trRings": "The inner ring shows the planets at birth. The outer ring shows them at the selected time.",
+  "trMoments": "Add your birth date, time and place to see when each aspect becomes exact.",
+  "trMap": "Your birth date, time and place apply to the chart, wheel and timing.",
+  "trClock": "An uncertain birth time can shift the houses and Ascendant.",
+  "trFinding": "Looking up places…",
+  "trComputing": "Calculating times…",
+  "trJump": "View on the wheel",
+  "trMissing": "Birth date needed",
+  "trLoose": "If a birth time is unknown, the Moon’s position is approximate.",
+  "trPlanets": "Planets",
+  "trHouses": "Houses",
+  "trUndated": "No exact time"
 }

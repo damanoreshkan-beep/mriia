@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "zhym",
-  version: "5c3645e587",
+  version: "60b453d307",
   precache: [
     "./",
     "./engine.js",
@@ -14,6 +14,8 @@ self.MS = {
     "./index.html",
     "./log.js",
     "./manifest.json",
+    "./screen.css",
+    "./screens.json",
     "./spec.json",
     "./view.js",
     "/_rt/account.js",
@@ -41,6 +43,7 @@ self.MS = {
     "/_rt/enrich.js",
     "/_rt/feed.config.js",
     "/_rt/feed.js",
+    "/_rt/folio.css",
     "/_rt/fx.js",
     "/_rt/gate.js",
     "/_rt/geomag.js",
@@ -62,6 +65,7 @@ self.MS = {
     "/_rt/permissions.js",
     "/_rt/playback.js",
     "/_rt/player.js",
+    "/_rt/present.js",
     "/_rt/profile.config.js",
     "/_rt/profile.js",
     "/_rt/qrcode.js",

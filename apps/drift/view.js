@@ -3,6 +3,7 @@ import { Fragment } from "preact";
 import { persistentAtom } from "@nanostores/persistent";
 import { atom } from "nanostores";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { audioSupported, createEngine, filter as bqf, lfo } from "/_rt/audio.js";
 import { wakeLock } from "/_rt/sensors.js";
@@ -11,7 +12,7 @@ import {
   STYLES, styleById, CHORDS, voiceLead, chordRoot, pickChord, sparkleNote,
   enoLoops, loopsForDensity, dwellSeconds, mulberry32, midiToFreq,
 } from "/_rt/ambient.js";
-import { Segmented, Island, Panel, Slider, Transport } from "/_rt/ui.js";
+import { Segmented, Island, Slider, Transport } from "/_rt/ui.js";
 import { shapeOf, pathOf } from "/_rt/shape.js";
 import { PACKS, packById, padVoice, textureVoice, droneVoice, sparkle, makeIR } from "./synth.js";
 import { Field, bindAudio } from "./viz.js";
@@ -172,22 +173,23 @@ export function drift({ S }) {
   const loc = useStore(S.locale);
   const playing = useStore($playing); useStore($tick);
   const style = curStyle(), pack = curPack();
+  const lite = liteDisplay(useStore($displayMode));
+  const index = STYLES.findIndex((s) => s.id === style.id);
   const worlds = STYLES.map((s) => ({ id: s.id, label: T(t, s.key), dot: `hsl(${s.hue} 70% 58%)` }));
   return html`<${Fragment}>
-    <${Field} hue=${style.hue} />
-    <div aria-hidden="true" class="fixed inset-x-0 bottom-0 z-[1] h-2/5 pointer-events-none bg-gradient-to-t from-black/55 via-black/15 to-transparent"></div>
-
-    <div class="relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
+    ${playing && !lite ? html`<${Field} hue=${style.hue} />` : html`<div data-field aria-hidden="true" class="dr-rest"></div>`}
+    <div class="dr-player relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
       <div class="shrink-0"><${Segmented} attr="data-style" scroll variant="outline" label=${T(t, "tabPlay")}
         items=${worlds} value=${style.id} onChange=${setStyle} /></div>
 
-      <div class="flex-1 min-h-0"></div>
-
-      ${""}
+      <div class="dr-record" aria-hidden="true"><div>${Glyph(style)}</div></div>
+      <div class="dr-title">
+        <span>${String(index + 1).padStart(2, "0")} / ${STYLES.length}</span>
+        <h1>${T(t, style.key)}</h1>
+        <button onClick=${() => S.tab.set("shape")}>${Icon(pack.icon, "text-base")}${T(t, pack.key)}${Icon("lucide:sliders-horizontal", "text-base")}</button>
+      </div>
       <${Island} className="shrink-0">
-        <${Transport} form locale=${loc} playing=${playing} onToggle=${toggle}
-          title=${html`<span class="inline-flex items-center gap-2">${Glyph(style)}${T(t, style.key)}</span>`}
-          subtitle=${html`<span class="inline-flex items-center gap-1.5">${Icon(pack.icon, "text-base")}${T(t, pack.key)}${playing ? html`<span class="inline-block w-1.5 h-1.5 rounded-full bg-primary ml-1 animate-pulse"></span>` : null}</span>`}
+        <${Transport} form locale=${loc} playing=${playing} onToggle=${toggle} onPrev=${() => cycleStyle(-1)} onNext=${() => cycleStyle(1)}
           actions=${[{ id: "vary", icon: "lucide:shuffle", label: T(t, "aVary"), onClick: vary, disabled: !playing, haptic: "off" }]} />
       </${Island}>
       ${""}
@@ -199,23 +201,23 @@ export function drift({ S }) {
 export function driftShape({ S }) {
   const t = useStore(S.t);
   const pack = curPack();
-  useStore($tick); useStore($density); useStore($tone); useStore($space);
+  useStore($tick);
+  const density = useStore($density), tone = useStore($tone), space = useStore($space);
+  const loc = useStore(S.locale), playing = useStore($playing);
   const packs = PACKS.map((p) => ({ id: p.id, label: T(t, p.key), icon: p.icon }));
-  return html`<div class="h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
-    <div class="shrink-0 flex flex-col gap-1.5">
-      <div class="font-mono uppercase tracking-wide font-semibold text-[length:var(--ms-label)] text-base-content/70 px-1">${T(t, "secSound")}</div>
+  return html`<div class="dr-mix">
+    <div>
+      <h1>${T(t, pack.key)}</h1>
       <${Segmented} attr="data-pack" scroll variant="outline" label=${T(t, "secSound")}
         items=${packs} value=${pack.id} onChange=${setPack} />
     </div>
 
-    <${Panel} title=${T(t, "secShape")} className="shrink-0">
-      <div class="flex flex-col gap-[var(--ms-gap)] ms-cols" style="--ms-cols:3">
-        <${Slider} id="density" label=${T(t, "mDensity")} value=${$density.get()} onInput=${setDensity} />
-        <${Slider} id="tone" label=${T(t, "mTone")} value=${$tone.get()} onInput=${setTone} />
-        <${Slider} id="space" label=${T(t, "mSpace")} value=${$space.get()} onInput=${setSpace} />
-      </div>
-    </${Panel}>
-
-    <div class="flex-1 min-h-0"></div>
+    <div class="dr-levels">
+      ${[["density", "mDensity", density, setDensity], ["tone", "mTone", tone, setTone], ["space", "mSpace", space, setSpace]].map(([id, name, value, set]) => html`<div key=${id}>
+        <output>${Math.round(100 * value)}%</output>
+        <${Slider} id=${id} label=${T(t, name)} value=${value} onInput=${set} />
+      </div>`)}
+    </div>
+    <${Transport} form locale=${loc} playing=${playing} onToggle=${toggle} subtitle=${T(t, curStyle().key)} />
   </div>`;
 }

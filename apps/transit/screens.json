@@ -1,0 +1,7 @@
+{
+  "wheel": {"layout":"dial"},
+  "hits": {"layout":"calendar"},
+  "chart": {"layout":"form"},
+  "match": {"layout":"board"},
+  "me": {"layout":"profile","caption":{"uk":"Особисті дані карти","en":"Personal chart data"}}
+}

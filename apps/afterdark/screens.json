@@ -1,0 +1,5 @@
+{
+  "stage": {"layout":"stage"},
+  "cast": {"layout":"people"},
+  "me": {"layout":"profile","caption":{"uk":"Сцена і звук","en":"Stage and sound"}}
+}

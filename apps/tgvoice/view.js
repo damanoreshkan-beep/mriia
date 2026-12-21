@@ -137,15 +137,17 @@ export function tgvoice({ S, toast }) {
   const dlFrac = stage && stage.stage === "model" && stage.fraction != null && phase !== "working" ? stage.fraction : null;
 
   const modelChip = dlFrac != null
-    ? html`<div data-get class=${`${LBL} text-base-content/70 flex items-center gap-1.5`}>
+    ? html`<div data-get role="status" class=${`${LBL} text-base-content/70 flex items-center gap-1.5`}>
         ${Icon("lucide:download", "text-[color:var(--app-accent)]")}<span>${T(t, "stModel")} · ${Math.round(dlFrac * 100)}%</span></div>`
     : ready
       ? html`<div class=${`${LBL} text-success flex items-center gap-1.5`}>${Icon("lucide:check")}<span>${T(t, "cached")}</span></div>`
       : html`<button data-get onClick=${download} class="btn btn-sm btn-ghost gap-1.5 normal-case">
           ${Icon("lucide:download", "text-[color:var(--app-accent)]")}
-          <span>${lang === "auto" ? T(t, "getAll") : T(t, "getModels")} · ${T(t, "modelSize", { mb: needMB })}</span></button>`;
+          <span>${lang === "auto" ? T(t, "getAll") : T(t, "getModels")}</span>
+          <strong>${T(t, "modelSize", { mb: needMB })}</strong></button>`;
 
   return html`<div class="h-full flex flex-col gap-[var(--ms-gap)] p-[var(--ms-pad)]" data-phase=${phase} data-lang-pick=${lang} data-models=${ready ? "ready" : "missing"}>
+    ${phase === "idle" ? html`<div class="voice-title"><h1>${T(t, "title")}</h1><span>${T(t, "language")}</span></div>` : null}
     <${Segmented} items=${langItems} value=${lang} onChange=${(v) => { setLang(v); buzz(); }} variant="solid" attr="data-lang" />
 
     ${audioUrl ? html`<div data-audio class="flex items-center gap-2 shrink-0">
@@ -177,15 +179,20 @@ export function tgvoice({ S, toast }) {
               ${Icon("lucide:rotate-ccw")}<span>${T(t, "retry")}</span></button>` : null}
             ${modelChip}
           <//>`
-        : html`<div data-empty class="flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-3 px-4">
-            ${Icon("lucide:audio-lines", "text-4xl text-[color:var(--app-accent)]")}
-            <div class="font-semibold text-base-content">${T(t, "promptTitle")}</div>
-            <div class="text-base-content/70 text-sm max-w-[34ch]">${T(t, "promptHint")}</div>
-            <div class="pt-1">${modelChip}</div>
+        : html`<div data-empty class="voice-idle">
+            <svg viewBox="0 0 340 164" aria-hidden="true" fill="none" stroke="var(--color-secondary)" stroke-linecap="round">
+              ${Array.from({ length: 60 }, (_, i) => {
+                const h = 2 + Math.abs(50 * Math.cos(i * .49) * Math.sin(i * .14)) + 11 * Math.sin(i * .77) ** 2;
+                return html`<path key=${i} stroke=${i % 7 === 0 ? "var(--color-accent)" : null} stroke-width="2.2" d=${`M${8+i*5.5} ${82-h}v${h*2}`} />`;
+              })}
+            </svg>
+            <div class="voice-package">${modelChip}</div>
+            <h2>${T(t, "promptTitle")}</h2>
+            <p>${T(t, "promptHint")}</p>
           </div>`}
     </div>
 
-    <div class="flex items-center justify-between gap-2">
+    <div class="voice-actions flex items-center justify-between gap-2">
       <button data-log onClick=${() => S.screen.set("log")} class="btn btn-sm btn-ghost shrink-0" aria-label=${T(t, "log")}>${Icon("lucide:scroll-text")}</button>
       <div class="flex items-center justify-end gap-2 min-w-0">
       ${phase === "result"

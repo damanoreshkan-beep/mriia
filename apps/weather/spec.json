@@ -3,6 +3,19 @@
   "theme": "signal",
   "category": "science",
   "accent": "#38BDF8",
+  "filters": {
+    "refetch": true,
+    "defaults": { "city": "" },
+    "controls": [
+      {
+        "type": "select", "key": "city", "label": "filterCity", "icon": "lucide:map-pin",
+        "options": [
+          ["", "autoCity"], ["kyiv", "place"], ["lviv", "lviv"], ["odesa", "odesa"],
+          ["dnipro", "dnipro"], ["kharkiv", "kharkiv"]
+        ]
+      }
+    ]
+  },
   "tabs": [
     {
       "id": "now",

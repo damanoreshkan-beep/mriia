@@ -1,0 +1,23 @@
+.am-desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.15rem }
+.am-lead, .am-timer { display: flex; align-items: center; gap: .75rem; justify-content: space-between }
+.am-lead [data-transport] { flex: 0 0 4.25rem }
+.am-lead h1 { font-size: clamp(1.6rem, 8vw, 2.45rem); letter-spacing: -.055em; font-weight: 560; line-height: 1.14 }
+.am-status { color: var(--color-base-muted); font-size: .9rem }
+.am-wave { width: 100%; max-height: 6rem }
+.am-timer { padding-block: .65rem; border-block: 1px solid color-mix(in srgb, currentColor 14%, transparent) }
+.am-timer > span { display: flex; align-items: center; gap: .45rem; font-size: .88rem; font-variant-numeric: tabular-nums }
+.am-timer > :last-child { min-width: 0 }
+.am-library > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.9rem, 100%), 1fr)); gap: .25rem .75rem; margin-top: .35rem }
+.am-library h2 { color: var(--color-base-muted) }
+.am-desk [data-layer] button { width: 100%; min-height: 3rem; display: flex; align-items: center; gap: .7rem; font-weight: 540; line-height: 1.25; text-align: left; overflow-wrap: anywhere }
+.am-percent { margin-left: auto; font: 520 .9rem ui-monospace, monospace; color: var(--color-secondary) }
+.am-active { display: grid; gap: .5rem }
+.am-active [data-vol] { margin-left: 2.95rem }
+.am-active [data-vol] > span > span { display: none }
+.am-active [data-vol] input { width: 100%; min-height: 1.6rem }
+[data-ms-lite] .am-form > svg { filter: none }
+@media (height < 570px) {
+  .am-desk { gap: .5rem }
+  .am-wave { display: none }
+  .am-desk [data-layer] button { min-height: 2.75rem }
+}

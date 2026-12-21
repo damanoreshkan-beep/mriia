@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { VPS_PROXY } from "/_rt/feed.js";
@@ -65,9 +66,9 @@ const coverOf = (s) => Effect.suspend(() => (s.id in $covers.get() ? Effect.void
 )));
 function readCovers() {
   if (!store) return;
-  const known = $covers.get(), held = $held.get();
+  const known = $covers.get(), held = $held.get(), lite = liteDisplay($displayMode.get());
   pipe($songs.get() || [],
-    filter((s) => held.has(s.id) && !(s.id in known)),
+    filter((s) => held.has(s.id) && !(s.id in known) && (!lite || s.id === $cur.get())),
     forEach((s) => { Effect.runFork(Semaphore.withPermit(coverQueue)(coverOf(s))); }));
 }
 if (!gate) { $songs.listen(readCovers); $held.listen(readCovers); }
@@ -144,7 +145,7 @@ async function paintList(l) {
   $collage.set({ ...$collage.get(), [l.id]: URL.createObjectURL(blob) });
   if (was) URL.revokeObjectURL(was);
 }
-const paintLists = () => { if (!gate) for (const l of $lists.get()) paintList(l); };
+const paintLists = () => { if (!gate && !liteDisplay($displayMode.get())) for (const l of $lists.get()) paintList(l); };
 if (!gate) $lists.listen(paintLists);
 function onBeat(level) {
   const now = performance.now();
@@ -292,7 +293,7 @@ async function ytCovers(list) {
   const want = list.filter((s) => s.yt && s.cover && !ytAsked.has(s.id));
   if (!want.length) return;
   for (const s of want) ytAsked.add(s.id);
-  await Effect.runPromise(Effect.forEach(want, (s) => coverAt(s.cover), { concurrency: "unbounded" }).pipe(
+  await Effect.runPromise(Effect.forEach(want, (s) => coverAt(s.cover), { concurrency: 4 }).pipe(
     Effect.map((got) => pipe(zip(want, got), filter(([, blob]) => !!blob), map(([s, blob]) => [s.id, URL.createObjectURL(blob)]), fromEntries())),
     Effect.tap((fresh) => Effect.sync(() => $covers.set({ ...$covers.get(), ...fresh }))),
   ));
@@ -526,6 +527,7 @@ function pickFiles(files) { for (const f of files || []) { if (isAudio(f)) uploa
 export function fonoteka({ S, toast, confirm }) {
   const t = useStore(S.t), locale = useStore(S.locale);
   const songs = useStore($songs), usage = useStore($usage), uploads = useStore($uploads), err = useStore($err), held = useStore($held), covers = useStore($covers);
+  const lite = liteDisplay(useStore($displayMode));
   const onPhone = songs ? songs.filter((s) => held.has(s.id)).length : 0;
   const cur = useStore($cur), playing = useStore($playing), pos = useStore($pos), dur = useStore($dur), repeat = useStore($repeat);
   const stack = useStore(S.stack), radios = useStore($radios), likes = useStore($likes), yt = useStore($yt), acts = useStore($acts), lErr = useStore($lErr), lBusy = useStore($lBusy);
@@ -548,10 +550,15 @@ export function fonoteka({ S, toast, confirm }) {
     : [...(songs || []), ...(ytOn ? likes.songs.map(ytOf) : [])].slice(0, COMB_MAX - shelfLists.length);
   layerNow = layer;
   const layerKey = layer.map((s) => s.id).join("|");
-  useEffect(() => { ytCovers(layer); }, [layerKey]);
+  useEffect(() => { if (!lite) ytCovers(layer); }, [layerKey, lite]);
+  useEffect(() => { if (lite && cur) { readCovers(); ytCovers(layer.filter((s) => s.id === cur)); } }, [cur, lite]);
+  useEffect(() => { if (!lite) readCovers(); }, [lite]);
   const [bloom, setBloom] = useState(null);
   useEffect(() => setBloom((b) => (b && top && !top.list ? { ...b, id: top.id } : null)), [top?.id]);
   const now = cur ? songOf(cur) : null;
+  const order = queue.findIndex((song) => song.id === cur);
+  const position = order < 0 ? "" : `${T(t, "queue")} ${order + 1} / ${queue.length}`;
+  const cover = now && covers[now.id];
   const askDelete = (s) => confirm({ title: T(t, "delTitle"), body: T(t, "delBody", { name: titleOf(s) }), verb: T(t, "delYes"), onConfirm: () => remove(s) });
   const askDropList = (l) => confirm({ title: T(t, "delListTitle"), body: T(t, "delListBody", { name: l.name }), verb: T(t, "delYes"), onConfirm: () => dropList(l) });
   const saveKey = top && !top.list ? acts[`save:${top.yt}`] : null;
@@ -588,10 +595,11 @@ export function fonoteka({ S, toast, confirm }) {
   const listCell = (l, mode) => {
     const id = `p:${l.id}`, pic = collage[l.id], f = shapeOf(id);
     const twin = html`<button data-list=${l.id} aria-label=${`${T(t, "aOpenList")}: ${l.name}`} onClick=${() => openList(l)} class=${mode === "gl" ? "" : "fk-cell ms-press"}>
-      ${mode === "gl" ? null : html`<span class="fk-album"><span class="fk-art" style=${`clip-path:url(#fk-c-${f})`}>${pic ? html`<img src=${pic} alt="" decoding="async" />` : null}</span><svg aria-hidden="true" class="fk-arim" viewBox="0 0 1 1"><path d=${pathOf(f)} /></svg></span>`}
+      ${mode === "gl" ? null : html`<span class="fk-album"><span class="fk-art" style=${`clip-path:url(#fk-c-${f})`}>${pic ? html`<img src=${pic} alt="" decoding="async" loading="lazy" />` : null}</span><svg aria-hidden="true" class="fk-arim" viewBox="0 0 1 1"><path d=${pathOf(f)} /></svg></span>`}
       <span class="fk-name">${l.name}</span>
     </button>`;
-    return html`<div key=${id} data-playlist=${l.id}>${twin}${mode === "gl" ? actsOf({ id }).map((a) => actBtn({ id, yt: l.id, title: l.name }, a)) : null}</div>`;
+    const tools = actsOf({ id }).map((a) => actBtn({ id, yt: l.id, title: l.name }, a));
+    return html`<div key=${id} data-playlist=${l.id}>${twin}${mode === "gl" ? tools : html`<details class="fk-tools"><summary>${T(t, "options")}</summary>${tools}</details>`}</div>`;
   };
   const cellOf = (it, i, mode) => {
     const pl = listOf(it.id);
@@ -604,7 +612,7 @@ export function fonoteka({ S, toast, confirm }) {
     return html`<div key=${s.id} ...${mark} data-cover=${cov ? "true" : null} style=${`--i:${Math.min(i, 14)}`}>
       <button data-play=${s.id} aria-pressed=${on ? "true" : "false"} aria-label=${`${T(t, "aPlay")}: ${titleOf(s)}`} onClick=${press} class="fk-cell ms-press">
         <span class="fk-album">
-          <span class="fk-art" style=${`clip-path:url(#fk-c-${f})`}>${cov ? html`<img src=${cov} alt="" decoding="async" />` : null}</span>
+          <span class="fk-art" style=${`clip-path:url(#fk-c-${f})`}>${cov ? html`<img src=${cov} alt="" decoding="async" loading="lazy" />` : null}</span>
           <svg aria-hidden="true" class="fk-arim" viewBox="0 0 1 1"><path d=${pathOf(f)} /></svg>
           ${on ? html`<span class="fk-now" aria-hidden="true">${Icon(playing ? "lucide:audio-lines" : "lucide:play", "text-lg")}</span>` : null}
         </span>
@@ -635,10 +643,11 @@ export function fonoteka({ S, toast, confirm }) {
     <${Island} pinned data-player className="w-full max-w-[36rem] flex flex-col items-stretch !py-2">
       <${Transport} form dense locale=${locale} playing=${playing} onToggle=${toggle} disabled=${!layer.length && !now} className="w-full"
         onPrev=${() => step(-1)} onNext=${() => step(1)} pos=${pos} dur=${dur} onSeek=${seek} onScrub=${seek} repeat=${shownRepeat(repeat)} onRepeat=${flipRepeat}
-        title=${now ? titleOf(now) : T(t, "nothing")} subtitle=${now ? songLine(now, clock) : ""}
+        title=${now ? html`<span class="fk-current">${cover ? html`<img src=${cover} decoding="async" alt="" />` : null}<span>${titleOf(now)}</span></span>` : T(t, "nothing")}
+        subtitle=${now ? [position, songLine(now, clock)].filter(Boolean).join(" · ") : ""}
         actions=${[
           { id: "share", icon: "lucide:share-2", label: T(t, "aShare"), onClick: () => shareSong(now), disabled: !now || !!now.yt, attr: { "data-share": true } },
-          { id: "del", icon: "lucide:trash-2", label: T(t, "aDelete"), haptic: "bump", onClick: () => now && !now.yt && askDelete(now), disabled: !now || !!now.yt, attr: { "data-del": true } },
+          { id: "del", icon: "lucide:trash-2", label: now ? `${T(t, "aDelete")} · ${titleOf(now)}` : T(t, "aDelete"), haptic: "bump", onClick: () => now && !now.yt && askDelete(now), disabled: !now || !!now.yt, attr: { "data-del": true } },
         ]} />
     </${Island}>
     <div ref=${head} class="relative z-10 flex flex-col gap-[calc(var(--ms-gap)*2)] pointer-events-none [&_button]:pointer-events-auto [&_input]:pointer-events-auto">
@@ -657,7 +666,7 @@ export function fonoteka({ S, toast, confirm }) {
     ${top && err ? html`<div data-err role="alert" class="text-sm text-error">${T(t, err)}</div>` : null}
     <section aria-labelledby="fk-shelf" class=${`flex flex-col gap-[var(--ms-gap)] ${top ? "hidden" : ""}`}>
       <div class="flex items-center justify-between gap-3">
-        <h2 id="fk-shelf" class="font-mono text-[length:var(--ms-label)] uppercase tracking-wider text-muted">${T(t, "songs")}</h2>
+        <h2 id="fk-shelf">${T(t, "myMusic")}</h2>
         <div class="flex items-center gap-2 shrink-0">
           <button data-yt-music aria-pressed=${ytOn ? "true" : "false"} aria-label=${T(t, ytOn ? "ytHide" : "ytConnect")} disabled=${lBusy === "connect" || lBusy === "list"} onClick=${ytTap}
             class=${`btn rounded-full sf-raised shrink-0 h-[var(--ms-ctl)] min-h-0 px-3.5 gap-2 font-medium ms-press ${ytOn ? "text-secondary" : ""} ${lBusy === "connect" || lBusy === "list" ? "animate-pulse" : ""}`}>

@@ -3,6 +3,7 @@ import { Fragment } from "preact";
 import { atom } from "nanostores";
 import { useState, useEffect } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { fetchJson } from "/_rt/feed.js";
@@ -87,13 +88,14 @@ const MOCK_FUNDING = {
 
 const Avatar = ({ src, seed, size = 52 }) => {
   const fallback = () => letterTile(seed || "?", { w: size, h: size, light: 30 });
-  return html`<img src=${src || fallback()} alt="" width=${size} height=${size} loading="lazy"
+  return html`<img src=${src || fallback()} decoding="async" alt="" width=${size} height=${size} loading="lazy"
     onError=${(e) => { if (!e.currentTarget.dataset.fb) { e.currentTarget.dataset.fb = "1"; e.currentTarget.src = fallback(); } }}
     class="rounded-full object-cover sf-inset shrink-0" style=${`width:${size}px;height:${size}px`} />`;
 };
 
 export function nova({ S, tab, toast, openScreen, closeScreen }) {
   const t = useStore(S.t);
+  const lite = liteDisplay(useStore($displayMode));
   const screen = useStore(S.screen);
   const sess = useStore(session);
   const supported = useStore(supportedStore);
@@ -175,12 +177,13 @@ export function nova({ S, tab, toast, openScreen, closeScreen }) {
     return html`<div data-nova data-auth="1" data-tab="lifted" data-count=${supportedList.length} class="flex flex-col gap-[var(--ms-gap)]">
       <div>
         <h1 class="text-xl font-extrabold tracking-tight">${T(t, "liftedTitle")}</h1>
-        <p class="text-sm text-muted mt-0.5">${T(t, "liftedSub").replace("{n}", String(supportedList.length))}</p>
+        ${supportedList.length ? html`<p class="text-sm text-muted mt-0.5">${T(t, "liftedSub").replace("{n}", String(supportedList.length))}</p>` : null}
       </div>
       ${supportedList.length === 0
         ? html`<div data-empty class="flex flex-col items-center text-muted text-center gap-2 py-16 px-6">
             <span data-mascot aria-hidden="true"></span>${Icon("lucide:star", "text-4xl")}
             <p class="text-sm leading-relaxed max-w-xs">${T(t, "liftedEmpty")}</p>
+            <button type="button" class="btn btn-primary rounded-full mt-2" onClick=${() => S.tab.set("discover")}>${T(t, "feedTitle")}</button>
           </div>`
         : html`<${Fragment}>
             <button id="reveal" class="btn btn-primary rounded-full gap-2 w-full" data-haptic="bump" onClick=${() => openScreen("finale")}>
@@ -188,7 +191,7 @@ export function nova({ S, tab, toast, openScreen, closeScreen }) {
             </button>
             <div class="flex flex-col gap-[var(--ms-gap)]">
               ${ ""}
-              ${supportedList.map((d) => html`<${Panel}data-lifted key=${repoKey(d)}>
+              ${supportedList.map((d) => html`<${Panel} data-lifted key=${repoKey(d)}>
                 <div class="flex items-center gap-[var(--ms-gap)]">
                   <${Avatar} src=${avatarSized(d.avatar, 96)} seed=${d.owner} size=${42} />
                   <div class="flex-1 min-w-0">
@@ -202,26 +205,27 @@ export function nova({ S, tab, toast, openScreen, closeScreen }) {
             </div>
           </${Fragment}>`}
       ${""}
-      ${screen === "finale" ? html`<${Finale} open devs=${supportedList} t=${t} onClose=${closeScreen} />` : null}
+      ${screen === "finale" ? html`<${Finale} open lite=${lite} devs=${supportedList} t=${t} onClose=${closeScreen} />` : null}
     </div>`;
   }
 
   const visible = (devs || []).filter((d) => !isSupported(d));
   const feedState = devs == null ? "loading" : err && !devs.length ? "error" : visible.length === 0 ? "empty" : "list";
   return html`<div data-nova data-auth="1" data-tab="discover" data-feed=${feedState} data-count=${visible.length} class="flex flex-col gap-[var(--ms-gap)]">
-    <header class="flex items-center gap-[var(--ms-gap)] pt-1">
-      <${Avatar} src=${avatarSized(user.avatar, 96)} seed=${user.login} size=${36} />
-      <div class="flex-1 min-w-0">
-        <div class=${`${LABEL} uppercase text-base-content/70 leading-none`}>${T(t, "signedInAs")}</div>
-        <div class="font-semibold truncate">${user.name || user.login}</div>
-      </div>
-      <button class="btn btn-ghost btn-xs rounded-full shrink-0" onClick=${() => logout()}>${T(t, "signOut")}</button>
+    <header class="nv-heading">
+      <h1>${T(t, "feedTitle")}</h1>
+      <details class="nv-account">
+        <summary aria-label=${T(t, "signedInAs") + " · " + (user.name || user.login)}>
+          <${Avatar} src=${avatarSized(user.avatar, 96)} seed=${user.login} size=${36} />
+          ${Icon("lucide:chevron-down")}
+        </summary>
+        <div>
+          <span>${user.name || user.login}</span>
+          <button class="btn btn-ghost btn-sm rounded-full" onClick=${() => logout()}>${T(t, "signOut")}</button>
+        </div>
+      </details>
+      <p>${T(t, "feedSub")}</p>
     </header>
-
-    <div>
-      <h1 class="text-xl font-extrabold tracking-tight">${T(t, "feedTitle")}</h1>
-      <p class="text-sm text-muted mt-0.5">${T(t, "feedSub")}</p>
-    </div>
 
     ${devs == null
       ? html`<div class="flex flex-col gap-[var(--ms-gap)]" aria-hidden="true">${[0, 1, 2].map((i) => html`<${Panel} key=${i}>
@@ -275,7 +279,7 @@ function SupportSheet({ open, onClose, target, funding, t, starred, busy, onStar
                   class="flex items-center gap-3 px-4 h-[var(--ms-ctl)] rounded-[var(--ms-r-in)] sf-raised sf-e2 active:scale-[.99] transition-transform">
                   ${Icon(l.platform === "github" ? "lucide:heart" : "lucide:external-link", "text-lg text-secondary")}
                   <span class="font-semibold flex-1 min-w-0 truncate">${l.label || T(t, "supportGeneric")}</span>
-                  ${Icon("lucide:chevron-right", "text-muted")}
+                  ${Icon("lucide:external-link", "text-muted")}
                 </a>`)}
               </div>
             </${Fragment}>`
@@ -293,7 +297,7 @@ function SupportSheet({ open, onClose, target, funding, t, starred, busy, onStar
 }
 
 function DevCard({ d, t, busy, onStar, onSupport }) {
-  return html`<${Panel}data-dev>
+  return html`<${Panel} data-dev>
     <div class="flex items-start gap-[var(--ms-gap)]">
       <${Avatar} src=${d.avatar} seed=${d.owner} size=${52} />
       <div class="flex-1 min-w-0">
@@ -309,11 +313,12 @@ function DevCard({ d, t, busy, onStar, onSupport }) {
     ${d.desc ? html`<p class="text-sm text-base-content/80 leading-relaxed line-clamp-2">${d.desc}</p>` : null}
 
     ${""}
-    ${d.reasons?.length ? html`<div class="flex flex-wrap gap-1.5">
+    ${d.reasons?.length ? html`<div class="nv-reasons flex flex-wrap gap-1.5">
       ${d.reasons.slice(0, 3).map((r) => html`<span key=${r} class="text-[length:var(--ms-label)] font-medium px-2 py-0.5 rounded-full bg-[var(--app-tint)] text-base-content">${T(t, r)}</span>`)}
     </div>` : null}
 
-    <div class="flex flex-wrap items-center gap-2 pt-0.5">
+    <p class="nv-note">${T(t, "starNote")}</p>
+    <div class="nv-actions">
       <button data-star class="btn btn-sm btn-primary rounded-full gap-1.5 flex-1 basis-24 min-w-0"
         disabled=${busy} data-haptic="bump" onClick=${onStar}>
         ${Icon("lucide:star", "shrink-0")}<span class="truncate">${T(t, "starAction")}</span>

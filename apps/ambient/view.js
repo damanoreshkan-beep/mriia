@@ -1,6 +1,7 @@
 import { html } from "htm/preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { Transport, Segmented, Slider } from "/_rt/ui.js";
 import { audioSupported, noiseSource as src, filter as bqf, lfo, strike, createEngine } from "/_rt/audio.js";
@@ -99,6 +100,26 @@ function startLayer(eng, key) {
   eng.layers.set(key, { stop: () => { kit.stop(); try { vol.disconnect(); } catch { } }, setVol: (v) => { try { vol.gain.setTargetAtTime(v * 0.9, ctx.currentTime, 0.08); } catch { vol.gain.value = v * 0.9; } } });
 }
 
+function Wave({ active, vols, paused }) {
+  const values = [...active].slice(0, 4);
+  return html`<svg class="am-wave" viewBox="0 0 300 82" aria-hidden="true" fill="none">
+    <path d="M0 41H300" stroke="currentColor" opacity=".3" stroke-dasharray="1 3" />
+    ${(values.length ? values : [""]).map((key, i) => {
+      const level = paused ? 0 : key ? (vols[key] ?? .55) : .24;
+      return html`<g key=${key} stroke=${i % 2 ? "var(--color-accent)" : "var(--color-secondary)"}>
+        ${Array.from({ length: 5 }, (_, j) => {
+          const points = Array.from({ length: 61 }, (_, x) => {
+            const p = x * Math.PI / 60;
+            const y = 41 + level * (34 * Math.sin(p) * Math.sin((5 + i * 2) * p + i + j * .24) + 4 * Math.sin(p * 15));
+            return `${x * 5},${y.toFixed(1)}`;
+          }).join(" ");
+          return html`<polyline key=${j} points=${points} opacity=${1 - j * .17} stroke-width=${j ? .8 : 1.6} />`;
+        })}
+      </g>`;
+    })}
+  </svg>`;
+}
+
 export function ambient({ S }) {
   const t = useStore(S.t);
   const loc = useStore(S.locale);
@@ -106,7 +127,10 @@ export function ambient({ S }) {
   const [vols, setVols] = useState({});
   const [paused, setPaused] = useState(false);
   const [timerMin, setTimerMin] = useState(0);
-  const eng = useRef(null), timerRef = useRef(null);
+  const [until, setUntil] = useState(null);
+  const lite = liteDisplay(useStore($displayMode));
+  const anyOn = active.size > 0;
+  const eng = useRef(null);
 
   const ensure = () => {
     if (!audioSupported) return null;
@@ -126,51 +150,51 @@ export function ambient({ S }) {
   }, [active, paused, vols]);
 
   useEffect(() => {
-    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
-    if (timerMin > 0 && active.size) timerRef.current = setTimeout(() => { setActive(new Set()); setTimerMin(0); }, timerMin * 60000);
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, [timerMin, active]);
+    if (!timerMin || !anyOn) { setUntil(null); return; }
+    const duration = timerMin * 60_000;
+    setUntil(new Date(Date.now() + duration));
+    const timeout = setTimeout(() => { setActive(new Set()); setTimerMin(0); setPaused(false); }, duration);
+    return () => clearTimeout(timeout);
+  }, [timerMin, anyOn]);
 
   useEffect(() => () => { const e = eng.current; if (e) { for (const l of e.layers.values()) l.stop(); e.close(); } }, []);
 
-  const toggle = (key) => { ensure(); setActive((s) => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; }); };
+  const toggle = (key) => { ensure(); if (!anyOn) setPaused(false); setActive((s) => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; }); };
   const setVol = (key, v) => setVols((m) => ({ ...m, [key]: v }));
-  const anyOn = active.size > 0;
-
-  return html`<div class="flex flex-col items-center gap-[var(--ms-gap)] pt-1"
-    data-mix-state=${anyOn ? (paused ? "paused" : "playing") : "idle"} data-mix-on=${active.size} data-timer-min=${timerMin}>
-    ${""}
-    <${Transport} form locale=${loc} playing=${anyOn && !paused} disabled=${!anyOn}
-      onToggle=${() => { ensure(); setPaused((p) => !p); }}
-      subtitle=${anyOn ? `${active.size} · ${paused ? T(t, "aResume") : T(t, "playing")}` : null} />
-
-    <div class="flex flex-col gap-[var(--ms-gap)] w-full max-w-[420px]">
-      ${GROUPS.map(({ cat, items }) => html`<div class="flex flex-col gap-2" key=${cat}>
-        <div class=${`${LABEL} px-1`}>${T(t, cat)}</div>
-        ${""}
-        <div class="grid grid-cols-2 gap-2.5">
-          ${items.map(({ key, name, icon }) => { const on = active.has(key); return html`<div data-layer=${key} data-on=${on ? "1" : null} class=${`rounded-[var(--ms-r)] p-[var(--ms-pad)] flex flex-col gap-2 transition-[box-shadow,background-color] ${on ? "bg-[var(--app-tint)] sf-e3" : "sf-raised sf-e2"}`} key=${key}>
-            <button aria-pressed=${on} class="flex items-center gap-2.5 text-left w-full" onClick=${() => toggle(key)}>
-              ${""}
-              
-              <span class="am-form"><svg aria-hidden="true" viewBox="0 0 1 1"><path d=${pathOf(shapeOf(key))} /></svg>${Icon(icon, "text-xl")}</span>
-              <span class="font-semibold flex-1 min-w-0 truncate">${T(t, name)}</span>
-              ${on ? Icon("lucide:volume-2", "text-primary shrink-0") : null}
-            </button>
-            ${""}
-            ${on ? html`<${Slider} attr="data-vol" id=${key} label=${T(t, "volume")} value=${vols[key] ?? 0.55} onInput=${(v) => setVol(key, v)} />` : null}
-          </div>`; })}
-        </div>
-      </div>`)}
+  const layer = ({ key, name, icon }) => {
+    const on = active.has(key), volume = vols[key] ?? .55;
+    return html`<div data-layer=${key} data-on=${on ? "1" : null} key=${key}>
+      <button aria-pressed=${on} onClick=${() => toggle(key)}>
+        <span class="am-form"><svg aria-hidden="true" viewBox="0 0 1 1"><path d=${pathOf(shapeOf(key))} /></svg>${Icon(icon, "text-xl")}</span>
+        <span>${T(t, name)}</span>
+        ${on ? html`<span class="am-percent">${Math.round(volume * 100)}%</span>` : null}
+      </button>
+      ${on ? html`<${Slider} attr="data-vol" id=${key} label=${T(t, name) + " · " + T(t, "volume")} value=${volume} onInput=${(v) => setVol(key, v)} />` : null}
+    </div>`;
+  };
+  return html`<div class="am-desk" data-mix-state=${anyOn ? (paused ? "paused" : "playing") : "idle"} data-mix-on=${active.size} data-timer-min=${timerMin}>
+    <div class="am-lead">
+      <div>
+        <h1>${T(t, "myMix")}</h1>
+        <span class="am-status">${anyOn ? `${active.size} · ${paused ? T(t, "aPause") : T(t, "playing")}` : T(t, "pickLayer")}</span>
+      </div>
+      <${Transport} form locale=${loc} playing=${anyOn && !paused} disabled=${!anyOn} onToggle=${() => { ensure(); setPaused((p) => !p); }} />
     </div>
-
-    <div class="flex items-center gap-[var(--ms-gap)] w-full max-w-[420px]">
-      <span class="text-muted flex items-center gap-1.5 text-sm shrink-0">${Icon("lucide:moon")}${T(t, "sleep")}</span>
-      ${""}
-      <div class="flex-1 min-w-0"><${Segmented} size="sm" scroll attr="data-timer" label=${T(t, "sleep")}
+    ${lite ? null : html`<${Wave} active=${active} paused=${paused} vols=${vols} />`}
+    ${anyOn ? html`<div class="am-active">${LAYERS.filter(({ key }) => active.has(key)).map(layer)}</div>` : null}
+    <div class="am-timer">
+      <span>${Icon("lucide:moon")}${until ? until.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }) : T(t, "sleep")}</span>
+      <${Segmented} size="sm" scroll attr="data-timer" label=${T(t, "sleep")}
         items=${TIMERS.map((m) => ({ id: String(m), label: `${m}${T(t, "min")}` }))}
-        value=${String(timerMin)} onChange=${(id) => setTimerMin((c) => (c === Number(id) ? 0 : Number(id)))} /></div>
+        value=${String(timerMin)} onChange=${(id) => setTimerMin((c) => (c === Number(id) ? 0 : Number(id)))} />
     </div>
+    ${GROUPS.map(({ cat, items }) => {
+      const off = items.filter(({ key }) => !active.has(key));
+      return off.length ? html`<section class="am-library" key=${cat}>
+        <h2 class=${LABEL}>${T(t, cat)}</h2>
+        <div>${off.map(layer)}</div>
+      </section>` : null;
+    })}
     ${!audioSupported ? html`<div class="text-sm text-muted">${T(t, "noAudio")}</div>` : null}
   </div>`;
 }

@@ -1,0 +1,5 @@
+{
+  "grab": {"layout":"form"},
+  "saved": {"layout":"saved"},
+  "me": {"layout":"profile","caption":{"uk":"Бібліотека пінів","en":"Pin library"},"shortcut":"saved"}
+}

@@ -1,6 +1,6 @@
 import { html } from "htm/preact";
 import { Fragment } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState, useMemo } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
 import { report } from "/_rt/telemetry.js";
@@ -12,6 +12,46 @@ import * as M from "./state.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""}></iconify-icon>`;
 const ACCENT = "#38D9F5";
+
+function meshLines(angle) {
+  const turn = angle * Math.PI / 180;
+  const cos = Math.cos(turn), sin = Math.sin(turn);
+  const around = 48, across = 14;
+  const rows = Array.from({ length: across }, (_, j) => {
+    const b = j * 2 * Math.PI / across;
+    return Array.from({ length: around }, (_, i) => {
+      const a = i * 2 * Math.PI / around;
+      const r = 93 + (26 + 11 * Math.cos(3 * a)) * Math.cos(b);
+      const x = r * Math.cos(a), y = r * Math.sin(a);
+      const z = 34 * Math.sin(3 * a) + 32 * Math.sin(b);
+      const rx = x * cos - y * sin, ry = x * sin + y * cos;
+      const scale = 525 / (550 - ry * .72 - z * .693);
+      return `${(170 + rx * scale).toFixed(1)} ${(130 + (ry * .693 - z * .72) * scale).toFixed(1)}`;
+    });
+  });
+  const loop = (points) => `M${points.join("L")}Z`;
+  const seams = rows.filter((_, n) => n % 4 === 0);
+  const body = rows.filter((_, n) => n % 4 !== 0);
+  const wires = rows[0].map((_, i) => rows.map((row) => row[i]));
+  return html`<svg viewBox="0 0 340 285" aria-hidden="true" fill="none">
+    <path d=${body.concat(wires).map(loop).join("")} stroke="var(--color-secondary)" stroke-width=".76" opacity=".8" />
+    <path d=${seams.map(loop).join("")} stroke="var(--color-accent)" stroke-width="1.32"/>
+  </svg>`;
+}
+
+function MeshPreview({ t }) {
+  const [angle, setAngle] = useState(25);
+  const lines = useMemo(() => meshLines(angle), [angle]);
+  return html`<div class="ob-mesh" data-empty>
+    <div class="ob-model-title"><h1>${T(t, "emptyTitle")}</h1><span>GLB · glTF</span></div>
+    ${lines}
+    <label class="ob-angle">
+      <span>${T(t, "angle")}</span>
+      <input type="range" min="0" max="360" value=${angle} onInput=${e => setAngle(Number(e.currentTarget.value))} aria-label=${T(t, "turnPreview")}/>
+      <output>${angle}°</output>
+    </label>
+  </div>`;
+}
 const CSS = `.ob-glow{filter:drop-shadow(0 0 22px color-mix(in oklch,var(--app-accent) 55%,transparent))}
 .ob-breathe{animation:obBreathe 2.4s ease-in-out infinite}
 @keyframes obBreathe{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1)}}
@@ -79,18 +119,13 @@ export function obrys({ S, screen, openScreen, closeScreen, toast }) {
 
   const center = () => {
     if (ready) return gl ? null : html`<div class="absolute inset-0 flex items-center justify-center p-6 text-center"><p data-nogl class="text-sm text-base-content/70 max-w-xs">${T(t, "noGL")}</p></div>`;
-    const loading = st.phase === "loading";
+    if (st.phase !== "loading") return html`<${MeshPreview} t=${t} />`;
     return html`<div class="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
-      <div aria-hidden="true" class=${`ob-glow text-[var(--app-accent)] ${loading ? "ob-breathe" : ""}`}>${Icon("lucide:box", "text-[length:clamp(3.5rem,14vh,6.5rem)]")}</div>
-      ${loading
-        ? html`<div data-loading role="status" class="flex flex-col items-center gap-2 w-48 max-w-full">
+      <div aria-hidden="true" class="ob-glow text-[var(--app-accent)] ob-breathe">${Icon("lucide:box", "text-[length:clamp(3.5rem,14vh,6.5rem)]")}</div>
+      <div data-loading role="status" class="flex flex-col items-center gap-2 w-48 max-w-full">
             <span class=${`${mono} text-base-content/70`}>${st.pct != null ? `${T(t, "loading")} ${st.pct}%` : T(t, "reading")}</span>
             <div class="w-full h-0.5 rounded bg-base-content/10 overflow-hidden"><div class="ob-bar" style=${`width:${st.pct ?? 100}%`}></div></div>
-          </div>`
-        : html`<div data-empty class="flex flex-col items-center gap-1">
-            <p class="text-[length:var(--ms-title)] font-semibold text-balance">${T(t, "emptyTitle")}</p>
-            <p class=${`${mono} text-muted whitespace-nowrap`}>.glb · .gltf</p>
-          </div>`}
+      </div>
     </div>`;
   };
 
@@ -127,7 +162,7 @@ export function obrys({ S, screen, openScreen, closeScreen, toast }) {
           ${center()}
           ${ready && s ? html`<button data-stats aria-label=${T(t, "details")} onClick=${() => openScreen("info")}
               class="absolute top-2 left-2 max-w-[calc(100%-1rem)] ms-press rounded-full bg-base-100 sf-raised px-3 py-1.5 flex items-center gap-2 whitespace-nowrap font-mono text-[length:var(--ms-label)] tabular-nums text-base-content/80 ms-reveal">
-              ${Icon("lucide:triangle", "text-sm text-[var(--app-accent)] shrink-0")}<span>${fmtCount(s.triangles, loc)}</span>
+              ${Icon("lucide:triangle", "text-sm text-[var(--app-accent)] shrink-0")}<span class="ob-stat-name">${T(t, "triangles")}</span><span>${fmtCount(s.triangles, loc)}</span>
               ${st.bytes ? html`<span class="text-base-content/40 @max-[13rem]:hidden">·</span><span class="@max-[13rem]:hidden">${fmtBytes(st.bytes, loc)}</span>` : null}
               ${Icon("lucide:info", "text-sm text-base-content/50 shrink-0 @max-[13rem]:hidden")}
             </button>` : null}

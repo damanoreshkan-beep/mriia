@@ -1,0 +1,7 @@
+{
+  "song": {"layout":"form"},
+  "search": {"layout":"library"},
+  "likes": {"layout":"player"},
+  "radio": {"layout":"empty"},
+  "me": {"layout":"profile","caption":{"uk":"Джерела музики","en":"Music sources"}}
+}

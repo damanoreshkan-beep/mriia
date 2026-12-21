@@ -132,7 +132,7 @@ export function vydyvo({ t, S, screen, closeScreen, toast }) {
       ${""}
       ${veiled ? html`<div data-veiled class="absolute inset-0 pointer-events-none" aria-hidden="true">
         <img src=${new URL(`assets/amb-${docMode === "light" ? "d" : "n"}.webp`, import.meta.url).href} alt="" decoding="async" class="vy-amb" />
-        ${hasWebGL2() ? html`<${GlStage} shader=${new URL("vydyvo.frag", import.meta.url)} seed=${7} zClass="z-0"
+        ${!document.documentElement.hasAttribute("data-ms-lite") && hasWebGL2() ? html`<${GlStage} shader=${new URL("vydyvo.frag", import.meta.url)} seed=${7} zClass="z-0"
           ink=${() => accentRef.current || (docModeRef.current === "dark" ? [0.95, 0.72, 0.29, 1] : [0.55, 0.42, 0.16, 1])}
           vary=${() => [docModeRef.current === "dark" ? 1 : 0, ambRef.current, 0, 0]}
           tex=${new URL(`assets/amb-${docMode === "light" ? "d" : "n"}.webp`, import.meta.url).href}

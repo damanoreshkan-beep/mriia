@@ -1,0 +1,10 @@
+.hv-access {min-height:0;display:flex;flex-direction:column;justify-content:safe center;align-items:flex-start;gap:.8rem;flex:1;overflow:auto}
+.hv-access h1 {font-size:1.28rem;font-weight:570;letter-spacing:-.03em}
+.hv-access > * {flex:none}
+.hv-access [data-reason] {font-size:1rem;font-weight:520;line-height:1.4;color:var(--color-base-content)}
+.hv-policy {border-top:1px solid color-mix(in srgb,var(--color-base-content) 16%,transparent)}
+.hv-policy summary {cursor:pointer;font-size:1rem;font-weight:550;padding-block:.85rem}
+.hv-policy [data-policy] {font-size:.92rem;line-height:1.42;text-wrap:pretty}
+.hv-status {font:500 .92rem/1.35 "Geist Mono",monospace;color:var(--color-secondary)}
+html[data-mr-page=hunt] .hv-access ~ .ms-side-main [data-live] {display:none}
+html[data-ms-lite] .hv-dot-live {animation:none}

@@ -1,0 +1,5 @@
+{
+  "run": {"layout":"game"},
+  "skins": {"layout":"shop"},
+  "me": {"layout":"profile","caption":{"uk":"Гра й спорядження","en":"Game and equipment"}}
+}

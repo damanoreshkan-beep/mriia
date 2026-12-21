@@ -3,7 +3,7 @@
   "tagline": "Turn a Telegram voice message into text, fully offline. Share a voice note straight into the app or open an audio file; the speech is recognised on your device with no cloud and no account — Ukrainian, Russian and English, with the language chosen automatically. Models download once and then work with the network unplugged.",
   "profTagline": "Turns Telegram voice messages into text. Share a voice note into the app and read it instead of listening. Ukrainian, Russian and English; it all happens on your phone, with no cloud and no account.",
   "tabConvert": "Text",
-  "tabMe": "Settings",
+  "tabMe": "Me",
   "langAuto": "Auto",
   "promptTitle": "Share a voice message here",
   "promptHint": "Open an audio file, or send a Telegram voice note to this app",
@@ -44,5 +44,6 @@
   "installIosHint": "In Safari: tap Share, then Add to Home Screen.",
   "installGenericHint": "In the browser menu choose Install or Add to Home Screen.",
   "close": "Close",
-  "refresh": "Refresh"
+  "refresh": "Refresh",
+  "language": "Language"
 }

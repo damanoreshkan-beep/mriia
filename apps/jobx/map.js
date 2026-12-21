@@ -127,21 +127,25 @@ function groundCSS(pal) {
   return `radial-gradient(120% 90% at 50% 38%, rgb(${c.join(",")}) 0%, rgb(${pal.bg.join(",")}) 55%, rgb(${e.join(",")}) 100%)`;
 }
 
-async function makeDeck(canvas, cityId) {
+async function makeDeck(canvas, cityId, signal) {
   if (isGate) return null;
   try { if (!canvas.getContext("webgl2")) return null; } catch { return null; }
   let D; try { D = await import(DECK_URL); } catch (e) { report("jobx.deck", { msg: String(e && e.message || e).slice(0, 200) }); return null; }
-  if (!D || !D.Deck) return null;
+  if (signal.aborted || !D || !D.Deck) return null;
 
   const VIEW = viewFor(cityId);
   const gbase = `${GEO}/${cityId}`;
   const geo = {};
-  const grab = (n) => Effect.tryPromise({ try: async () => (await fetch(`${gbase}/${n}.json`)).json(), catch: (e) => e }).pipe(
+  const grab = (n) => Effect.tryPromise({ try: async () => {
+    const response = await fetch(`${gbase}/${n}.json`, { signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]) });
+    return response.ok ? response.json() : null;
+  }, catch: (e) => e }).pipe(
     Effect.catch(() => Effect.succeed(null)),
     Effect.tap((g) => Effect.sync(() => { geo[n] = g; })),
   );
   const baseLayers = CONFIG.layers[cityId] || CONFIG.layers.other;
   await Effect.runPromise(Effect.forEach(baseLayers, grab, { concurrency: "unbounded", discard: true }));
+  if (signal.aborted || !geo.roads) return null;
   const stations = colourStations(geo.metro);
   const districtLabels = (geo.districts && geo.districts.features || []).filter((f) => f.properties && f.properties.name && f.properties.center).map((f) => ({ name: f.properties.name, coordinates: f.properties.center }));
 
@@ -263,7 +267,7 @@ async function makeDeck(canvas, cityId) {
     },
     layers: [],
   });
-  pulse();
+  if (!document.documentElement.hasAttribute("data-ms-lite")) pulse();
   const ctl = {
     rebuild(next) {
       if (next.pal) pal = next.pal; if (next.jobs) jobs = next.jobs; if ("onPick" in next) onPick = next.onPick; if ("loc" in next) loc = next.loc;
@@ -280,13 +284,29 @@ async function makeDeck(canvas, cityId) {
   return ctl;
 }
 
-export function MapStage({ isDark, city, jobs, onPick, loc, me, selected, ctlRef }) {
-  const ref = useRef(null), ctl = useRef(null);
+export function MapStage({ isDark, city, jobs, onPick, loc, me, selected, ctlRef, onUnavailable }) {
+  const ref = useRef(null), ctl = useRef(null), latest = useRef(null);
+  latest.current = { jobs, onPick, loc, me, selected };
   useEffect(() => {
-    let dead = false;
-    (async () => { const c = await makeDeck(ref.current, city); if (dead) { c && c.destroy(); return; } ctl.current = c; if (ctlRef) ctlRef.current = c; if (c) { $glReady.set(true); c.rebuild({ pal: palette(), jobs, onPick, loc, me, selected }); } })();
-    return () => { dead = true; $glReady.set(false); ctl.current && ctl.current.destroy(); ctl.current = null; if (ctlRef) ctlRef.current = null; };
+    const abort = new AbortController();
+    const clear = () => {
+      $glReady.set(false);
+      ctl.current?.destroy();
+      ctl.current = null;
+      if (ctlRef) ctlRef.current = null;
+    };
+    makeDeck(ref.current, city, abort.signal).then((c) => {
+      if (abort.signal.aborted) { c?.destroy(); return; }
+      if (!c) { onUnavailable(); return; }
+      ctl.current = c;
+      if (ctlRef) ctlRef.current = c;
+      c.rebuild({ pal: palette(), ...latest.current });
+      $glReady.set(true);
+    }).catch(() => {
+      if (!abort.signal.aborted) { clear(); onUnavailable(); }
+    });
+    return () => { abort.abort(); clear(); };
   }, [city]);
-  useEffect(() => { ctl.current && ctl.current.rebuild({ pal: palette(), jobs, onPick, loc, me, selected }); }, [isDark, jobs, loc, me, selected]);
+  useEffect(() => { ctl.current?.rebuild({ pal: palette(), ...latest.current }); }, [isDark, jobs, loc, me, selected]);
   return html`<canvas ref=${ref} data-map class="absolute inset-0 w-full h-full block" aria-hidden="true"></canvas>`;
 }

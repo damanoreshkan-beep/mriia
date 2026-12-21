@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { GlStage } from "/_rt/glstage.js";
 import { Island, Stage } from "/_rt/ui.js";
 import { haptic, wakeLock } from "/_rt/sensors.js";
-import { BAR, LOOPS, SOUNDS, combLayout, hasFile, hitLevel, logBands, signature } from "/_rt/shyp.js";
+import { BAR, BPM, LOOPS, SOUNDS, combLayout, hasFile, hitLevel, logBands, signature } from "/_rt/shyp.js";
 import { CLIP_MAX, clipName, recordClip, saveClip } from "/_rt/clip.js";
 import { canPlay, createEngine, latency, loadSounds, makeBank } from "./synth.js";
 
@@ -187,7 +188,7 @@ function relayout(box) {
   if (!box) return null;
   const b = box.getBoundingClientRect();
   const vw = globalThis.innerWidth || b.width || 1, vh = globalThis.innerHeight || b.height || 1;
-  const top = Math.min(0.5, Math.max(0.02, (0.37 * vh - b.top) / Math.max(1, b.height)));
+  const top = Math.min(0.25, Math.max(0.035, (0.23 * vh - b.top) / Math.max(1, b.height)));
   const L = combLayout(b.width, b.height, N, { top, bottom: 0.98 });
   inkv[0] = (b.left + L.cx) / vw;
   inkv[1] = (b.top + L.cy) / vh;
@@ -202,6 +203,8 @@ export function shyp({ t, toast }) {
   const on = useStore($on);
   const busy = useStore($busy);
   const recS = useStore($rec);
+  const lite = liteDisplay(useStore($displayMode));
+  const [arming, setArming] = useState(false);
   const key = useStore($key);
   const seed = useStore($seed);
   const box = useRef();
@@ -227,14 +230,29 @@ export function shyp({ t, toast }) {
     build(s);
   };
   const recording = recS.state === "rec";
-  const clock = `0:${String(recS.left).padStart(2, "0")}`;
-  const fs = L ? Math.max(8, Math.min(12, L.s * 0.24)) : 10;
+  const clock = `${Math.floor(recS.left / 60)}:${String(recS.left % 60).padStart(2, "0")}`;
+  const capture = () => {
+    if (recording) return stopRec();
+    if (!lite) return startRec({ toast, t });
+    ensureEngine()?.resume();
+    setArming(true);
+  };
+  useEffect(() => {
+    if (!arming) return;
+    startRec({ toast, t });
+    setArming(false);
+  }, [arming]);
+  const fs = L ? Math.max(9, Math.min(15, L.s * 0.265)) : 10;
 
   return html`<${Fragment}>
-    <${GlStage} shader=${new URL("shyp.frag", import.meta.url)} seed=${(seed % 997) / 997} zClass="z-0" preserve=${true}
-      ink=${inkFn} vary=${varyFn} points=${pointsFn} buf=${bufFn} />
+    ${!lite || arming || recording ? html`<${GlStage} shader=${new URL("shyp.frag", import.meta.url)} seed=${(seed % 997) / 997} zClass="z-0" preserve=${true}
+      ink=${inkFn} vary=${varyFn} points=${pointsFn} buf=${bufFn} />` : null}
     <div data-shyp data-ready=${bank ? "yes" : String(ready)} data-on=${on.join(",")} data-rec=${recS.state} data-key=${key}
       class="relative h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
+      <div class="sh-pitch">
+        <h1>${T(t, "title")}</h1>
+        <span>${key ? `${key}m · ` : ""}${BPM} BPM</span>
+      </div>
       <${Stage} className="sh-field">
         <div ref=${box} class="absolute inset-0">
           ${L && SOUNDS.map((s, i) => {
@@ -246,20 +264,20 @@ export function shyp({ t, toast }) {
           })}
         </div>
       </${Stage}>
-      <${Island} className="relative z-10 shrink-0">
+      <${Island} className="sh-panel relative z-10 shrink-0">
         <div class="flex items-center justify-between gap-[var(--ms-gap)]">
           <button type="button" class="btn btn-ghost rounded-full gap-2" data-new disabled=${busy || !canPlay} onClick=${reroll} aria-label=${T(t, "aNew")}>
             ${Icon("lucide:dices", "text-xl")}<span class="sh-key">${key ? `${key}m` : "—"}</span></button>
           <button type="button" class=${`sh-rec ${recording ? "is-on" : ""}`} data-recbtn aria-pressed=${recording ? "true" : "false"}
             aria-label=${recording ? T(t, "aStop") : T(t, "aRec")} disabled=${!canPlay}
-            onClick=${() => (recording ? stopRec() : startRec({ toast, t }))}>
+            onClick=${capture}>
             <span class="sh-dot"></span><span class="sh-clock">${recording ? clock : T(t, "rec")}</span></button>
           <button type="button" class="btn btn-ghost rounded-full gap-2" data-stopall disabled=${!on.length}
             onClick=${() => { engine?.allOff(); sync(); haptic.tick(); }} aria-label=${T(t, "aSilence")}>
             ${Icon("lucide:square", "text-xl")}</button>
         </div>
       </${Island}>
-      ${recS.state === "fail" ? html`<p class="sr-only" role="status" data-recfail>${T(t, "recFail")}</p>` : null}
+      ${recS.state === "fail" ? html`<p class="sh-fail" role="status" data-recfail>${T(t, "recFail")}</p>` : null}
     </div>
   </${Fragment}>`;
 }

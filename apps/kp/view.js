@@ -2,7 +2,7 @@ import { html } from "htm/preact";
 import { useState, useEffect, useRef, useLayoutEffect } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
-import { Scramble, Pixels, useReveal } from "/_rt/skeleton.js";
+import { useReveal } from "/_rt/skeleton.js";
 import { Panel } from "/_rt/ui.js";
 import { shapeOf, shaper } from "/_rt/shape.js";
 import { isGate, MOCK, gate } from "/_rt/gate.js";
@@ -15,9 +15,13 @@ const KP_URL = CONFIG.kpUrl;
 const WIND_URL = CONFIG.windUrl;
 const tried = (fx) => Effect.tryPromise({ try: async () => fx(), catch: (e) => e });
 const windOf = (wR) => tried(async () => (await wR.json())?.[0]?.proton_speed ?? null).pipe(Effect.catch(() => Effect.succeed(null)));
-const spaceWeather = Effect.all([tried(() => fetch(KP_URL)), tried(() => fetch(WIND_URL))], { concurrency: "unbounded" }).pipe(
+const spaceWeather = Effect.all([tried(() => fetch(KP_URL, { signal: AbortSignal.timeout(12000) })), tried(() => fetch(WIND_URL, { signal: AbortSignal.timeout(12000) })).pipe(Effect.catch(() => Effect.succeed(null)))], { concurrency: "unbounded" }).pipe(
   Effect.flatMap(([kpR, wR]) => (!kpR.ok ? Effect.fail(0) : tried(() => kpR.json()).pipe(
-    Effect.flatMap((entries) => windOf(wR).pipe(Effect.map((wind) => ({ entries, wind })))),
+    Effect.flatMap((rows) => {
+      const entries = Array.isArray(rows) ? rows.filter((e) => e && e.kp != null && Number.isFinite(Number(e.kp)) && Number.isFinite(parseUTC(e.time_tag).getTime())) : [];
+      if (!entries.length) return Effect.fail(0);
+      return windOf(wR).pipe(Effect.map((wind) => ({ entries, wind })));
+    }),
   ))),
 );
 const every = (ms, step) => step.pipe(Effect.forkChild, Effect.andThen(Effect.sleep(ms)), Effect.forever);
@@ -60,6 +64,8 @@ export function kp({ S }) {
   const t = useStore(S.t), locale = useStore(S.locale);
   const [data, setData] = useState(isGate || MOCK ? makeSample() : null);
   const [err, setErr] = useState(false);
+  const [stamp, pick] = useState(null);
+  const [request, retry] = useState(0);
 
   useEffect(() => {
     if (isGate || MOCK) return;
@@ -68,16 +74,11 @@ export function kp({ S }) {
       Effect.catchCause(() => Effect.sync(() => setErr(true))),
     )));
     return () => fiber.interruptUnsafe();
-  }, []);
+  }, [request]);
 
   const ready = useReveal(!!data);
-  if (err && !data) return html`<div data-empty class="flex flex-col items-center text-muted py-16 gap-2 text-center px-6"><span data-mascot aria-hidden="true"></span>${Icon("lucide:cloud-off", "text-4xl")}<span class="font-medium">${T(t, "statusError")}</span></div>`;
-  if (!ready) return html`<div class="flex flex-col gap-[var(--ms-gap)] items-center" data-loading>
-    <div class="w-36 h-36 rounded-full border-[6px] border-base-300 flex items-center justify-center"><span class="text-4xl font-bold tabular-nums text-muted"><${Scramble} len=${3} /></span></div>
-    <div class="text-lg font-bold text-muted"><${Scramble} len=${9} /></div>
-    <div class="w-full h-24 rounded-[var(--ms-r)] sf-inset overflow-hidden"><${Pixels} /></div>
-    <div class="grid grid-cols-2 gap-2 w-full">${[0, 1].map((i) => html`<${Panel} key=${i}><div class="flex flex-col gap-0.5 text-muted"><div class=${`${LABEL} truncate`}><${Scramble} len=${7} /></div><div class="text-xl font-bold truncate"><${Scramble} len=${4} /></div></div><//>`)}</div>
-  </div>`;
+  if (err && !data) return html`<div data-empty class="flex flex-col items-center text-muted py-16 gap-2 text-center px-6"><span data-mascot aria-hidden="true"></span>${Icon("lucide:cloud-off", "text-4xl")}<span class="font-medium">${T(t, "statusError")}</span><button class="btn rounded-full" onClick=${() => { setErr(false); retry(request + 1); }}>${T(t, "refresh")}</button></div>`;
+  if (!ready || !data) return html`<div role="status" class="text-center text-muted py-10" data-loading>${T(t, "kpLoading")}</div>`;
 
   const entries = (data.entries || []).filter((e) => e && e.kp != null);
   const observed = entries.filter((e) => e.observed === "observed");
@@ -85,6 +86,14 @@ export function kp({ S }) {
   const kpNow = Number(cur.kp), g = gLevel(kpNow);
   const ci = entries.indexOf(cur);
   const win = entries.slice(Math.max(0, ci - 4));
+  const current = Math.max(0, win.indexOf(cur));
+  const index = Math.max(0, win.findIndex((e) => e.time_tag === stamp));
+  const selected = stamp && win[index]?.time_tag === stamp ? index : current;
+  const interval = win[selected];
+  const stampAt = parseUTC(interval.time_tag);
+  const moment = stampAt.toLocaleDateString(locale, { day: "numeric", month: "short" }) + " · " + hhmm(stampAt) + "–" + hhmm(new Date(stampAt.getTime() + 10800000));
+  const value = "Kp " + Number(interval.kp).toFixed(1);
+  const peak = Math.max(...win.slice(current).map((e) => Number(e.kp)));
   const H = 92, yOf = (v) => H - (Math.min(9, v) / 9) * (H - 4), bw = 100 / win.length;
 
   const days = []; let last = "";
@@ -96,6 +105,7 @@ export function kp({ S }) {
   </div><//>`;
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)] items-center" data-g=${g} data-storm=${g > 0}>
+    <div class="kp-reading">
     <!-- current Kp gauge: the arc carries the scale's colour, the reading is ink -->
     <div class="relative w-36 h-36 flex items-center justify-center">
       ${gauge(kpNow)}
@@ -107,18 +117,26 @@ export function kp({ S }) {
     <div class="flex flex-col items-center gap-0.5 -mt-1">
       <div class="text-lg font-bold flex items-center gap-2"><${StateForm} state=${stateOf(kpNow, g)} kp=${kpNow} /><span>${g > 0 ? `G${g} · ${T(t, SEV[g])}` : T(t, kpNow >= 4 ? "stActive" : "stQuiet")}</span></div>
       <div class="text-sm text-muted">${T(t, "updated")} ${hhmm(parseUTC(cur.time_tag))}</div>
+      <span class="tabular-nums">${T(t, "peak")} · Kp ${peak.toFixed(1)}</span>
+      ${err ? html`<p role="status" class="text-sm text-muted">${T(t, "statusError")}</p>` : null}
+    </div>
     </div>
 
     <!-- 3-day Kp forecast -->
     <div class="w-full max-w-[420px] flex flex-col gap-1" data-forecast=${win.length}>
-      <div class=${`${LABEL} px-1`}>${T(t, "forecast")}</div>
-      <svg viewBox=${`0 0 100 ${H}`} class="w-full" style="height:120px" preserveAspectRatio="none">
-        <line x1="0" y1=${yOf(5).toFixed(1)} x2="100" y2=${yOf(5).toFixed(1)} stroke="currentColor" stroke-width="0.4" stroke-dasharray="1.5 1.5" class="text-base-content/30"></line>
-        ${win.map((e, i) => html`<rect x=${(i * bw + bw * 0.12).toFixed(2)} y=${yOf(e.kp).toFixed(2)} width=${(bw * 0.76).toFixed(2)} height=${Math.max(0.6, H - yOf(e.kp)).toFixed(2)} rx="0.5" fill=${kpFill(e.kp)} opacity=${e.observed === "observed" ? "0.5" : "1"} key=${i}></rect>`)}
+      <div class="kp-key"><span>${T(t, "forecast")}</span><span>${T(t, "threshold")} Kp 5</span></div>
+      <div class="kp-chart">
+      <svg aria-hidden="true" viewBox=${`0 0 100 ${H}`} class="w-full" style="height:120px" preserveAspectRatio="none">
+        ${win.map((e, i) => html`<rect x=${(i * bw + bw * 0.12).toFixed(2)} y=${yOf(e.kp).toFixed(2)} width=${(bw * 0.76).toFixed(2)} height=${Math.max(0.6, H - yOf(e.kp)).toFixed(2)} rx="0.5" fill=${kpFill(e.kp)} opacity=${selected === i ? 1 : e.observed === "observed" ? .42 : .8} key=${i}></rect>`)}
+        <line x1="0" y1=${yOf(5)} x2="100" y2=${yOf(5)} stroke="currentColor" vector-effect="non-scaling-stroke" stroke-width="1.25" stroke-dasharray="4 4" />
+        <line x1=${(selected + .5) * bw} x2=${(selected + .5) * bw} y1="0" y2=${H} vector-effect="non-scaling-stroke" stroke="currentColor" stroke-width="1.5" />
       </svg>
+      <input type="range" min="0" max=${win.length - 1} value=${selected} aria-label=${T(t, "forecast")} aria-valuetext=${moment + " · " + value} onInput=${(e) => pick(win[Number(e.currentTarget.value)].time_tag)} />
+      </div>
       <div class=${`relative h-4 ${LABEL}`}>
         ${days.map((d, i) => html`<span class="absolute -translate-x-1/2 whitespace-nowrap" style=${`left:${Math.min(94, Math.max(6, d.x)).toFixed(1)}%`} key=${i}>${d.label}</span>`)}
       </div>
+      <output class="kp-value"><span>${moment}</span><strong>${value}</strong></output>
     </div>
 
     <!-- the readings arrive one after the other once the data lands (mounts once; a refresh does not replay it) -->

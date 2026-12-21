@@ -72,13 +72,18 @@ export function check({ S }) {
 
   return html`<div class="w-full min-w-0 py-5 flex flex-col gap-5 max-w-md mx-auto" data-status=${status}>
 
-    <!-- input: a field is a well (sf-inset), a pill because it is one line -->
+    <h1 class="text-xl font-semibold tracking-tight">${T(t, "checkTitle")}</h1>
+    <p class="visibility-note">${T(t, "visibilityNotice")}</p>
+    <div class="visibility-row">
+      <label for="pw-entry">${T(t, "pwLabel")}</label>
+      <span role="status">${T(t, reveal ? "visible" : "concealed")}</span>
+    </div>
     <div class="group rounded-full sf-inset p-1.5 pl-4 flex items-center gap-2">
       ${Icon("lucide:key-round", "text-lg text-muted shrink-0")}
-      <input data-pw type=${reveal ? "text" : "password"} value=${pw} onInput=${(e) => setPw(e.currentTarget.value)}
+      <input data-pw id="pw-entry" type=${reveal ? "text" : "password"} value=${pw} onInput=${(e) => setPw(e.currentTarget.value)}
         aria-label=${T(t, "pwLabel")} placeholder=${T(t, "pwPlaceholder")} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
         class="input input-ghost flex-1 min-w-0 bg-transparent px-1 text-base focus:outline-none" />
-      <button data-reveal aria-label=${T(t, reveal ? "hide" : "show")} onClick=${() => setReveal((v) => !v)} class="btn btn-ghost btn-circle btn-sm text-muted">${Icon(reveal ? "lucide:eye-off" : "lucide:eye", "text-lg")}</button>
+      <button data-reveal aria-pressed=${reveal} aria-label=${T(t, reveal ? "hide" : "show")} onClick=${() => setReveal((v) => !v)} class="btn btn-ghost btn-circle btn-sm text-muted">${Icon(reveal ? "lucide:eye-off" : "lucide:eye", "text-lg")}</button>
     </div>
 
     <!-- the hash, split: the 5 that leave vs the 35 that stay -->

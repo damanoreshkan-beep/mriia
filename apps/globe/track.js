@@ -2,7 +2,7 @@ import { html } from "htm/preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
-import { Scramble, useReveal } from "/_rt/skeleton.js";
+import { useReveal } from "/_rt/skeleton.js";
 import { Globe, countryAt, worldReady, ringAround } from "/_rt/globe.js";
 import { watchList, place } from "/_rt/watch.js";
 import { isGate, MOCK } from "/_rt/gate.js";
@@ -40,9 +40,15 @@ function initialSat() {
 }
 
 export function iss({ S }) {
-  const t = useStore(S.t);
+  const t = useStore(S.t), loc = useStore(S.locale);
+  const lite = document.documentElement.hasAttribute("data-ms-lite");
   const recRef = useRef(null);
-  const [pos, setPos] = useState(() => { recRef.current = initialSat(); return subpoint(recRef.current, isGate || MOCK ? GATE_DATE : new Date()); });
+  const estimate = (r) => {
+    const at = isGate || MOCK ? GATE_DATE : new Date();
+    const p = subpoint(r, at);
+    return p && { ...p, at };
+  };
+  const [pos, setPos] = useState(() => { recRef.current = initialSat(); return estimate(recRef.current); });
   const [, tick] = useState(0);
   const [me, setMe] = useState(() => {
     if (isGate || MOCK) return GATE_ME;
@@ -62,7 +68,7 @@ export function iss({ S }) {
   }, []);
 
   useEffect(() => {
-    const redraw = () => { const r = recRef.current; if (r) setTrack(groundTrack(r, isGate || MOCK ? GATE_DATE : new Date())); };
+    const redraw = () => { const r = recRef.current; if (r && !document.hidden) setTrack(groundTrack(r, isGate || MOCK ? GATE_DATE : new Date())); };
     redraw();
     if (isGate || MOCK) return;
     const id = setInterval(redraw, 30e3);
@@ -79,28 +85,34 @@ export function iss({ S }) {
 
   useEffect(() => {
     if (isGate || MOCK) return;
-    const id = setInterval(() => { const r = recRef.current; if (r) { const p = subpoint(r, new Date()); if (p) setPos(p); } }, 1000);
-    return () => clearInterval(id);
+    const update = () => {
+      if (!recRef.current || document.hidden) return;
+      const p = estimate(recRef.current);
+      if (p) setPos(p);
+    };
+    const id = setInterval(update, lite ? 10000 : 1000);
+    document.addEventListener("visibilitychange", update);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", update); };
   }, []);
 
   useEffect(() => {
     if (isGate || MOCK) return;
     return watch(CONFIG.tlePollMs, fetched(TLE_URL).pipe(Effect.tap((j) => Effect.sync(() => {
       if (!j.line1 || !j.line2) return;
-      recRef.current = makeSat(j.line1, j.line2);
+      const next = makeSat(j.line1, j.line2);
+      const p = next && estimate(next);
+      if (!p) return;
+      recRef.current = next;
+      setPos(p);
+      if (!document.hidden) setTrack(groundTrack(next, p.at));
       try { if (typeof localStorage !== "undefined") localStorage.setItem(CACHE_KEY, JSON.stringify({ line1: j.line1, line2: j.line2, name: j.name, date: j.date })); } catch { }
-      const p = subpoint(recRef.current, new Date()); if (p) setPos(p);
     }))));
   }, []);
 
-  useEffect(() => { const id = setInterval(() => { tick((x) => x + 1); if (worldReady()) clearInterval(id); }, 1000); return () => clearInterval(id); }, []);
+  useEffect(() => { if (worldReady()) return; const id = setInterval(() => { if (worldReady()) { tick((x) => x + 1); clearInterval(id); } }, 1000); return () => clearInterval(id); }, []);
 
   const ready = useReveal(!!pos);
-  if (!ready) return html`<div class="flex flex-col gap-4 items-center">
-    <${Globe} points=${[]} spin=${true} height=${320} />
-    <div class="flex items-center gap-2 text-sm text-muted">${Icon("lucide:satellite", "text-base")}<span class="font-semibold"><${Scramble} len=${12} /></span></div>
-    <div class="grid grid-cols-2 gap-2 w-full">${[0, 1, 2, 3].map((i) => html`<div class="card bg-base-100 rounded-2xl overflow-hidden sf-e2" key=${i}><div class="card-body p-3 gap-0.5 text-muted"><div class="text-[0.62rem] truncate"><${Scramble} len=${8} /></div><div class="text-xl font-bold truncate"><${Scramble} len=${6} /></div></div></div>`)}</div>
-  </div>`;
+  if (!ready) return html`<div role="status" class="gl-note py-10">${Icon("lucide:satellite")}${T(t, pos ? "tracking" : "statusError")}</div>`;
 
   const { lat, lon, altKm, velocityKmh, sunlit } = pos;
   const country = countryAt(lat, lon);
@@ -112,11 +124,12 @@ export function iss({ S }) {
     <div class="text-xl font-bold tabular-nums truncate">${value}<span class="text-sm font-medium text-muted ml-1">${T(t, unit)}</span></div>
   </div></div>`;
 
-  return html`<div class="flex flex-col gap-4 items-center">
+  return html`<div class="gl-orbit flex flex-col gap-4 items-center">
+    <div class="gl-note tabular-nums">${Icon("lucide:satellite")} ${T(t, "tabTrack")} · ${T(t, "orbital")} · ${pos.at.toLocaleTimeString(loc)}</div>
     <${Globe}
       points=${[
-        { lat, lon, r: 16, color: "rgba(245,185,77,.16)" }, { lat, lon, r: 5, color: ISS_COLOR },
-        ...(me ? [{ lat: me.lat, lon: me.lon, r: 4, color: ME_COLOR, pulse: true }] : []),
+        { lat, lon, r: 16, color: "rgba(245,185,77,.16)" }, { lat, lon, r: 8, color: "#29220f" }, { lat, lon, r: 6, color: ISS_COLOR },
+        ...(me ? [{ lat: me.lat, lon: me.lon, r: 7, color: ME_COLOR, pulse: !lite }, { lat: me.lat, lon: me.lon, r: 4, color: "#123728" }] : []),
       ]}
       paths=${[
         ...(track?.[0] ? [{ geo: track[0], color: ISS_COLOR, width: 1.4, alpha: 0.55 }] : []),
@@ -126,11 +139,11 @@ export function iss({ S }) {
       focus=${{ lat, lon }} spin=${false} height=${320} />
 
     ${me
-      ? html`<div data-me class="flex items-center gap-2 text-xs text-muted"><span class="inline-block size-2 rounded-full" style=${`background:${ME_COLOR}`}></span>${T(t, "meHere")} · ${T(t, "trackAhead")}</div>`
-      : html`<button type="button" data-me-ask class="btn btn-sm btn-ghost rounded-full gap-1.5 ms-press" onClick=${findMe}>${Icon("lucide:locate-fixed", "text-base")}${T(t, meErr ? "meDenied" : "meShow")}</button>`}
+      ? html`<div data-me class="flex items-center gap-2 text-xs text-muted"><span class="gl-location" style=${`color:${ME_COLOR}`}></span>${T(t, "meHere")} · ${T(t, "trackAhead")}</div>`
+      : html`<button type="button" data-me-ask class="gl-action btn btn-sm btn-ghost rounded-full gap-1.5 ms-press" onClick=${findMe}>${Icon("lucide:locate-fixed", "text-base")}${T(t, meErr ? "meDenied" : "meShow")}</button>`}
 
     <div data-over class="flex items-center gap-2 text-sm">
-      <span class="relative flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-70"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-success"></span></span>
+      ${Icon("lucide:satellite")}
       <span class="text-base-content/70">${T(t, "over")}</span><span class="font-semibold">${over}</span>
     </div>
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { haptic, wakeLock } from "/_rt/sensors.js";
 import { holdAudio } from "/_rt/mediasession.js";
@@ -349,9 +350,43 @@ const points = () => env.points;
 const bufFn = () => ({ data: pix, w: W, h: 3, ch: 1, gen });
 if (typeof globalThis !== "undefined") globalThis.__takt = env;
 
-function Field() {
+function Spectrum({ live }) {
+  const box = useRef();
+  useEffect(() => {
+    if (!live || !analyser || !freq) return;
+    const bars = Array.from(box.current.children);
+    const levels = new Uint8Array(bars.length);
+    const tick = () => {
+      if (document.hidden || !analyser || !src) return;
+      analyser.getByteFrequencyData(freq);
+      const values = logBands(freq, ctx.sampleRate, levels);
+      bars.forEach((bar, i) => { bar.style.transform = `scaleY(${Math.max(.035, values[i] / 255)})`; });
+    };
+    tick();
+    const id = setInterval(tick, 125);
+    return () => clearInterval(id);
+  }, [live]);
+  return html`<div ref=${box} class="tk-spectrum" data-live=${live} aria-hidden="true">
+    ${Array.from({ length: 28 }, (_, i) => html`<i key=${i}></i>`)}
+  </div>`;
+}
+
+function Field({ air = false, capture = false }) {
   const sheet = useStore($danceSheet);
-  return html`<${GlStage} shader=${new URL("takt.frag", import.meta.url)} seed=${0.37} vary=${vary} ink=${ink} points=${points} buf=${bufFn} cam=${atlas.sheet} tex2=${sheet} zClass="z-0" />`;
+  const lite = liteDisplay(useStore($displayMode));
+  const live = useStore($state) === "live";
+  const stamp = useRef(0);
+  const draw = () => {
+    if (capture) return true;
+    if (air && !live) return false;
+    if (!lite) return true;
+    const now = performance.now();
+    if (now - stamp.current < 80) return false;
+    stamp.current = now;
+    return true;
+  };
+  if (lite && air && !capture) return html`<${Spectrum} live=${live} />`;
+  return html`<${GlStage} live=${draw} dprMax=${lite && !capture ? 0.8 : undefined} shader=${new URL("takt.frag", import.meta.url)} seed=${0.37} vary=${vary} ink=${ink} points=${points} buf=${bufFn} cam=${atlas.sheet} tex2=${sheet} zClass="z-0" />`;
 }
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -396,6 +431,25 @@ export function takt({ S, t, toast }) {
   const hidden = useStore($hidden);
   const recS = useStore($rec);
   const ui = { t, toast };
+  const lite = liteDisplay(useStore($displayMode));
+  const station = stationIn(useStore($stations), useStore($station));
+  const [arming, setArming] = useState(false);
+  useEffect(() => {
+    if (!arming) return;
+    if (!playing) { setArming(false); return; }
+    const canvas = document.querySelector("canvas[data-stage]");
+    const ready = () => {
+      if (canvas?.dataset.render !== "webgl") return;
+      observer.disconnect();
+      setArming(false);
+      if ($playing.get()) startRec(ui);
+    };
+    const observer = new MutationObserver(ready);
+    if (canvas) observer.observe(canvas, { attributes: true, attributeFilter: ["data-render"] });
+    const timer = setTimeout(() => { setArming(false); toast?.(T(t, "recFail")); }, 8000);
+    ready();
+    return () => { observer.disconnect(); clearTimeout(timer); };
+  }, [arming, playing]);
 
   useEffect(() => {
     if (gate) { start(); return () => stopRec(); }
@@ -416,10 +470,16 @@ export function takt({ S, t, toast }) {
   const corner = "ms-press size-14 rounded-full grid place-items-center shrink-0";
 
   return html`<${Fragment}>
-    <${Field} />
+    <${Field} air capture=${recording || arming} />
     <div data-takt data-state=${state} data-bpm=${bpm || ""} data-immersive=${hidden ? "yes" : "no"} data-rec=${recS.state || "none"}
       class="relative z-10 h-full min-h-0 flex flex-col items-center justify-center gap-3 p-[var(--ms-pad)]">
       <${Transport} form className="w-full" locale=${loc} playing=${playing} onToggle=${toggle} stopIcon />
+      <div class="tk-now">
+        <strong>${station?.name || T(t, "title")}</strong>
+        <span role="status">${arming ? T(t, "arming") : state === "live" ? T(t, "live") : state === "offline" ? T(t, "offline")
+          : state === "connecting" || state === "reconnecting" ? T(t, "connecting") : station ? T(t, station.genre) : T(t, "tabAir")}</span>
+        ${bpm && playing && !lite ? html`<span>${bpm} BPM</span>` : null}
+      </div>
       ${playing ? html`<div data-rec-corner class="absolute bottom-[var(--ms-pad)] right-[var(--ms-pad)] flex items-center gap-2">
         ${recording ? html`<div data-rec-left role="timer" aria-label=${T(t, "recLeft")} class="takt-rec font-mono tabular-nums">${mmss(recS.left)}</div>` : null}
         ${recS.state === "ready" && !recording ? html`<button id="share" data-share type="button" aria-label=${T(t, "share")} title=${T(t, "share")} onClick=${() => shareAgain(ui)} class=${`${corner} sf-raised sf-e2 text-primary`}>
@@ -428,7 +488,12 @@ export function takt({ S, t, toast }) {
           onClick=${() => { if (clip?.tk) { haptic.tick(); saveClip(clip.tk, clip.name.replace(/\.mp4$/, "-tiktok.mp4")); } }}
           class=${`${corner} sf-raised sf-e2 text-primary`}><iconify-icon icon="lucide:music-2" class="text-2xl"></iconify-icon></button>` : null}
         <button id="rec" data-rec=${recording ? "on" : "off"} type="button" aria-pressed=${String(recording)} aria-label=${T(t, recording ? "recStop" : "rec")} title=${T(t, recording ? "recStop" : "rec")}
-          onClick=${() => (recording ? rec?.stopByTap() : startRec(ui))}
+          disabled=${arming} onClick=${() => {
+            if (recording) return rec?.stopByTap();
+            if (!lite) return startRec(ui);
+            ctx?.resume?.();
+            setArming(true);
+          }}
           class=${`${corner} ${recording ? "bg-error text-error-content" : "sf-raised sf-e2 text-error"}`}>
           <iconify-icon icon=${recording ? "lucide:square" : "lucide:circle-dot"} class="text-2xl"></iconify-icon>
         </button>
@@ -438,24 +503,30 @@ export function takt({ S, t, toast }) {
   <//>`;
 }
 
+function Logo({ station }) {
+  const [failed, setFailed] = useState(false);
+  return station.logo && !failed
+    ? html`<img src=${new URL(station.logo, import.meta.url).href} alt="" width="56" height="56" decoding="async" class="tk-logo" onError=${() => setFailed(true)} />`
+    : html`<span aria-hidden="true" class="tk-logo">${station.name.slice(0, 2).toUpperCase()}</span>`;
+}
+
 export function taktStations({ t }) {
   const list = useStore($stations);
   const cur = stationIn(list, useStore($station))?.id;
-  const playing = useStore($playing);
-  return html`<div class="h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
+  const state = useStore($state);
+  return html`<div class="tk-stations flex flex-col gap-[var(--ms-gap)]">
+    <h2>${T(t, "tabStations")}</h2>
     <div role="radiogroup" aria-label=${T(t, "tabStations")} class="grid grid-cols-2 gap-[var(--ms-gap)]">
       ${list.map((s) => {
         const on = s.id === cur;
         return html`<button key=${s.id} role="radio" aria-checked=${String(on)} data-station=${s.id} onClick=${() => pick(s.id)}
-          class=${`ms-press relative rounded-[var(--ms-r)] p-3 flex flex-col items-start gap-2 text-left min-w-0 ${on ? "bg-primary text-primary-content" : "sf-raised sf-e2"}`}>
-          ${s.logo
-            ? html`<img src=${new URL(s.logo, import.meta.url).href} alt="" width="56" height="56" decoding="async" class="size-14 rounded-xl object-contain bg-[#0b0b0d] p-1" />`
-            : html`<span aria-hidden="true" class=${`size-14 rounded-xl grid place-items-center font-mono font-bold text-lg ${on ? "bg-primary-content/15" : "bg-base-content/10"}`}>${s.name.slice(0, 2).toUpperCase()}</span>`}
-          ${on && playing ? html`<iconify-icon icon="lucide:audio-waveform" class="absolute top-3 right-3 text-xl"></iconify-icon>` : null}
-          <span class="flex flex-col min-w-0 w-full">
-            <span class="font-semibold leading-tight line-clamp-2">${s.name}</span>
-            <span class=${`text-sm truncate ${on ? "" : "text-muted"}`}>${T(t, s.genre)}</span>
-          </span>
+          class="tk-row ms-press">
+          <${Logo} key=${s.logo} station=${s} />
+          <span class="tk-copy"><strong>${s.name}</strong><small>${T(t, s.genre)}</small></span>
+          ${on ? html`<span class="tk-flag" data-broadcast=${state}>
+            <iconify-icon icon=${state === "live" ? "lucide:audio-waveform" : "lucide:check"}></iconify-icon>
+            ${T(t, state === "live" ? "live" : state === "connecting" || state === "reconnecting" ? "connecting" : "selected")}
+          </span>` : null}
         </button>`;
       })}
     </div>
@@ -1012,6 +1083,7 @@ export function taktDash({ t, toast }) {
   const d = useStore($dash);
   const editing = useStore($edit);
   const [sec, setSec] = useState("layers");
+  const [expanded, setExpanded] = useState(() => globalThis.innerHeight < 600);
   const add = useAddPic(t, toast);
   useEffect(() => () => { $focus.set(-1); $edit.set(false); }, []);
   const setMode = (mode) => {
@@ -1045,14 +1117,18 @@ export function taktDash({ t, toast }) {
     ${d.mode === "mix"
       ? html`<${Segmented} label=${T(t, "vEvery")} attr="data-every" value=${String(d.every)} onChange=${(id) => dash((x) => clampDash({ ...x, every: Number(id) }))}
           items=${EVERY.map((e) => ({ id: String(e), label: T(t, "vBeats", { n: e }) }))} />`
-      : html`<p class="text-sm text-muted">${T(t, "vPickHint", { n: MAX_VIS })}</p>`}
+      : html`<div class="tk-limit"><span>${T(t, "vPickHint", { n: MAX_VIS })}</span><strong aria-live="polite">${picks(d).length} / ${MAX_VIS}</strong></div>`}
     <${Tiles} t=${t} d=${d} grid=${wide} />
     ${wide ? null : layers}
   </div>`;
   const col = "min-h-0 overflow-y-auto flex flex-col gap-[var(--ms-gap)] p-1 -m-1";
   return html`<${Fragment}>
     <${Field} />
-    <div data-dash data-mode=${d.mode} data-wide=${wide ? "yes" : "no"} class="takt-big relative z-10 h-full min-h-0 flex flex-col justify-end gap-[var(--ms-gap)]">
+    <div data-dash data-expanded=${String(expanded)} data-mode=${d.mode} data-wide=${wide ? "yes" : "no"} class="takt-big relative z-10 h-full min-h-0 flex flex-col justify-end gap-[var(--ms-gap)]">
+      <button class="tk-size btn" aria-expanded=${expanded} onClick=${() => setExpanded(!expanded)}>
+        <iconify-icon icon=${expanded ? "lucide:chevron-down" : "lucide:chevron-up"}></iconify-icon>
+        ${T(t, expanded ? "moreStage" : "moreControls")}
+      </button>
       ${wide && sec === "colors"
         ? html`<${Panel} className="shrink-0 h-[64%] min-h-0">
             <div class="flex items-center gap-2"><div class="w-[min(35rem,50%)]">${secs}</div><span class="flex-1"></span><${ResetGrade} t=${t} /></div>
@@ -1069,7 +1145,7 @@ export function taktDash({ t, toast }) {
             </div>
           </${Panel}>`
         : html`<${Panel} className="shrink-0 max-h-[58%] overflow-y-auto">
-            <div class="flex items-center gap-2"><div class="flex-1 min-w-0">${secs}</div>${layout}</div>
+            <div class="tk-tabs"><div class="flex-1 min-w-0">${secs}</div>${layout}</div>
             ${main}
           </${Panel}>`}
     </div>

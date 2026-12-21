@@ -7,7 +7,7 @@ import { gate } from "/_rt/gate.js";
 import { GlStage } from "/_rt/glstage.js";
 import { Segmented, Island, Sheet, Stage } from "/_rt/ui.js";
 import { downloadUrl, shareFile } from "/_rt/apk.js";
-import { Chooser, Camera } from "/_rt/intake.js";
+import { Chooser, Camera, MAX_SIDE } from "/_rt/intake.js";
 import * as M from "./state.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""}></iconify-icon>`;
@@ -62,6 +62,14 @@ export function zir({ S, toast }) {
   const st = useStore(M.$st), opts = useStore(M.$opts), models = useStore(M.$models);
   const working = st.phase === "working";
   const shown = st.out?.url || st.src || null;
+  const [estimate, setEstimate] = useState(null);
+  const measure = (e) => {
+    const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+    if (!w || !h) return;
+    const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+    const pixels = (v) => Math.max(1, Math.round(v * scale)) * 4;
+    setEstimate({ src: st.src, label: `≈ ${pixels(w)} × ${pixels(h)}` });
+  };
   const ctx = { t, loc };
   const [, tick] = useState(0);
   useEffect(() => { if (!working) return; const id = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(id); }, [working]);
@@ -99,7 +107,7 @@ export function zir({ S, toast }) {
     </div>`;
     return html`<div class="absolute inset-0 flex items-center justify-center p-[var(--ms-gap)] pb-6">
       <div class="relative max-w-full max-h-full">
-        <img data-result src=${st.src} alt="" class=${`${frame} ${working ? "opacity-70" : ""} transition-opacity duration-[var(--t-state)] ease-[var(--ease-out)]`} onClick=${() => S.screen.set("view")} />
+        <img data-result onLoad=${measure} src=${st.src} alt="" class=${`${frame} ${working ? "opacity-70" : ""} transition-opacity duration-[var(--t-state)] ease-[var(--ease-out)]`} onClick=${() => S.screen.set("view")} />
         ${working ? html`<${Fragment}>
           <div aria-hidden="true" class="absolute inset-0 rounded-[var(--ms-r)] overflow-hidden pointer-events-none"><div class="zr-scan"></div></div>
           <div data-working class="absolute inset-x-0 bottom-3 flex flex-col items-center gap-1 pointer-events-none text-white">
@@ -136,7 +144,8 @@ export function zir({ S, toast }) {
       </div>
     <//>
 
-    <div class="relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)] ms-side">
+    <div class="zr-frame relative z-10 h-full min-h-0 flex flex-col gap-[var(--ms-gap)] ms-side">
+      ${st.phase === "empty" ? html`<h2 class="zr-title">${T(t, "upscale")}</h2>` : null}
       <${Stage}>${stage()}<//>
       <div class="ms-side-main shrink-0 flex flex-col justify-center">
       <${Island} className="w-full max-w-xl mx-auto flex flex-col gap-[var(--ms-gap)]">
@@ -145,6 +154,7 @@ export function zir({ S, toast }) {
             items=${[{ id: "hd", label: T(t, "qHd"), icon: "lucide:gem" }, { id: "fast", label: T(t, "qFast"), icon: "lucide:zap" }]} />
           <button data-opts aria-label=${T(t, "options")} class=${`${tool} ms-press ${modelSel !== "auto" ? "ring-1 ring-[var(--app-accent)]" : ""}`} onClick=${() => { M.loadModels(); S.screen.set("opts"); }}>${Icon("lucide:sliders-horizontal", "text-lg")}</button>
         </div>
+        ${!hasResult && st.src && estimate?.src === st.src ? html`<div class="zr-estimate">${estimate.label}</div>` : null}
         <div class="@container flex items-center gap-1.5 min-w-0">
           ${st.src ? html`<button data-new aria-label=${T(t, "newPhoto")} class=${`${tool} ms-press`} disabled=${working} onClick=${M.clearSource}>${Icon("lucide:image-plus", "text-lg")}</button>` : null}
           ${hasResult ? html`<div data-acts class="flex items-center gap-1.5 ms-stagger">

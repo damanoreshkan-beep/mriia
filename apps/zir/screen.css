@@ -1,0 +1,16 @@
+.zr-frame [data-source] { border-radius:1.55rem; background:var(--color-base-100); max-width:21rem }
+.zr-frame [data-source] > div:first-child { font:550 1.32rem/1.2 Geist,sans-serif; text-transform:none; letter-spacing:-.03em; color:var(--color-base-content) }
+.zr-frame [data-source] button { justify-content:center; min-height:2.85rem }
+.zr-frame .zr-title { font-weight:550; font-size:clamp(1.42rem,6.8vw,2.1rem); line-height:1.1; letter-spacing:-.036em; text-align:center; text-wrap:balance }
+.zr-frame [data-q] { min-height:2.75rem; border-radius:3rem }
+.zr-frame [data-opts], .zr-frame [data-act], .zr-frame [data-view], .zr-frame [data-new] { min-width:2.7rem; min-height:2.7rem }
+.zr-frame [data-view] { bottom:.8rem; right:.8rem }
+.zr-frame .zr-estimate { font:500 .84rem/1.4 'Geist Mono',monospace; color:var(--color-base-content); text-align:center; font-variant-numeric:tabular-nums }
+.zr-frame [data-px] span { font-size:.78rem; letter-spacing:.03em }
+html[data-ms-lite] .zr-frame :is(.zr-scan,.zr-sh,[data-arrive]) { animation:none; transition:none }
+@media (max-width:330px) {
+  .zr-frame [data-q] { padding-inline:.35rem; font-size:.82rem }
+  .zr-frame [data-acts] { gap:0 }
+  .zr-frame [data-act] { min-width:2.3rem; min-height:2.45rem }
+}
+@media (max-height:490px) { .zr-frame .zr-title { display:none } }

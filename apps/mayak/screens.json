@@ -1,0 +1,6 @@
+{
+  "map": {"layout":"empty"},
+  "state": {"layout":"device"},
+  "path": {"layout":"empty"},
+  "me": {"layout":"profile","caption":{"uk":"Доступність сервісу","en":"Service availability"}}
+}

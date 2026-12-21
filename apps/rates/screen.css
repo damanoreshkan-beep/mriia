@@ -1,0 +1,28 @@
+[data-mr-page=convert] #view > div { gap: 1.25rem; }
+[data-mr-page=convert] #view .card { background: transparent; box-shadow: none; border: none; }
+[data-mr-page=convert] #view .card-body { padding: .5rem 0; gap: .65rem; }
+[data-mr-page=convert] #view .card-body > :is(:first-child,:nth-child(3)) {
+  display: grid; grid-template-columns: minmax(0,1fr) clamp(5.5rem,25%,7.5rem); gap: .5rem;
+  padding: 1rem; border-radius: 1.5rem; background: color-mix(in srgb,var(--color-base-content) 6%,transparent);
+}
+[data-mr-page=convert] #view .card-body > :is(:first-child,:nth-child(3))::before {
+  grid-column: 1/-1;
+  font: 540 .83rem/1.3 var(--font-mono);
+  color: var(--mr-quiet);
+}
+[data-mr-page=convert] #view .card-body > :first-child::before { content: "From"; }
+[data-mr-page=convert] #view .card-body > :nth-child(3)::before { content: "To"; }
+html:lang(uk)[data-mr-page=convert] #view .card-body > :first-child::before { content: "Віддаю"; }
+html:lang(uk)[data-mr-page=convert] #view .card-body > :nth-child(3)::before { content: "Отримую"; }
+#view :is(#conv-result,#conv-amount) {
+  border: none; padding: 0; width: 100%; border-radius: 0; background: transparent; box-shadow: none;
+  font-size: clamp(1.5rem, 7vw, 2.35rem); font-weight: 550; line-height: 1.28; min-height: 3.25rem; height: auto; letter-spacing: -.035em;
+}
+#view #conv-result { overflow-wrap: anywhere; word-break: break-word; }
+#view :is(#conv-to,#conv-from) { width: 100%; min-height: 3rem; align-self: center; border-radius: 1.6rem; font-size: 1rem; }
+#view #conv-swap { width: 3.375rem; height: 3.375rem; background: var(--color-primary); color: var(--color-primary-content); }
+[data-mr-page=convert] #view .btn-outline { min-width: 4rem; min-height: 2.75rem; font-size: 1rem; }
+[data-mr-page=convert] #view .card-body > :last-child { font-size: .94rem; padding-top: .7rem; }
+@media (max-width: 300px) {
+  [data-mr-page=convert] #view .card-body > :is(:first-child,:nth-child(3)) { grid-template-columns: minmax(0,1fr); padding: .75rem; }
+}

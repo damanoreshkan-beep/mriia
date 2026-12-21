@@ -1,0 +1,5 @@
+{
+  "find": {"layout":"books","title":{"uk":"Українські історії","en":"Ukrainian stories"},"art":"portrait"},
+  "saved": {"layout":"empty","title":{"uk":"Збережені сюжети","en":"Saved stories"},"art":"portrait","emptyTo":"find"},
+  "me": {"layout":"profile","caption":{"uk":"Сюжети і діалоги","en":"Stories and conversations"},"shortcut":"saved"}
+}

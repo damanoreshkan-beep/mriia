@@ -33,5 +33,16 @@
   "close": "Закрити",
   "refresh": "Оновити",
   "toastSaved": "Збережено",
-  "toastRemoved": "Видалено"
+  "toastRemoved": "Видалено",
+  "ariaFilter": "Змінити місце",
+  "filterTitle": "Місце прогнозу",
+  "filterCity": "Місто",
+  "autoCity": "Моє місце",
+  "apply": "Показати прогноз",
+  "fallbackCity": "Київ за замовчуванням",
+  "savedCity": "Останнє місце",
+  "lviv": "Львів",
+  "kharkiv": "Харків",
+  "dnipro": "Дніпро",
+  "odesa": "Одеса"
 }

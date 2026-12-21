@@ -14,8 +14,12 @@ export default [
     name: "соти без кнопок сортування: ринок лежить від центру", run: async (h) => {
       await seed(h);
       h.expect((await h.count("#sort, [data-sort]")) === 0, "кнопки сортування повернулись");
-      h.expect((await h.count("[data-comb]")) === 1, "немає сот");
+      h.expect(await h.until('document.querySelectorAll("[data-results] [data-item]").length > 3'), "немає списку");
+      await h.click('[data-catalog-mode="list"]');
+      h.expect(await h.until('document.querySelectorAll("[data-comb]").length === 1'), "немає сот");
       h.expect((await h.count("[data-item]")) > 3, "у сотах замало монет");
+      await h.click('[data-catalog-mode="comb"]');
+      h.expect(await h.until('document.querySelectorAll("[data-results] [data-item]").length > 3'), "не повернувся список");
     },
   },
   {
@@ -24,7 +28,7 @@ export default [
       const base = await h.count("[data-item]");
       for (const c of "sol") await h.keyDown(c);
       h.expect(await h.until(`document.querySelectorAll("[data-item]").length < ${base} && document.querySelectorAll("[data-item]").length > 0`), "літери не звузили соти");
-      h.expect(/Solana|SOL/.test(await h.text("[data-comb-twin]") || await h.bodyText()), "не знайшов Solana");
+      h.expect(/Solana|SOL/.test(await h.text("[data-results]") || await h.bodyText()), "не знайшов Solana");
       for (let i = 0; i < 3; i++) await h.keyDown("Backspace");
       h.expect(await h.until(`document.querySelectorAll("[data-item]").length === ${base}`), "⌫ не повернув усі соти");
     },

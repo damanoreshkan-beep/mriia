@@ -1,0 +1,10 @@
+[data-rz] .rz-reading { align-self:flex-start; max-width:100%; pointer-events:auto; background:var(--color-base-100); color:var(--color-base-content); border-radius:1.25rem; box-shadow:var(--sf-lift2); overflow:auto; max-height:100% }
+.rz-reading summary { display:flex; align-items:center; gap:.72rem; cursor:pointer; padding:.68rem .95rem; min-height:2.8rem; font-weight:550; list-style:none }
+.rz-reading summary b { font:560 .9rem/1.2 'Geist Mono',monospace; color:var(--color-secondary) }
+.rz-reading summary span { font-size:.81rem; font-weight:450; color:var(--color-base-muted) }
+.rz-reading summary::after { content:""; border:solid currentColor; border-width:0 1.5px 1.5px 0; width:.4rem; height:.4rem; transform:rotate(45deg) }
+.rz-reading[open] summary::after { transform:rotate(225deg) }
+.rz-reading [data-hud] { padding:.3rem .85rem .75rem; background:transparent; color:inherit; white-space:pre-wrap; overflow-wrap:anywhere; font-size:.75rem; line-height:1.6 }
+[data-rz] .rz-hint { margin:auto auto .75rem; text-wrap:balance; text-align:center; padding:.5rem 1rem; border-radius:3rem; background:var(--color-base-100); color:var(--color-base-content); font-size:.92rem }
+[data-rz] [data-kernel-key] { min-height:2.75rem; letter-spacing:.06em }
+@media (max-height:410px) { [data-rz] .rz-hint { margin-bottom:.16rem; padding:.3rem .7rem; font-size:.79rem } }

@@ -175,14 +175,15 @@ export function trailToday({ t, S }) {
   const today = days.get(dayIdOf(Date.now())) || { id: dayIdOf(Date.now()), points: [], lost: 0 };
   const dist = walked(today.points);
 
-  if (perm === "noApp") return Gate(t, "needAppTitle", "needAppBody", null, null);
-  if (perm === "stale") return Gate(t, "oldAppTitle", "oldAppBody", null, null);
+  if (perm === "noApp") return Gate(t, "needAppTitle", "needAppBody", "getAndroid", () => S.screen.set("apk"));
+  if (perm === "stale") return Gate(t, "oldAppTitle", "oldAppBody", "getAndroid", () => S.screen.set("apk"));
   if (perm === "needsSettings") {
     return Gate(t, "needGrantTitle", "needGrantBody", "needGrantCta",
       () => shell.call("system.settings", { page: "location" }).catch(() => {}));
   }
 
   return html`<div class="h-full min-h-0 flex flex-col gap-[var(--ms-gap)]">
+    <div class="tr-status" role="status" data-active=${String(!!rec)}>${T(t, rec ? "recording" : "idle")}</div>
     <div class="shrink-0 grid grid-cols-3 gap-[var(--ms-gap)]" data-live>
       ${Stat(T(t, "statDistance"), `${km(dist)}`, "km")}
       ${Stat(T(t, "statMoving"), hhmm(movingMs(today.points)), "")}
@@ -213,11 +214,12 @@ const Stat = (label, value, unit) => html`<div class="rounded-[var(--ms-r)] sf-i
   <div class="font-mono text-[length:var(--ms-title)] leading-tight truncate">${value}${unit ? html`<span class="font-mono text-[length:var(--ms-label)] text-base-content/70 ml-1">${unit}</span>` : null}</div>
 </div>`;
 
-const Gate = (t, titleKey, bodyKey, ctaKey, onCta) => html`<div class="h-full min-h-0 flex flex-col justify-center">
-  <${Panel} title=${T(t, titleKey)}>
+const Gate = (t, titleKey, bodyKey, ctaKey, onCta) => html`<div class="tr-gate h-full min-h-0 flex flex-col justify-center">
+  <${Panel}>
+    <h2>${T(t, titleKey)}</h2>
     <p class=${NOTE}>${T(t, bodyKey)}</p>
     ${ctaKey ? html`<button class="btn btn-primary rounded-full mt-3 gap-2 w-full ms-press" onClick=${onCta}>
-      ${Icon("lucide:settings")}${T(t, ctaKey)}</button>` : null}
+      ${Icon(ctaKey === "getAndroid" ? "lucide:download" : "lucide:settings")}${T(t, ctaKey)}</button>` : null}
   <//>
 </div>`;
 
@@ -274,14 +276,19 @@ export function trailMonth({ t, S, screen, openScreen, closeScreen, toast, confi
     <div class="flex items-center gap-2">
       <button class="btn btn-ghost btn-circle shrink-0 w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 ms-press" aria-label=${T(t, "monthPrev")} onClick=${() => shift(-1)}>${Icon("lucide:chevron-left")}</button>
       <div class="flex-1 min-w-0">
-        <div class="font-medium truncate">${label}</div>
+        <div class="tr-month">${label}</div>
         <div class="font-mono text-[length:var(--ms-label)] text-base-content/70 tabular-nums">${km(total)} km · ${inMonth.length} ${T(t, "days")}</div>
       </div>
       <button class="btn btn-ghost btn-circle shrink-0 w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 ms-press" aria-label=${T(t, "monthNext")} onClick=${() => shift(1)}>${Icon("lucide:chevron-right")}</button>
     </div>
 
+    ${month !== monthIdOf(dayIdOf(Date.now())) ? html`<button class="btn btn-ghost rounded-full" onClick=${() => $month.set(monthIdOf(dayIdOf(Date.now())))}>${T(t, "thisMonth")}</button>` : null}
     ${inMonth.length === 0
-      ? html`<${Panel} title=${T(t, "emptyTitle")}><p class=${NOTE}>${T(t, "emptyBody")}</p><//>`
+      ? html`<div class="tr-empty">
+          <h2>${T(t, "emptyTitle")}</h2>
+          <p class=${NOTE}>${T(t, "emptyBody")}</p>
+          <button class="btn btn-primary" onClick=${() => S.tab.set("today")}>${T(t, "tabToday")}</button>
+        </div>`
       : html`<div key=${month} data-month-grid class="ms-stagger grid grid-cols-7 gap-1.5">
           
           ${Array.from({ length: lead }, (_, i) => html`<div key=${`p${i}`} aria-hidden="true"></div>`)}

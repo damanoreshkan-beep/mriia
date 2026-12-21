@@ -1,6 +1,6 @@
 import { html } from "htm/preact";
 import { Fragment } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { atom } from "nanostores";
 import { T } from "/_rt/i18n.js";
@@ -196,6 +196,9 @@ function DetailSheet({ open, id, t, onClose, confirm }) {
         <${Stat} n=${longest(h.id, marks)} label=${T(t, "best")} />
         <${Stat} n=${monthRate(h.id, marks) + "%"} label=${T(t, "month")} />
       </div></${Panel}>
+      <${Panel} title=${T(t, "week")}>
+        <${Dots} h=${h} marks=${marks} onToggle=${toggle} t=${t} />
+      </${Panel}>
       <${Panel} title=${T(t, "last13")}>
         <${Heatmap} h=${h} marks=${marks} onToggle=${toggle} t=${t} />
       </${Panel}>
@@ -206,7 +209,21 @@ function DetailSheet({ open, id, t, onClose, confirm }) {
 
 export function habits({ S, closeScreen, confirm }) {
   const t = useStore(S.t), hs = useStore($habits), marks = useStore($marks), ready = useStore($ready), screen = useStore(S.screen), sheet = useStore(S.sheet);
+  const [stamp, setStamp] = useState(today);
   useEffect(() => { loadAll(); }, []);
+  useEffect(() => {
+    let timer;
+    const sync = () => {
+      clearTimeout(timer);
+      setStamp(today());
+      const next = new Date();
+      next.setHours(24, 0, 0, 0);
+      timer = setTimeout(sync, Math.max(100, next.getTime() - Date.now()));
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", sync); };
+  }, []);
 
   const detailId = typeof screen === "string" && screen.startsWith("habit:") ? screen.slice(6) : null;
   const forms = formsOf(hs);
@@ -221,7 +238,7 @@ export function habits({ S, closeScreen, confirm }) {
       </div>` : html`
       <div data-habits=${hs.length} class="ms-stagger flex flex-col gap-2.5">
         
-        ${hs.map((h, i) => { const done = !!marks[h.id + "|" + today()]; const s = streak(h.id, marks); return html`<${Panel} key=${h.id} data-habit=${h.id} data-done=${done ? "true" : "false"} style=${`--i:${i}`}>
+        ${hs.map((h, i) => { const done = !!marks[h.id + "|" + stamp]; const s = streak(h.id, marks); return html`<${Panel} key=${h.id} data-habit=${h.id} data-done=${done ? "true" : "false"} style=${`--i:${i}`}>
             <div class="flex items-center gap-3">
               <button data-open type="button" class="flex items-center gap-3 flex-1 min-w-0 text-left ms-press" aria-label=${`${h.name} — ${T(t, "open")}`} onClick=${() => S.screen.set("habit:" + h.id)}>
                 
@@ -237,7 +254,6 @@ export function habits({ S, closeScreen, confirm }) {
                 style=${done ? `background:${h.color};color:var(--color-base-100)` : `color:${h.color}`}
                 data-haptic="off" onClick=${() => toggle(h.id, today())}>${Icon("lucide:check", "text-lg")}</button>
             </div>
-            <${Dots} h=${h} marks=${marks} onToggle=${toggle} t=${t} />
           </${Panel}>`; })}
 
         <div class="flex items-center gap-2 mt-1" style=${`--i:${hs.length}`}>

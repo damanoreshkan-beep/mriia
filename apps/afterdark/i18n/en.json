@@ -3,7 +3,7 @@
   "tagline": "one track, all night",
   "tabStage": "Rave",
   "tabMe": "Me",
-  "enter": "Enter",
+  "enter": "Start the rave",
   "dancers": "Characters",
   "moves": "Dances",
   "starMoves": "Top",
@@ -66,5 +66,7 @@
   "eFailed": "Did not work — try another description",
   "eNetwork": "No network",
   "eTranslate": "Could not translate the description",
-  "eBig": "Picture too large"
+  "eBig": "Picture too large",
+  "onStage": "On stage",
+  "removeFromStage": "Remove from stage · {name}"
 }

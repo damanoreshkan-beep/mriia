@@ -1,0 +1,4 @@
+{
+  "compass": {"layout":"dial"},
+  "me": {"layout":"profile","caption":{"uk":"Місце і час","en":"Location and time"}}
+}

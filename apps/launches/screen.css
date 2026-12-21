@@ -1,0 +1,22 @@
+.ln-title { display:flex; flex-wrap:wrap; align-items:center; gap:.625rem; line-height:1.1 }
+.ln-title h1, .ln-title h2 { font-weight:645; letter-spacing:-.04em }
+.ln-title h1 { font-size:clamp(1.25rem,6.35vw,1.9rem) }
+.ln-title h2 { font-size:1.35rem }
+.ln-title > span { color:var(--mr-quiet); font:500 .9rem var(--font-mono) }
+.ln-orbit { display:grid; overflow:hidden; gap:.65rem; border-radius:1.5rem }
+.ln-switch { display:flex; align-items:center; justify-content:center; gap:.5rem; border-radius:2rem; background:var(--color-base-200); min-height:2.75rem; padding:0 1rem; text-wrap:balance }
+.ln-title .ln-switch { margin-inline-start:auto; font-size:.88rem }
+.ln-orbit .ln-switch { width:100% }
+.ln-switch iconify-icon { font-size:1.2rem }
+[data-site-row], [data-launch] { padding-block:.8rem }
+[data-site-row][aria-expanded="true"] { font-weight:620 }
+[data-site-row] .font-medium, [data-launch] .font-medium { letter-spacing:-.018em; font-weight:570; line-height:1.24; margin-bottom:.2rem }
+[data-sites] [data-coords], [data-agenda] [data-cal-title] { letter-spacing:-.02em }
+[data-agenda] [data-cal-title] { font-size:1.25rem }
+[data-site-row] + div [data-launch] .ln-form { width:1.9rem; height:1.9rem }
+[data-site-row] + div [data-launch] .font-medium { white-space:normal; overflow-wrap:anywhere }
+[data-launch-body] [data-countdown] .font-mono { letter-spacing:-.04em; font-variant-numeric:tabular-nums }
+@media (max-width:350px) {
+  [data-site-row] + div { padding-left:.5rem }
+  .ln-title .ln-switch { width:100% }
+}

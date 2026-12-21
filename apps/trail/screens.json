@@ -1,0 +1,5 @@
+{
+  "month": {"layout":"calendar"},
+  "today": {"layout":"device"},
+  "me": {"layout":"profile","caption":{"uk":"Фоновий запис","en":"Background recording"}}
+}

@@ -5,7 +5,7 @@
   "toastSaved": "Saved",
   "toastRemoved": "Removed",
   "tabScan": "Scan",
-  "tabMe": "Profile",
+  "tabMe": "Me",
   "profTagline": "See which cell towers are working around you. Needs a HackRF receiver.",
   "profTheme": "Dark theme",
   "profLang": "Language",
@@ -15,7 +15,7 @@
   "installDesc": "Add to your home screen for full-screen scanning.",
   "installIosHint": "Tap Share, then Add to Home Screen.",
   "installGenericHint": "Open the browser menu and choose Install.",
-  "connectTitle": "Connect your HackRF",
+  "connectTitle": "HackRF disconnected",
   "connectBody": "Plug the HackRF into this phone with a USB-C OTG cable, then grant access. It reads the cellular band's public broadcast energy on-device — no Cell-IDs, no subscriber data, nothing recorded.",
   "connectBtn": "Connect HackRF",
   "noUsb": "This browser has no WebUSB. Open in Chrome on Android or desktop.",
@@ -27,5 +27,7 @@
   "gainLna": "LNA gain",
   "gainVga": "VGA gain",
   "spectrum": "Band spectrum",
-  "disconnect": "Disconnect"
+  "disconnect": "Disconnect",
+  "deviceHelp": "Mode and privacy",
+  "deviceHeading": "Receiver status"
 }

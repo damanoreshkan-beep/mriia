@@ -4,7 +4,7 @@ import { T } from "/_rt/i18n.js";
 import { Panel } from "/_rt/ui.js";
 import { gate } from "/_rt/gate.js";
 import { guardScore, GUARD } from "/_rt/radar.js";
-import { useField, $scanning, $fix, Icon, labelOf } from "./store.js";
+import { useField, $scanning, $fix, Icon, labelOf, Reason } from "./store.js";
 import { ScanButton } from "./scan.js";
 
 export function guardView({ S, t }) {
@@ -20,14 +20,19 @@ export function guardView({ S, t }) {
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)]">
     <${Panel} title=${T(t, "guard")}>
+      ${scanning ? null : html`<div class="hv-status" role="status">${T(t, "inactive")}</div>`}
+      ${gate ? null : html`<${Reason} t=${t} />`}
       <div class="flex items-center gap-[var(--ms-gap)]"><${ScanButton} t=${t} /></div>
       ${""}
-      <div data-policy class="text-[length:var(--ms-label)] text-base-content/70">
+      <details class="hv-policy" open=${scanning}>
+        <summary>${T(t, "detailsTitle")}</summary>
+        <div data-policy class="text-[length:var(--ms-label)] text-base-content/70">
         ${T(t, "policy")
           .replace("{n}", GUARD.minSightings)
           .replace("{min}", Math.round(GUARD.minSpanMs / 60000))
           .replace("{m}", GUARD.minDisplacementM)}
-      </div>
+        </div>
+      </details>
     <//>
 
     ${flagged.length ? html`<${Panel} title=${T(t, "possible")}>

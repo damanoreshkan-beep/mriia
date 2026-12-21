@@ -3,7 +3,7 @@
   "tabGlobe": "Earth",
   "tabMe": "Me",
   "search": "Find a country…",
-  "hint": "Spin the globe or tap a country",
+  "hint": "Tap a country or search by name",
   "fCapital": "Capital",
   "fPopulation": "Population",
   "fArea": "Area",
@@ -42,5 +42,13 @@
   "meHere": "I am here",
   "meShow": "Show me",
   "meDenied": "Location unavailable",
-  "trackAhead": "Where it is heading"
+  "trackAhead": "Where it is heading",
+  "clear": "Clear search",
+  "noMatch": "No countries match your search",
+  "orbital": "Orbit estimate",
+  "qLoading": "Fetching earthquake data…",
+  "qDepth": "Depth",
+  "qEmpty": "No earthquakes in the past 24 hours",
+  "qUpdated": "Updated",
+  "tracking": "Estimating the position…"
 }

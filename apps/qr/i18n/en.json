@@ -3,7 +3,7 @@
   "profTagline": "Scan a QR code and see where the link leads before you open it. Warns about look-alike addresses, shortened links and dangerous codes. Works with no internet.",
   "tabScan": "Scan",
   "tabMe": "Me",
-  "primeReason": "To read QR codes with the rear camera",
+  "primeReason": "Read the contents of the code first. Only you can choose to open the link.",
   "vSafe": "Safe",
   "vCaution": "Caution",
   "vDanger": "Dangerous",
@@ -40,5 +40,6 @@
   "installDesc": "Works offline, opens like an app",
   "installIosHint": "In Safari: tap Share, then Add to Home Screen.",
   "installGenericHint": "In the browser menu choose Install or Add to Home Screen.",
-  "close": "Close"
+  "close": "Close",
+  "previewHint": "Align the code with the frame"
 }

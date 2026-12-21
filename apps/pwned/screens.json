@@ -1,0 +1,4 @@
+{
+  "check": {"layout":"form"},
+  "me": {"layout":"profile","caption":{"uk":"Приватність поля","en":"Input privacy"}}
+}

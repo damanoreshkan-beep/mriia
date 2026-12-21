@@ -4,7 +4,7 @@
   "tabMe": "Me",
   "screenAlt": "Viewfinder arena",
   "noEngine": "The game engine could not be loaded",
-  "camReason": "The camera turns your room into the arena — the swarm closes in from every side",
+  "camReason": "The camera turns your room into an arena. Turn your phone to aim and hold the trigger to fire.",
   "wave": "Wave",
   "score": "Score",
   "combo": "Combo",
@@ -27,5 +27,7 @@
   "installDesc": "Works offline, opens like an app",
   "installIosHint": "In Safari: tap Share, then Add to Home Screen.",
   "installGenericHint": "In the browser menu choose Install or Add to Home screen.",
-  "close": "Close"
+  "close": "Close",
+  "pause": "Pause",
+  "resume": "Resume"
 }

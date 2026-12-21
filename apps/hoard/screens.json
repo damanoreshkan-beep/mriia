@@ -1,0 +1,5 @@
+{
+  "flow": {"layout":"ledger"},
+  "vault": {"layout":"empty"},
+  "me": {"layout":"profile","caption":{"uk":"Облік сеансів","en":"Sessions"},"shortcut":"vault"}
+}

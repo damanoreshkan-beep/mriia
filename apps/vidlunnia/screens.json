@@ -1,0 +1,4 @@
+{
+  "voice": {"layout":"player"},
+  "me": {"layout":"profile","caption":{"uk":"Голоси та записи","en":"Voices and recordings"}}
+}

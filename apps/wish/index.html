@@ -60,6 +60,8 @@
     }
   }
   </script>
+  <link rel="stylesheet" href="/_rt/folio.css">
+  <link rel="stylesheet" href="./screen.css">
 </head>
 <body class="bg-base-200 min-h-dvh">
   <div id="boot" aria-hidden="true"><div class="bh"><span class="bm">Список бажань</span></div><div class="bb"><i></i></div><div class="bd"></div></div>
@@ -69,8 +71,9 @@
     import en from "./i18n/en.json" with { type: "json" };
     import uk from "./i18n/uk.json" with { type: "json" };
     import * as views from "./view.js";
-    import { start } from "/_rt/index.js";
-    start({ ...spec, i18n: { en, uk } }, { views });
+    import { start } from "/_rt/present.js";
+    import screens from "./screens.json" with { type: "json" };
+    start({ ...spec, i18n: { en, uk } }, { views }, screens);
   </script>
 </body>
 </html>

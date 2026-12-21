@@ -54,28 +54,33 @@ const MOCK_JOBS = [
 
 export const $jobs = atom(gate ? MOCK_JOBS : []);
 export const $loading = atom(!gate);
+export const $loadError = atom(false);
+let pending;
 export const $glReady = atom(false);
 export const $sent = atom(false);
 export const $posting = atom(false);
 export const $err = atom(null);
 export const $form = nmap({ title: "", company: "", district: "shevchenkivskyi", salary: "", employment: "full", description: "", contact: "" });
 
-export async function loadJobs() {
-  if (gate) { $jobs.set(MOCK_JOBS); $loading.set(false); return; }
-  await Effect.runPromise(listed.pipe(
-    Effect.map((j) => {
-      const list = Array.isArray(j && j.jobs) ? j.jobs : [];
-      return !list.length && DEV_HOST ? MOCK_JOBS : list;
-    }),
+export function loadJobs() {
+  if (gate) { $jobs.set(MOCK_JOBS); $loading.set(false); return Promise.resolve(); }
+  if (pending) return pending;
+  $loading.set(true);
+  $loadError.set(false);
+  pending = Effect.runPromise(listed.pipe(
     Effect.tap((list) => Effect.sync(() => $jobs.set(list))),
-    Effect.catchCause(() => Effect.sync(() => { if (DEV_HOST) $jobs.set(MOCK_JOBS); })),
+    Effect.catchCause(() => Effect.sync(() => $loadError.set(true))),
     Effect.ensuring(Effect.sync(() => $loading.set(false))),
-  ));
+  )).finally(() => { pending = null; });
+  return pending;
 }
 const listed = Effect.tryPromise({
   try: async () => {
-    const r = await fetch(`${VPS_PROXY}${CONFIG.listRoute}`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-    return r.json();
+    const r = await fetch(`${VPS_PROXY}${CONFIG.listRoute}`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}", signal: AbortSignal.timeout(12000) });
+    if (!r.ok) throw new Error("jobs " + r.status);
+    const data = await r.json();
+    if (!Array.isArray(data?.jobs)) throw new Error("jobs");
+    return data.jobs;
   },
   catch: (e) => e,
 });

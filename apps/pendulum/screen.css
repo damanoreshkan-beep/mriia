@@ -1,0 +1,25 @@
+.pd-stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: start;
+  gap: 1.6rem;
+  padding: clamp(1.5rem, 9dvh, 7rem) 1rem 2rem;
+  cursor: pointer;
+  overflow: hidden;
+  text-align: center;
+}
+.pd-poles { display: grid; width: min(100%, 31rem); gap: 1.4rem; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.pd-poles span { font-size: clamp(1.1rem, 5.85vw, 1.85rem); line-height: 1.13; font-weight: 570; letter-spacing: -.038em; overflow-wrap: anywhere; text-wrap: balance }
+.pd-orbit { width: 100%; height: 100%; position: relative; container-type: size }
+.pd-orbit::after { content: ""; position: absolute; width: 64%; height: 15%; left: 18%; bottom: 23%; border-bottom: 1px dashed color-mix(in srgb, currentColor 32%, transparent); border-radius: 50%; z-index: -1 }
+.pd-bearing { position: absolute; top: 0; left: 50%; transform-origin: top center; width: 2px; margin-left: -1px; height: 77%; background: color-mix(in srgb, var(--color-base-content) 62%, transparent) }
+.pd-bearing::before { content: ""; width: .65rem; height: .65rem; border-radius: 50%; position: absolute; transform: translate(-50%, -50%); background: var(--color-base-content) }
+.pd-weight { position: absolute; top: 100%; width: min(6rem, 34cqmin); aspect-ratio: 1; transform: translate(-50%, -50%) }
+.pd-hint { color: var(--color-base-muted); font: 520 .86rem ui-monospace, monospace }
+[data-ms-lite] .pd-weight :is(.pd-halo, .b1, .b2) { display: none }
+@media (height < 570px) {
+  .pd-stage { gap: .8rem; padding: 1rem .75rem }
+  .pd-poles span { font-size: 1.05rem }
+  .pd-hint { font-size: .73rem }
+}

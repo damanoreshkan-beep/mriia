@@ -25,5 +25,8 @@
   "flip": "Flip",
   "spiritFail": "The spirit is silent. Check your connection.",
   "retry": "Try again",
-  "spiritGenerated": "The spirit's words are composed by a model from the card's meaning; the card and its meaning are canonical."
+  "spiritGenerated": "The spirit's words are composed by a model from the card's meaning; the card and its meaning are canonical.",
+  "deckLayout": "Card size",
+  "overview": "Overview",
+  "readMode": "Reading"
 }

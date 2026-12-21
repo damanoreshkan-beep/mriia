@@ -2,6 +2,7 @@ import { html } from "htm/preact";
 import { Fragment } from "preact";
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { sourceTitle } from "/_rt/sitelabel.js";
@@ -39,6 +40,7 @@ export function FeedSurface({ S, t, toast }) {
   const title = useStore($srcTitle), feedChannel = useStore($feedChannel);
   const screen = useStore(S.screen);
   const suspended = screen === "full";
+  const lite = liteDisplay(useStore($displayMode));
   const clean = useStore(S.clean);
   const underRef = useRef(), diveRef = useRef(), backRef = useRef();
   const target = diveTarget(items[active], src);
@@ -83,12 +85,14 @@ export function FeedSurface({ S, t, toast }) {
   }, [restoreTo, items]);
 
   const body = loading
-    ? html`<section class="h-[100dvh] w-full"><${Pixels} cls="w-full h-full" /></section>`
+    ? html`<section class="h-[100dvh] w-full relative flex items-center justify-center">${lite ? null : html`<${Pixels} cls="w-full h-full" />`}<div role="status" class="rl-wait">${T(t, "preparing")}</div></section>`
     : err
       ? html`<section class="h-[100dvh] w-full flex flex-col items-center justify-center gap-3 text-white/70 px-8 text-center">${Icon("lucide:cloud-off", "text-5xl")}<div>${T(t, "loadErr")}</div><button class="btn btn-sm btn-outline text-white border-white/25 rounded-2xl" onClick=${() => loadSource(src)}>${T(t, "retry")}</button></section>`
       : !items.length
         ? html`<section class="h-[100dvh] w-full flex flex-col items-center justify-center gap-3 text-white/60 px-8 text-center">${Icon("lucide:film", "text-5xl")}<div>${T(t, "empty")}</div><button class="btn btn-sm btn-outline text-white border-white/25 rounded-2xl" onClick=${() => S.tab.set("sources")}>${T(t, "changeSrc")}</button></section>`
-        : items.map((it, i) => html`<${Slide} S=${S} item=${it} idx=${i} active=${i === active && !suspended} near=${Math.abs(i - active) <= PRELOAD} ephemeral=${it.eph != null ? it.eph : ephemeral} key=${(it.orig || it.video) + i} />`);
+        : items.map((it, i) => html`<${Slide} S=${S} item=${it} idx=${i} active=${i === active && !suspended}
+            t=${t} lite=${lite} preview=${i === active || i === active + 1}
+            near=${lite ? i === active && !suspended : Math.abs(i - active) <= PRELOAD} ephemeral=${it.eph != null ? it.eph : ephemeral} key=${(it.orig || it.video) + i} />`);
 
   const cur = items[active];
   const channel = cur?.channel || feedChannel;

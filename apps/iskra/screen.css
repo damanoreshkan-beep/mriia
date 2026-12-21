@@ -1,0 +1,26 @@
+html[data-mr-page=flash] .isk-stage {
+  width:min(100%,26rem);
+  margin-inline:auto;
+  padding:.25rem 0;
+  gap:clamp(.65rem,2.4dvh,1.35rem);
+}
+.isk-device {width:100%}
+.isk-stage h1 {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem;width:100%;font-size:1.28rem;font-weight:570;letter-spacing:-.03em}
+.isk-stage h1 span,.isk-model {font:500 .84rem/1.35 "Geist Mono",monospace;color:var(--color-secondary);letter-spacing:0}
+.isk-stick {max-height:40dvh;width:100%;margin-inline:auto}
+.isk-stage .isk-card {text-align:start;align-items:stretch;width:100%;max-width:none;padding:0}
+.isk-stage .isk-msg {font-size:1.62rem;line-height:1.2;font-weight:560;letter-spacing:-.03em}
+.isk-stage .isk-hint {font-size:.98rem;line-height:1.45;max-width:36ch;text-wrap:pretty}
+.isk-stage .isk-actions {width:100%}
+.isk-stage .isk-go {width:100%;min-width:0;min-height:3.2rem;margin-top:.7rem;border-radius:99rem}
+.isk-stage .isk-go iconify-icon {font-size:1.2em}
+.isk-stage .isk-chip {overflow-wrap:anywhere;max-width:100%}
+.isk-stage .isk-status {max-width:100%}
+html[data-ms-lite] .isk-stick {display:none}
+html[data-ms-lite] .isk-dev.is-busy::before {content:none}
+html[data-ms-lite] .isk-dev .isk-fill {filter:none;transition:none}
+@media (max-height:510px) {
+  .isk-stick {display:none}
+  .isk-stage .isk-dev {width:5.7rem}
+  .isk-stage .isk-go {margin-top:0}
+}

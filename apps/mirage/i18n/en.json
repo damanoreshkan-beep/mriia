@@ -104,5 +104,15 @@
   "styleVeil": "Aurora",
   "styleFerro": "Ferrofluid",
   "stylePorcelain": "Porcelain",
-  "styleSand": "Sand"
+  "styleSand": "Sand",
+  "variants": "Compare",
+  "variant": "Variant {n}",
+  "fullPhoto": "Full size",
+  "firstPhoto": "First photo",
+  "secondPhoto": "Second photo",
+  "makeHint": "Describe an image or choose a suggestion.",
+  "editHint": "Choose a photo and describe the changes.",
+  "readHint": "Choose a picture and ask a question.",
+  "styleHint": "The first picture sets the scene. The second sets the style.",
+  "blendHint": "Add two photos for a single composition."
 }

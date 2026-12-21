@@ -3,7 +3,7 @@
 // /_rt/sw-core.js. `precache` is this app's shell — enough to boot with the network unplugged.
 self.MS = {
   app: "blackout",
-  version: "f49c72ca6e",
+  version: "4968ea3480",
   precache: [
     "./",
     "./config.js",
@@ -15,6 +15,8 @@ self.MS = {
     "./index.html",
     "./manifest.json",
     "./rig.js",
+    "./screen.css",
+    "./screens.json",
     "./sound.js",
     "./spec.json",
     "./stage.js",
@@ -50,6 +52,7 @@ self.MS = {
     "/_rt/enrich.js",
     "/_rt/feed.config.js",
     "/_rt/feed.js",
+    "/_rt/folio.css",
     "/_rt/fx.js",
     "/_rt/gate.js",
     "/_rt/genchar.config.js",
@@ -80,6 +83,7 @@ self.MS = {
     "/_rt/permissions.js",
     "/_rt/playback.js",
     "/_rt/player.js",
+    "/_rt/present.js",
     "/_rt/profile.config.js",
     "/_rt/profile.js",
     "/_rt/qrcode.js",

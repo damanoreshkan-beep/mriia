@@ -1,0 +1,4 @@
+{
+  "air": {"layout":"device"},
+  "me": {"layout":"profile","caption":{"uk":"Доступність зв’язку","en":"Connection status"}}
+}

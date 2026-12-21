@@ -1,0 +1,49 @@
+html[data-mr-page=earth] [data-sel] .gl-search {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--ms-ctl);
+  padding-inline: 1rem .5rem;
+}
+.gl-search textarea { min-width: 0; resize: none; }
+.gl-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  font-size: .85rem;
+  text-wrap: pretty;
+  color: color-mix(in srgb, var(--color-base-content) 78%, transparent);
+  text-align: center;
+}
+html[data-mr-page=earth] [data-sel] >div:first-child canvas { filter: contrast(1.13); }
+html[data-mr-page=earth][data-ms-lite] [data-sel] canvas { filter: none; }
+html[data-mr-page=earth] [data-facts] .leading-tight {
+  font-size: clamp(1.35rem,6vw,1.9rem);
+  letter-spacing: -.025em;
+}
+html[data-mr-page=earth] #matches .gl-pick { height: auto; min-height: var(--ms-ctl); text-align: start; }
+.gl-orbit [data-over] {
+  flex-wrap: wrap;
+  justify-content: center;
+  line-height: 1.15;
+  font-size: 1.2rem;
+  text-align: center;
+}
+.gl-orbit [data-coords] { text-align: end; }
+.gl-location { width: .75rem; height: .75rem; border: 2px solid currentColor; border-radius: 50%; }
+.gl-epicentre { width: 100%; max-width: 420px; display: grid; gap: .35rem; padding: 0 .4rem; }
+.gl-epicentre > strong { font-size: 1.125rem; line-height: 1.25; text-wrap: balance; }
+.gl-epicentre .gl-note { justify-content: start; text-align: start; }
+.gl-epicentre [data-mag] { letter-spacing: -.045em; }
+.gl-qrow[aria-pressed=true] {
+  box-shadow: inset 3px 0 var(--mag);
+  background: color-mix(in srgb, var(--mag) 12%, var(--color-base-100));
+}
+.gl-action { min-height: var(--ms-ctl); }
+@media (max-height: 670px), (max-width: 340px) {
+  :is(.gl-quakes,.gl-orbit,[data-sel]) canvas { width: 100%; }
+  html[data-mr-page=earth] [data-sel] >div:first-child,
+  .gl-quakes > .w-full:first-child > div, .gl-orbit > div.relative { max-width: min(42svh,240px) !important; }
+  .gl-orbit { gap: .5rem; }
+}

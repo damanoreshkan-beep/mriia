@@ -1,6 +1,13 @@
 {
   "title": "Takt",
   "tabAir": "On air",
+  "selected": "Selected",
+  "live": "On air",
+  "offline": "Offline",
+  "connecting": "Connecting",
+  "arming": "Preparing to record",
+  "moreStage": "Larger preview",
+  "moreControls": "Expand panel",
   "tabMe": "Me",
   "tabStations": "Stations",
   "tabDash": "Dashboard",

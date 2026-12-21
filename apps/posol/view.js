@@ -80,6 +80,7 @@ export function posol({ S }) {
   const remembered = useStore($country);
   const values = useStore($values), run = useStore($run);
   const [bloom, setBloom] = useState(null);
+  const [direction, setDirection] = useState("");
   const head = useRef(null);
   const [headH, setHeadH] = useState(72);
 
@@ -230,7 +231,8 @@ export function posol({ S }) {
     </div>`;
   }
 
-  const order = combOrder(catalog);
+  const selected = catalog.directions.some(d => d.id === direction) ? direction : "";
+  const order = combOrder(catalog).filter(({ s }) => !selected || s.direction === selected);
   const groups = catalog.directions.map((d, i) => ({ id: d.id, name: loc(d.title), color: COLORS[i % COLORS.length] }));
   const items = order.map(({ s, g }) => ({ id: s.id, name: loc(s.title), subtitle: loc(s.returns), icon: null, color: COLORS[g % COLORS.length], mark: MARK.none, group: g }));
   const cell = (it) => { const s = catalog.services.find((x) => x.id === it.id); if (!s) return null;
@@ -246,12 +248,22 @@ export function posol({ S }) {
   return html`<div data-posol data-layer="catalog" data-catalog=${catErr ? "kept" : "ready"} data-services=${catalog.services.length} class="flex flex-col gap-4">
     <div ref=${head} class="relative z-10 pointer-events-none [&_button]:pointer-events-auto flex flex-col gap-1 px-0.5">
       <div data-counts class=${`${LABEL} tabular-nums truncate`}>${T(t, "cServices")} ${catalog.services.length} · ${T(t, "cDirections")} ${catalog.directions.length} · ${T(t, "cCountries")} ${live.length}</div>
-      <div class="flex items-center justify-between gap-3">
-        <h2 class="text-[length:calc(var(--ms-title)*1.9)] font-bold leading-none tracking-tight">${T(t, "catalog")}</h2>
-        ${countryChip("max-w-[55%]")}
+      <h1 class="posol-title">${T(t, "serviceTitle")}</h1>
+      <div class="posol-picks">
+        <div>
+          <span>${T(t, "country")}</span>
+          ${countryChip()}
+        </div>
+        <label>
+          <span>${T(t, "direction")}</span>
+          <select class="select rounded-full sf-raised" value=${selected} onChange=${e => { setDirection(e.currentTarget.value); setBloom(null); }}>
+            <option value="">${T(t, "allDirections")}</option>
+            ${groups.map(g => html`<option key=${g.id} value=${g.id}>${g.name}</option>`)}
+          </select>
+        </label>
       </div>
     </div>
-    <${Comb} items=${items} groups=${groups} cell=${cell} top=${headH + 32} onOpen=${(it) => openSvc(it.id)} onBloom=${(it) => setBloom(it ? it.id : null)} />
+    <${Comb} key=${selected} items=${items} groups=${groups} cell=${cell} top=${headH + 32} onOpen=${(it) => openSvc(it.id)} onBloom=${(it) => setBloom(it ? it.id : null)} />
     ${caption}
   </div>`;
 }

@@ -1,0 +1,18 @@
+.wish-intro,.wish-blank {display:grid;align-content:center;gap:.95rem}
+.wish-intro h1 {font-size:1.28rem;font-weight:570;letter-spacing:-.03em}
+.wish-intro svg {width:100%;height:auto;max-height:34dvh}
+.wish-intro h2 {font-size:var(--mr-display);font-weight:550;line-height:1.15;letter-spacing:-.038em}
+.wish-intro p {line-height:1.42;text-wrap:pretty;color:var(--mr-quiet)}
+.wish-blank {padding-block:clamp(.65rem,6dvh,3rem);justify-items:center}
+.wish-blank button,.wish-intro button {width:100%;min-height:3.1rem;border-radius:99rem}
+.wish-jump {min-height:2.75rem;color:var(--color-secondary);font-weight:550}
+[data-lists] :is(#edit-list,#add-list,[data-grant]) {min-height:2.75rem;min-width:2.75rem}
+[data-lists] h2 {white-space:normal;overflow-wrap:anywhere;letter-spacing:-.03em;line-height:1.21}
+[data-lists] [data-open] {min-height:2.85rem}
+[data-lists] #add-wish {height:auto;min-height:2.9rem;white-space:normal}
+[data-lists] #granted-list {scroll-margin-block:2rem;padding-block:.85rem;border-top:1px solid var(--mr-hairline)}
+html[data-ms-lite] .wish-intro svg {display:none}
+@media (max-height:510px) {
+  .wish-intro svg {display:none}
+  .wish-blank {padding-block:.65rem}
+}

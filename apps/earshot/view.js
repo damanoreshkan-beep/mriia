@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { DeviceArt } from "/_rt/device-art.js";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { atom } from "nanostores";
@@ -200,7 +201,7 @@ export function airView({ S, t }) {
 
   return html`<div data-earshot data-listening=${listening ? "1" : "0"} data-lines=${rows.length} data-blocked=${blocked || err ? "1" : "0"}
       class="flex flex-col gap-[var(--ms-gap)] px-[var(--ms-pad)] pb-[calc(var(--dock-h)+11rem)]">
-    <div data-scanner class="flex items-center gap-2 pt-1 text-base-content/70">
+    <div data-scanner class="flex items-center gap-2 pt-1 text-base-content/70" hidden=${!listening && (blocked || err)}>
       ${ ""}
       <span class=${`w-1.5 h-1.5 rounded-full ${listening ? "bg-[var(--app-accent)]" : "bg-base-content/30"} ${listening && !gate ? "es-live" : ""}`}></span>
       <span class=${`${LABEL} tabular-nums`}>${packets}</span>
@@ -212,7 +213,12 @@ export function airView({ S, t }) {
           ${rows.map((row) => html`<${Line} key=${row.key} row=${row} loc=${loc} />`)}
           <div ref=${endRef}></div>
         </div>`
-      : html`<div data-empty class="flex flex-col items-center text-muted py-16 gap-2 text-center px-6"><span data-mascot aria-hidden="true"></span>${Icon("lucide:radio", "text-4xl")}<span class="font-medium">${T(t, "quiet")}</span></div>`}
+      : html`<div data-empty class="ear-wait">
+          <h1>${T(t, "title")}</h1>
+          <${DeviceArt} kind="arcs" icon="lucide:radio" />
+          <p role="status">${T(t, blocked || err ? "unavailable" : listening ? "quiet" : "notListening")}</p>
+          ${(blocked || err) && draft ? html`<p class="ear-draft">${T(t, "draftLocal")}</p>` : null}
+        </div>`}
 
     <${Island} pinned=${true} className="w-full max-w-[36rem] flex flex-col gap-[var(--ms-gap)]">
       ${blocked
@@ -224,7 +230,7 @@ export function airView({ S, t }) {
       ${err
         ? html`<div data-err class="flex items-start gap-2 min-w-0">
             ${Icon("lucide:triangle-alert", "text-[length:var(--ms-icon)] shrink-0 mt-0.5 text-error")}
-            <span class="min-w-0 break-words font-mono text-sm text-base-content">${String(err)}</span>
+            <details class="ear-details"><summary>${T(t, "moreInfo")}</summary><p>${String(err)}</p></details>
             ${needPerm
               ? html`<button data-grant class="btn btn-sm btn-primary rounded-full shrink-0 ml-auto" onClick=${grant}>${T(t, "allow")}</button>`
               : null}

@@ -31,5 +31,7 @@
   "toastSaved": "Saved",
   "toastRemoved": "Removed",
   "copyCoords": "Copy coordinates",
-  "copied": "Coordinates copied"
+  "copied": "Coordinates copied",
+  "previousRoute": "Saved route",
+  "firstPoint": "Location is needed for the first point."
 }

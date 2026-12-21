@@ -2,7 +2,7 @@ import { Effect } from "/_rt/fx.js";
 
 export const fetched = (url) => Effect.tryPromise({
   try: async () => {
-    const r = await fetch(url);
+    const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
     if (!r.ok) throw 0;
     return r.json();
   },

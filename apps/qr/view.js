@@ -99,17 +99,17 @@ export function qr({ S, toast }) {
           <span class=${`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${MONO} ${V.chip}`}>${Icon(V.icon, "text-sm")}${T(t, V.key)}</span>
           ${KIND_KEY[result.kind] ? html`<span class=${`${LABEL} ml-auto truncate`}>${T(t, KIND_KEY[result.kind])}</span>` : null}
         </div>
-        <div data-readout class="min-w-0">
-          <div class="font-mono font-bold text-lg leading-tight truncate">${primary}</div>
-          ${secondary ? html`<div class="font-mono text-xs text-muted break-all line-clamp-2 mt-0.5">${secondary}</div>` : null}
+        <div data-readout class="min-w-0" role="status">
+          <bdi class="font-semibold text-lg leading-tight">${primary}</bdi>
+          ${secondary ? html`<div dir="ltr" class="font-mono text-sm text-muted mt-1">${secondary}</div>` : null}
         </div>
         ${result.flags.length ? html`<div class="flex flex-wrap gap-1.5">${result.flags.map((f) => html`<span class=${`text-sm px-2 py-0.5 rounded-full ${f.level === "danger" ? "bg-error/15 text-error" : "bg-warning/15 text-warning"}`} key=${f.code}>${T(t, FLAG_KEY[f.code] || "vInfo")}</span>`)}</div>` : null}
-        <div class="flex gap-2 pt-0.5">
+        <div class="qr-actions">
           ${openable ? html`<button data-open class=${`btn btn-sm flex-1 gap-1.5 ${result.verdict === "danger" ? "btn-error" : result.verdict === "caution" ? "btn-warning" : "btn-primary"}`} onClick=${openIt}>${Icon("lucide:external-link", "text-base")}${T(t, "open")}</button>` : null}
           <button data-copy class=${`btn btn-sm btn-outline gap-1.5 ${openable ? "" : "flex-1"}`} onClick=${copyIt}>${Icon("lucide:copy", "text-base")}${T(t, "copy")}</button>
           <button data-again class="btn btn-sm btn-ghost btn-square" aria-label=${T(t, "again")} onClick=${again}>${Icon("lucide:refresh-cw", "text-base")}</button>
         </div>
-      </${Fragment}>` : html`<div data-readout class="font-mono text-muted text-center py-3 select-none">—</div>`}
+      </${Fragment}>` : html`<div data-readout class="text-muted text-center py-2"><span aria-hidden="true">— </span>${T(t, "previewHint")}</div>`}
       <//>
     </div>
   </div>`;

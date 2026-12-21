@@ -60,7 +60,11 @@ export function rozriad({ t }) {
       <${MachineStage} wasm=${new URL("rozriad.wasm", import.meta.url)} shader=${new URL("rozriad.frag", import.meta.url)}
         seed=${(Date.now() % 997) / 997} params=${[KERNELS.indexOf(kernel)]} onHud=${onHud} zClass="z-0" />
       <div data-field class="relative z-10 flex-1 min-h-0 flex flex-col pointer-events-none">
-        <pre data-hud class="rz-hud shrink-0">${line("hAddr", html`<i>0x${hex(hud.addr, 8)}</i>`)}${line("hWord", html`<i>0x${hex(hud.word, 2)}</i> ${bits(hud.word)}`)}${line("hCtx", `${T(t, "k_" + kernel)} · GLSL ${ctx.glsl || "ES 3.00"}`)}${line("hGpu", ctx.gpu || "—")}${line("hMem", `wasm ${kib(hud.mem)} · fb ${hud.fb || "—"}`)}${line("hT", `${hud.steps} · ${hud.fps} fps`)}</pre>
+        <details class="rz-reading">
+          <summary>${T(t, "k_" + kernel)}<b>${hud.pulses}</b><span>${T(t, "diagnostics")}</span></summary>
+          <pre data-hud class="rz-hud shrink-0">${line("hAddr", html`<i>0x${hex(hud.addr, 8)}</i>`)}${line("hWord", html`<i>0x${hex(hud.word, 2)}</i> ${bits(hud.word)}`)}${line("hCtx", `${T(t, "k_" + kernel)} · GLSL ${ctx.glsl || "ES 3.00"}`)}${line("hGpu", ctx.gpu || "—")}${line("hMem", `wasm ${kib(hud.mem)} · fb ${hud.fb || "—"}`)}${line("hT", `${hud.steps} · ${hud.fps} fps`)}</pre>
+        </details>
+        ${!hud.pulses ? html`<span class="rz-hint">${T(t, "touchField")}</span>` : null}
       </div>
       <${Island} className="relative z-10 shrink-0">
         <${Segmented} attr="data-kernel-key" variant="solid" label=${T(t, "aKernel")} value=${kernel} onChange=${(id) => $kernel.set(id)}

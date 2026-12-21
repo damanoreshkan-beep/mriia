@@ -37,15 +37,21 @@ export function spirit({ S, screen, openScreen, closeScreen }) {
   const t = useStore(S.t);
   const loc = useStore(S.locale);
   const sel = useStore($sel);
+  const [columns, setColumns] = useState(4);
   const open = (i) => { $sel.set(i); openScreen("card"); };
   return html`<${Fragment}>
-    <div class="ms-stagger flex flex-col gap-[calc(var(--ms-gap)*1.5)]">
+    <div class="sp-toolbar" role="group" aria-label=${T(t, "deckLayout")}>
+      ${[4, 3].map((n) => html`<button key=${n} aria-pressed=${columns === n} onClick=${() => setColumns(n)}>
+        ${Icon(n === 4 ? "lucide:grid-2x2" : "lucide:book-open")}${T(t, n === 4 ? "overview" : "readMode")}
+      </button>`)}
+    </div>
+    <div data-columns=${columns} class="sp-deck ms-stagger flex flex-col gap-[calc(var(--ms-gap)*1.5)]">
       ${SECTIONS.map((s, si) => html`<section key=${s.id} data-section=${s.id} style=${`--i:${si}`} class="flex flex-col gap-[var(--ms-gap)]">
         <div class="flex items-baseline justify-between px-0.5">
           <h2 class="font-mono uppercase tracking-[0.16em] text-[length:var(--ms-label)] text-muted">${T(t, s.key)}</h2>
           <span class="font-mono tabular-nums text-[length:var(--ms-label)] text-muted">${s.cards.length}</span>
         </div>
-        <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(4.5rem,1fr))">
+        <div class="grid gap-2" style=${`grid-template-columns:repeat(${columns},minmax(0,1fr))`}>
           ${s.cards.map((i) => { const c = DECK[i]; return html`<button key=${c.id} data-deck-card=${c.id} aria-label=${cardName(c, loc)} onClick=${() => open(i)}
               class="flex flex-col items-center gap-1 min-w-0 ms-press">
               <span class="block w-full aspect-[350/600] rounded-[var(--ms-r-in)] overflow-hidden sf-e1"><img src=${imgURL(c.img)} alt="" loading="lazy" class="sp-art" /></span>

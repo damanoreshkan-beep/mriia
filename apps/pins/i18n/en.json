@@ -26,7 +26,7 @@
   "resolution": "Full size",
   "resolving": "Finding the largest file…",
   "onlyPreview": "Only the preview size exists for this pin.",
-  "savedEmpty": "Nothing saved yet. Grab a pin and it lands here with its direct link.",
+  "savedEmpty": "Save a pin to keep its image and direct link here.",
   "savedCount": "{n} saved",
   "removed": "Removed",
   "close": "Close",
@@ -40,5 +40,8 @@
   "installBtn": "Install",
   "installDesc": "Works offline, opens like an app",
   "installIosHint": "In Safari: tap Share, then 'Add to Home Screen'.",
-  "installGenericHint": "In your browser menu choose 'Install' or 'Add to Home Screen'."
+  "installGenericHint": "In your browser menu choose 'Install' or 'Add to Home Screen'.",
+  "linkFormats": "Link formats",
+  "savedTitle": "My pins",
+  "openTitle": "Open a pin"
 }

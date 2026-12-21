@@ -1,0 +1,5 @@
+[data-connect-state] [data-device-intro] details {border-block:1px solid color-mix(in srgb,var(--color-base-content) 15%,transparent);padding-bottom:.1rem}
+[data-connect-state] details[open] p {padding-bottom:.8rem;text-wrap:pretty}
+[data-connect-state] [data-connect] {min-height:3.1rem;height:auto;white-space:normal}
+html[data-mr-page=radar] [data-connect-state] h1 {display:flex;align-items:center;gap:.65rem}
+html[data-mr-page=radar] [data-connect-state] h1::after {content:"";height:1px;flex:1;background:repeating-linear-gradient(90deg,var(--color-secondary) 0 2px,transparent 2px 6px)}

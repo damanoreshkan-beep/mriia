@@ -1,6 +1,7 @@
 import { html } from "htm/preact";
-import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { useState, useLayoutEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { Sheet, Segmented, Island, Stage, Transport } from "/_rt/ui.js";
 import { MicPrime } from "/_rt/camprime.js";
@@ -19,37 +20,51 @@ const card = (id) => new URL(`./assets/ch-${id}.webp`, import.meta.url).href;
 const FORMS = ORGANIC.filter((n) => !["Flower", "PuffyDiamond", "Puffy"].includes(n));
 const formOf = (voice) => shapeOf(voice || "mine", FORMS);
 
-function Ring({ bars, live, sealed, idle, form }) {
+function Ring({ bars, live, sealed, idle, form, lite }) {
   const R0 = 64, cx = 100, cy = 100;
   const seal = useRef(), shape = useRef();
   useLayoutEffect(() => {
+    if (lite) { shape.current = null; return; }
     shape.current = shaper(form, (d) => seal.current?.setAttribute("d", d));
-    return () => shape.current.stop();
-  }, []);
+    return () => shape.current?.stop();
+  }, [lite]);
   useLayoutEffect(() => { shape.current?.to(form); }, [form]);
   const lines = [];
-  for (let i = 0; i < BARS; i++) {
+  for (let i = 0; i < BARS; i += lite ? 3 : 1) {
     const v = bars[i] ?? 0, a = (i / BARS) * Math.PI * 2 - Math.PI / 2, len = idle ? 4 : 5 + 28 * v;
     const x1 = cx + Math.cos(a) * R0, y1 = cy + Math.sin(a) * R0, x2 = cx + Math.cos(a) * (R0 + len), y2 = cy + Math.sin(a) * (R0 + len);
     lines.push(html`<line key=${i} x1=${x1.toFixed(1)} y1=${y1.toFixed(1)} x2=${x2.toFixed(1)} y2=${y2.toFixed(1)} />`);
   }
   return html`<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"
     class=${`vd-ring block w-full h-full ${live || sealed ? "vd-ring-on" : "text-base-content"}`} data-ring-state=${live ? "live" : sealed ? "sealed" : "idle"}>
-    <svg x="40" y="40" width="120" height="120" viewBox="0 0 1 1" overflow="visible" class="vd-seal" data-form=${form}><path ref=${seal} /></svg>
+    <svg x="40" y="40" width="120" height="120" viewBox="0 0 1 1" overflow="visible" class="vd-seal" data-form=${form}><path ref=${seal} d=${lite ? pathOf(form) : null} /></svg>
     <g stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=${idle ? 0.3 : 0.9}>${lines}</g>
   </svg>`;
 }
 
 const voiceName = (t, id) => { const c = CLONES.find((v) => v.id === id); if (c) return T(t, c.key); const n = namedOf(id); return n ? n.name : ""; };
 
-export function vidlunnia({ t, S, screen, closeScreen, toast, undo }) {
-  const take = useStore($take), rec = useStore($rec), words = useStore($words), style = useStore($style), primed = useStore($primed);
+export function vidlunnia({ t, S, screen, closeScreen, toast, undo, confirm }) {
+  const lite = liteDisplay(useStore($displayMode));
+  const [mode, setMode] = useState("text");
+  const take = useStore($take), rec = useStore($rec), words = useStore($words), style = useStore($style);
   const gen = useStore($gen), echo = useStore($echo), echoes = useStore($echoes), player = useStore($player), loc = useStore(S.locale);
   const voice = useStore($voice), pv = useStore($presetView), catalog = useStore($catalog), vlang = useStore($voiceLang);
-  useEffect(() => { boot(loc); }, []);
+  useLayoutEffect(() => { boot(loc); }, []);
   const recording = rec.state === "recording", decoding = rec.state === "decoding", working = gen.phase === "working";
   const bad = rec.err === "denied" || rec.err === "unavailable" || rec.err === "unsupported";
-  const prime = !take && bad;
+  const recordMode = mode === "record" || recording || decoding;
+  const prime = recordMode && bad;
+  const release = (item) => {
+    const title = T(t, item ? "delete" : "deleteTake");
+    confirm({
+      title, body: item ? item.words : T(t, "yourVoice"), verb: title,
+      onConfirm: () => {
+        const restore = item ? removeEcho(item.id) : removeTake();
+        if (restore) undo?.(restore, T(t, item ? "deleted" : "takeDeleted"));
+      },
+    });
+  };
   const clone = isClone(voice), mine = voice === "mine", named = clone ? null : namedOf(voice);
   const sealed = !recording && clone && (mine ? !!take : !!pv);
   const bars = recording ? rec.bars : mine ? (take?.bars || []) : (pv?.bars || []);
@@ -67,16 +82,23 @@ export function vidlunnia({ t, S, screen, closeScreen, toast, undo }) {
   const actions = echo ? [
     { id: "share", icon: "lucide:share-2", label: T(t, "share"), attr: { "data-share": "" }, onClick: async () => { const r = await share(echo); if (r === "shared") toast?.(T(t, "shared")); else if (r === "saved") toast?.(T(t, "saved")); } },
     { id: "save", icon: "lucide:download", label: T(t, "save"), attr: { "data-save": "" }, onClick: () => { save(echo); toast?.(T(t, "saved")); } },
-    { id: "echoes", icon: "lucide:history", label: T(t, "echoes"), attr: { "data-echoes": "" }, onClick: () => S.screen.set("echoes") },
   ] : [];
 
-  return html`<div class="vd-root h-full min-h-0 flex flex-col ms-side" data-vd-take=${take ? (take.seeded ? "seeded" : "real") : null} data-vd-phase=${gen.phase} data-vd-voice=${voice}>
+  return html`<div class="vd-root h-full min-h-0 flex flex-col ms-side" data-vd-take=${take ? (take.seeded ? "seeded" : "real") : null} data-vd-phase=${gen.phase} data-vd-voice=${voice} data-mode=${recordMode ? "record" : "text"}>
+    <div class="vd-top">
+      <${Segmented} attr="data-input-mode" label=${T(t, "inputMode")} value=${recordMode ? "record" : "text"}
+        items=${[{ id: "text", label: T(t, "speakText") }, { id: "record", label: T(t, "recording") }]}
+        onChange=${(v) => { if (!recording && !decoding && !working) setMode(v); }} />
+      <button data-echoes class="btn btn-ghost btn-circle" aria-label=${T(t, "echoes")} onClick=${() => S.screen.set("echoes")}>
+        ${Icon("lucide:history", "text-xl")}
+      </button>
+    </div>
     <${Stage} className="flex items-center justify-center p-[var(--ms-gap)]">
       ${prime ? html`<${MicPrime} loc=${loc} reason=${T(t, "micReason")} privacy=${T(t, "micPrivacy")} privacyIcon="lucide:cloud-upload"
         denied=${rec.err === "denied"} unavailable=${rec.err === "unavailable" || rec.err === "unsupported"}
         onEnable=${() => { $primed.set("1"); startRecord(); }} onSettings=${() => permRequest("microphone")} />` : null}
       <div data-take=${take ? "" : null} data-live=${take ? "" : null} class="vd-box relative h-full w-full max-w-[min(100%,26rem)] mx-auto">
-        <${Ring} bars=${bars} live=${recording} sealed=${sealed} idle=${!sealed && !recording} form=${formOf(recording ? "mine" : voice)} />
+        <${Ring} lite=${lite} bars=${bars} live=${recording} sealed=${sealed} idle=${!sealed && !recording} form=${formOf(recording ? "mine" : voice)} />
         <div class="vd-centre absolute inset-0 flex flex-col items-center justify-center gap-1.5 pointer-events-none">
           ${recording
             ? html`<button data-record data-state="recording" class="btn btn-circle btn-lg btn-error pointer-events-auto" aria-label=${T(t, "stop")} onClick=${stopRecord}>${Icon("lucide:square", "text-2xl")}</button>`
@@ -90,7 +112,7 @@ export function vidlunnia({ t, S, screen, closeScreen, toast, undo }) {
           ${sealed ? html`<div class="flex items-center gap-1">
             <button data-play-take class="btn btn-ghost btn-xs rounded-full gap-1 pointer-events-auto" onClick=${playTake} aria-label=${T(t, "playTake")}>${Icon("lucide:play", "text-sm")}</button>
             ${mine && take ? html`<button data-delete-take data-haptic="bump" class="btn btn-ghost btn-xs rounded-full pointer-events-auto text-base-content/70" aria-label=${T(t, "deleteTake")}
-              onClick=${() => { const restore = removeTake(); undo && undo(restore, T(t, "takeDeleted")); }}>${Icon("lucide:trash-2", "text-sm")}</button>` : null}
+              onClick=${() => release(null)}>${Icon("lucide:trash-2", "text-sm")}</button>` : null}
           </div>` : null}
         </div>
       </div>
@@ -98,6 +120,7 @@ export function vidlunnia({ t, S, screen, closeScreen, toast, undo }) {
 
     <div class="ms-side-main flex flex-col justify-end min-h-0 p-[var(--ms-pad)] pt-0">
       <${Island} tone="glass" className="flex flex-col gap-2 min-w-0">
+        ${recordMode && !prime ? html`<p class="vd-help">${T(t, "micPrivacy")}</p>` : null}
         <textarea data-words rows="2" value=${words} spellcheck="false" aria-label=${T(t, "wordsLabel")} placeholder=${T(t, "wordsPlaceholder")}
           onInput=${(e) => $words.set(e.currentTarget.value.slice(0, 400))}
           class="vd-words w-full min-w-0 resize-none bg-transparent text-[0.95rem] leading-snug focus:outline-none placeholder:text-base-content/45"></textarea>
@@ -109,7 +132,8 @@ export function vidlunnia({ t, S, screen, closeScreen, toast, undo }) {
           ${Icon("lucide:chevron-right", "ml-auto text-base shrink-0 text-base-content/70")}
         </button>
         ${""}
-        ${clone ? html`<div data-styles class="vd-cards flex gap-2 overflow-x-auto min-w-0 -mx-1 px-1 pb-1" role="group" aria-label=${T(t, "style")}>
+        ${clone ? html`<div class="vd-style"><span>${T(t, "style")}</span><strong>${styleName(style)}</strong></div>
+        <div data-styles class="vd-cards flex gap-2 overflow-x-auto min-w-0 -mx-1 px-1 pb-1" role="group" aria-label=${T(t, "style")}>
           <button data-style="" aria-pressed=${!style} class=${`vd-card ms-press shrink-0 ${!style ? "vd-card-on" : ""}`} onClick=${() => selectStyle("")}>
             <span class="vd-card-pic grid place-items-center">${Icon("lucide:user-round", "text-xl")}</span>
             <span class="vd-card-name">${T(t, "sAsIs")}</span>
@@ -126,10 +150,14 @@ export function vidlunnia({ t, S, screen, closeScreen, toast, undo }) {
           <span class="vd-st">${T(t, clone ? "working" : "speaking")}<span class="vd-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></span>
           ${gen.eta ? html`<span class="ml-auto tabular-nums normal-case">${Math.max(0, Math.round(gen.eta - (gen.elapsed || 0)))} s</span>` : null}
         </div>` : null}
-        ${echo && !working ? html`<${Transport} form locale=${loc} size="sm" playing=${player.playing} onToggle=${toggle} pos=${player.pos} dur=${player.dur} onSeek=${seek}
-          title=${echo.words} subtitle=${`${voiceName(t, echo.voice) || echo.voice} · ${styleName(echo.style)}`} actions=${actions} keep=${3}
-          moreOpen=${screen === "more"} onMore=${() => S.screen.set("more")} onMoreClose=${closeScreen} />` : null}
         <button data-generate class="btn btn-primary rounded-full w-full gap-2" disabled=${!canSay} onClick=${generate}>${Icon("lucide:sparkles", "text-lg")}${T(t, "generate")}</button>
+        ${recordMode && !recording && !decoding ? html`<button class="btn btn-primary vd-next" onClick=${() => setMode("text")}>${T(t, "speakText")} ${Icon("lucide:arrow-right")}</button>` : null}
+        ${echo && !working ? html`<section class="vd-result">
+          <h2>${T(t, "result")}</h2>
+          <${Transport} form locale=${loc} size="sm" playing=${player.playing} onToggle=${toggle} pos=${player.pos} dur=${player.dur} onSeek=${seek}
+          title=${echo.words} subtitle=${`${voiceName(t, echo.voice) || echo.voice} · ${styleName(echo.style)}`} actions=${actions} keep=${3}
+          moreOpen=${screen === "more"} onMore=${() => S.screen.set("more")} onMoreClose=${closeScreen} />
+        </section>` : null}
       <//>
     </div>
 
@@ -164,7 +192,7 @@ export function vidlunnia({ t, S, screen, closeScreen, toast, undo }) {
             <div class=${`${label} truncate`}>${voiceName(t, e.voice) || e.voice} · ${styleName(e.style)} · ${fmt.format(new Date(e.ts))}</div>
           </div>
           <button data-echo-delete data-haptic="bump" class="btn btn-ghost btn-sm btn-circle shrink-0 text-base-content/70" aria-label=${T(t, "delete")}
-            onClick=${() => { const restore = removeEcho(e.id); undo && undo(restore, T(t, "deleted")); }}>${Icon("lucide:trash-2", "text-base")}</button>
+            onClick=${() => release(e)}>${Icon("lucide:trash-2", "text-base")}</button>
         </li>`)}
       </ul>` : html`<div data-echo-empty class="flex flex-col items-center gap-2 py-8 text-center">
         ${Icon("lucide:audio-lines", "text-3xl text-base-content/70")}

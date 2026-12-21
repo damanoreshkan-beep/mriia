@@ -1,0 +1,22 @@
+.posol-title {font-size:1.28rem;font-weight:570;letter-spacing:-.03em;line-height:1.2}
+.posol-picks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:end;margin-top:.3rem}
+.posol-picks > * {display:grid;min-width:0;gap:.32rem}
+.posol-picks > * > span {color:var(--mr-quiet);font-size:.88rem}
+.posol-picks :is(select,button) {min-width:0;width:100%;max-width:100%;height:2.9rem;pointer-events:auto;font-size:.95rem;font-weight:520}
+.posol-picks select {padding-inline:.85rem 2rem;text-overflow:ellipsis;border:none}
+.posol-picks button {justify-content:start;padding-inline:.85rem;gap:.45rem}
+[data-posol] [data-nav] h2 {white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+[data-posol] [data-form] > div:first-child {flex-wrap:wrap}
+[data-posol] [data-counts] {color:var(--mr-quiet);letter-spacing:0;text-transform:none;font-size:.82rem}
+[data-posol] [data-country-pick] {min-height:2.75rem}
+@media (max-width:345px) {
+  .posol-picks {gap:.4rem}
+  .posol-picks button iconify-icon {display:none}
+  .posol-picks :is(select,button) {font-size:.86rem}
+}
+@media (max-height:520px) {
+  .posol-title {display:none}
+  .posol-picks {margin:0}
+  .posol-picks > * {gap:.12rem}
+  .posol-picks > * > span {font-size:.79rem}
+}

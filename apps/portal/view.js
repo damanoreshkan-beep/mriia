@@ -173,6 +173,7 @@ export function portal({ S, toast, screen, closeScreen }) {
       <${Island} className="w-full max-w-xl mx-auto flex flex-col gap-[var(--ms-gap)]">
         ${""}
         <${Forms} />
+        <div class="mat-title">${T(t, "material")}<span>${T(t, PRESETS[preset]?.key || "material")}</span></div>
         <div data-strip role="group" aria-label=${T(t, "material")} class="ms-stagger overflow-x-auto flex items-start gap-1 -mx-1 px-1">
           ${IDS.map((id, i) => { const p = PRESETS[id], active = preset === id, f = formOf(id); return html`<button key=${id} data-mat=${id} aria-pressed=${active} aria-label=${T(t, p.key)} style=${`--i:${i}`}
               class="ms-press shrink-0 w-[3.7rem] h-[4.2rem] flex flex-col items-center justify-start gap-1 rounded-[var(--ms-r-in)] pt-1" onClick=${() => pick(id)}>

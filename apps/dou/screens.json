@@ -1,0 +1,5 @@
+{
+  "feed": {"layout":"jobs","title":{"uk":"Вакансії","en":"Jobs"},"art":"initial","controls":["fbron","fremote","fsalary"]},
+  "saved": {"layout":"saved","title":{"uk":"Мої вакансії","en":"My jobs"},"art":"initial","emptyTo":"feed"},
+  "me": {"layout":"profile","caption":{"uk":"Збережені вакансії","en":"Saved jobs"},"shortcut":"saved"}
+}

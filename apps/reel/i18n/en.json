@@ -22,7 +22,7 @@
   "ageNo": "No",
   "signedSource": "This source hands out one-time signed links — its videos can't be collected into a reel",
   "subs": "Subscriptions",
-  "discover": "Discover",
+  "discover": "Catalog",
   "addUrl": "Add a URL",
   "openSite": "Open site",
   "openBrowser": "Open in browser",
@@ -31,7 +31,7 @@
   "sub": "Subscribe",
   "unsub": "Unsubscribe",
   "noSubs": "Nothing subscribed yet",
-  "likedEmpty": "Double-tap a reel to save it here",
+  "likedEmpty": "Double-tap a video in the feed to save it here.",
   "unlike": "Remove from liked",
   "clearWatched": "Clear watch history ({n})",
   "profTheme": "Dark theme",
@@ -61,5 +61,9 @@
   "cast": "Cast",
   "castNone": "Nobody is credited here",
   "filterPh": "Filter by name…",
-  "noHits": "Nothing matches"
+  "noHits": "Nothing matches",
+  "site": "Site",
+  "toFeed": "Go to feed",
+  "likedTitle": "Liked videos",
+  "preparing": "Loading video…"
 }

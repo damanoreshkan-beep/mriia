@@ -1,0 +1,17 @@
+.otd-heading {display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.otd-heading h1 {font-size:var(--mr-display);font-weight:550;letter-spacing:-.04em;line-height:1.13}
+.otd-heading select {min-width:0;width:45%;display:none;min-height:2.75rem;text-overflow:ellipsis}
+.otd-menu [data-cat] {min-height:2.75rem;line-height:1.2}
+[data-otd-cat] [data-otd] {border-radius:0;border-top:1px solid var(--mr-hairline);background:transparent}
+.otd-record {display:flex;align-items:start;gap:.9rem;padding-block:1rem}
+.otd-year {min-width:2.8rem;flex:none;color:var(--color-secondary);font:550 1rem/1.4 var(--font-mono);font-variant-numeric:tabular-nums}
+.otd-record p {flex:1;min-width:0;line-height:1.42;overflow-wrap:anywhere;text-wrap:pretty}
+.otd-record img {flex:none;width:3.5rem;height:3.5rem;border-radius:.9rem;object-fit:cover}
+@media (max-width:348px),(max-height:510px) {
+  .otd-heading select {display:block}
+  .otd-heading h1 {font-size:1.3rem}
+  .otd-menu {display:none}
+  .otd-record {gap:.6rem;padding-block:.65rem}
+  .otd-year {font-size:.92rem;min-width:2.4rem}
+  .otd-record img {width:2.65rem;height:2.65rem;border-radius:.65rem}
+}

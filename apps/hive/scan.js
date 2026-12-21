@@ -10,7 +10,7 @@ import { compass, geo, wakeLock } from "/_rt/sensors.js";
 import { newRose, addSample, roseStats, hasBearing, petal, BEARING_MIN_COVERAGE } from "/_rt/df.js";
 import { classify, band, smooth, rotates, unwrapDeg, sightTrend } from "/_rt/radar.js";
 import { vendorOf } from "/_rt/oui.js";
-import { $roseAt, $devices, $fix, $target, $scanning, $err, RADIO_MS, $now, Icon, useField, $oui, $look, $copied, Legend, Reason, KIND_ICON, labelOf } from "./store.js";
+import { $roseAt, $devices, $fix, $target, $scanning, $err, RADIO_MS, $now, Icon, useField, $oui, $look, $copied, Legend, Reason, AccessNote, unavailable, KIND_ICON, labelOf } from "./store.js";
 import { loadOui, askAbout } from "./lookup.js";
 import { dossier, copyText, MapView } from "./details.js";
 import { Effect } from "/_rt/fx.js";
@@ -153,16 +153,18 @@ export function listView({ S, t, toast, screen, openScreen, closeScreen }) {
     $copied.set({ addr: d.addr, lines: text.split("\n").length, ok });
     toast?.(T(t, ok ? "copied" : "copyFail"));
   };
+  const paused = unavailable(field);
   return html`<div class="flex flex-col gap-[var(--ms-gap)]">
+    ${paused ? html`<${AccessNote} t=${t} label="tabList" />` : null}
     <${Panel}>
       <div class="flex items-center gap-[var(--ms-gap)] min-w-0">
         <${ScanButton} t=${t} />
-        <${Legend} t=${t} field=${field} />
+        ${paused ? null : html`<${Legend} t=${t} field=${field} />`}
       </div>
-      <${Reason} t=${t} />
+      ${paused ? null : html`<${Reason} t=${t} />`}
     <//>
 
-    <${Panel} title=${T(t, "signal")}>
+    <${Panel} title=${T(t, "signal")} hidden=${paused}>
       <div data-live data-copied=${copied?.addr || ""} data-copied-lines=${copied?.lines || 0} data-copied-ok=${copied?.ok ? "1" : "0"} class="flex flex-col">
         ${field.length === 0 ? html`<div class="text-base-content/70 text-sm">${T(t, "nothingYet")}</div>` : null}
         ${""}
@@ -259,7 +261,7 @@ export function huntView({ S, t, screen, openScreen, closeScreen }) {
   const wedge = `M50 50 L${wx(-spread, 40)} ${wy(-spread, 40)} A40 40 0 0 1 ${wx(spread, 40)} ${wy(spread, 40)} Z`;
 
   return html`<div class="h-full min-h-0 flex flex-col gap-[var(--ms-gap)] ms-side">
-    <${Stage}>
+    ${unavailable(field) ? html`<${AccessNote} t=${t} label="tabHunt" />` : html`<${Stage}>
       <div class="absolute inset-0 flex items-center justify-center">
         <svg viewBox="0 0 100 100" class="w-full h-full max-h-full text-base-content" role="img"
           aria-label=${T(t, locked ? "aLobe" : "aCircle")}>
@@ -304,7 +306,7 @@ export function huntView({ S, t, screen, openScreen, closeScreen }) {
           </g>` : null}
         </svg>
       </div>
-    <//>
+    <//>`}
 
     <div class="ms-side-main flex flex-col justify-end items-center pb-[var(--ms-gap)]">
       <${Island} className="w-full max-w-md">

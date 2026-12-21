@@ -1,0 +1,25 @@
+.wall-work [data-stage] {min-width:0;grid-template-columns:minmax(0,1fr)}
+.wall-bar {min-width:0}
+.wall-work [data-on=no] {background:transparent;overflow:auto;gap:.45rem;grid-template-rows:auto minmax(7rem,1fr) auto auto}
+.wall-work [data-on=no] .wall-bar {display:contents}
+.wall-state {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem;padding-inline:var(--ms-pad)}
+.wall-state strong {font-size:1.25rem;font-weight:570;letter-spacing:-.03em}
+.wall-state span {font:500 .84rem "Geist Mono",monospace;color:var(--color-secondary)}
+.wall-work [data-start] {order:4;min-height:2.9rem;margin-inline:var(--ms-pad);min-width:0}
+.wall-work [data-on=no] [data-fitbox] {border-radius:1.3rem;background:var(--color-primary);min-width:0;overflow:hidden}
+.wall-work [data-on=no] [data-poster] {color:var(--color-primary-content);letter-spacing:-.045em;font-weight:590;text-wrap:balance}
+.wall-compose {min-width:0}
+.wall-compose label {display:block;margin-bottom:.5rem;font-size:.95rem;font-weight:550}
+.wall-work [data-on=yes] .wall-compose label {display:none}
+.wall-compose [data-phrase] {min-width:0;font-size:1rem}
+.wall-work [data-on=no] .wall-compose {padding-block:0}
+.wall-work [data-on=no] [data-phrase] {color:var(--color-base-content);min-width:0}
+.wall-work [data-on=no] [data-phrase]::placeholder {color:var(--color-base-muted)}
+.wall-compose p {overflow-wrap:anywhere;line-height:1.35;color:var(--color-base-muted);margin:.6rem 0;font-size:.92rem}
+html[data-ms-lite] .wall-bar .animate-pulse {animation:none}
+@media (max-height:550px) {
+  .wall-work [data-on=no] {grid-template-rows:auto minmax(4rem,1fr) auto auto}
+  .wall-compose [data-phrase] {height:1.7rem}
+  .wall-compose p {font-size:.83rem;margin:.25rem 0}
+  .wall-work [data-start] {min-height:2.65rem}
+}

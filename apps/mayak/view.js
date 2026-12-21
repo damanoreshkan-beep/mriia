@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { DeviceArt } from "/_rt/device-art.js";
 import { useState, useMemo, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { animate, stagger } from "motion";
@@ -283,7 +284,7 @@ export function map({ S, toast, openScreen, closeScreen }) {
         })}
       </div>
       <div class="mt-2 flex items-center justify-between gap-2 min-h-5" data-status=${reason || (loading ? "loading" : all.length ? "ok" : "empty")}>
-        <span class=${LABEL}>${loading ? T(t, "scanning") : all.length ? html`${T(t, "found")} · ${all.length}` : T(t, "noHosts")}</span>
+        ${loading || all.length ? html`<span class=${LABEL}>${loading ? T(t, "scanning") : html`${T(t, "found")} · ${all.length}`}</span>` : null}
         ${reason ? html`<span class="text-xs text-warning text-right">${T(t, reason)}</span>`
           : gate ? html`<span data-sample class="badge badge-ghost gap-1 font-mono text-xs uppercase tracking-wider">${Icon("lucide:flask-conical")} ${T(t, "sample")}</span>` : null}
       </div>
@@ -298,7 +299,10 @@ export function map({ S, toast, openScreen, closeScreen }) {
           </div>`)}</div>`
         : shown.length
           ? html`<div class="flex flex-col divide-y divide-base-300/40">${shown.map(rowLine)}</div>`
-          : html`<div class="text-sm text-muted py-6 text-center">${T(t, "noHosts")}</div>`}
+          : html`<div class="map-rest" role="status">
+              <${DeviceArt} kind="folded" />
+              ${reason ? null : html`<p>${T(t, "noHosts")}</p>`}
+            </div>`}
       ${hasMore ? html`<div ref=${moreRef} class="pt-2">
         <button class="btn btn-ghost btn-sm w-full" onClick=${() => setShownN((n) => n + PAGE)} data-more>${T(t, "more")}</button>
       </div>` : null}
@@ -347,6 +351,7 @@ export function state({ S }) {
   const lim = acc.usage_limits || {};
 
   return html`<div class="flex flex-col gap-[var(--ms-gap)]" data-plan=${acc.plan || ""} data-live=${live ? "1" : null}>
+    ${live ? null : html`<p class="map-offline" role="status">${T(t, "noCurrent")}</p>`}
     <${Panel} title=${T(t, "sPlan")}>
       <div class="divide-y divide-base-300/40">
         ${row("lucide:badge-check", T(t, "sPlan"), (acc.plan || "—").toUpperCase())}
@@ -444,6 +449,10 @@ export function trace({ S }) {
       ${failed ? html`<div class="mt-2 text-xs text-warning" data-fail>${T(t, "traceFail")}</div>` : null}
     <//>
 
+    ${live ? null : html`<div class="map-rest">
+      <${DeviceArt} kind="folded" />
+      <p class="map-offline" role="status">${T(t, "noCurrent")}</p>
+    </div>`}
     <${Panel} title=${T(t, "meaning")} data-meaning>
       <div class="flex items-start gap-2.5 text-sm leading-snug">
         <span class="shrink-0 mt-0.5" style=${{ color: ACCENT }}>${Icon("lucide:sparkles", "text-lg")}</span>

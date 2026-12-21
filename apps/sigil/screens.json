@@ -1,0 +1,5 @@
+{
+  "forge": {"layout":"form"},
+  "grimoire": {"layout":"empty"},
+  "me": {"layout":"profile","caption":{"uk":"Мої сигіли","en":"My sigils"},"shortcut":"grimoire"}
+}

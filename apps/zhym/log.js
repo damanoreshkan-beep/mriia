@@ -112,7 +112,7 @@ export function zhymLog({ S, screen, openScreen, closeScreen }) {
 
   if (!days.length) return html`<div class="flex flex-col gap-[var(--ms-gap)]">
     ${goalPanel}
-    <div data-empty data-mascot class="text-center text-base-content/75 py-12">${T(t, "noSets")}</div>
+    <div data-empty data-mascot class="text-center text-base-content/75 py-12">${T(t, "noSets")}<button class="btn btn-primary rounded-full" onClick=${() => S.tab.set("set")}>${T(t, "firstSet")}</button></div>
   </div>`;
 
   const sel = picked && totals[picked] ? picked : totals[today] ? today : days[days.length - 1];

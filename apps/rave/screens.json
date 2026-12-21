@@ -1,0 +1,6 @@
+{
+  "beat": {"layout":"player"},
+  "pads": {"layout":"steps"},
+  "saved": {"layout":"empty"},
+  "me": {"layout":"profile","caption":{"uk":"Ритм і збереження","en":"Rhythm and saves"},"shortcut":"saved"}
+}

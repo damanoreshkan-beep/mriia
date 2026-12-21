@@ -112,7 +112,7 @@ export function castView({ S }) {
   const isStars = moves.length === DEFAULT_MOVES.length && DEFAULT_MOVES.every((id) => onFloor.has(id));
   const allDancesOn = allDanceIds.length > 0 && allDanceIds.every((id) => onFloor.has(id));
 
-  return html`<div data-cast-tab class="pb-[calc(var(--dock-h)+env(safe-area-inset-bottom)+1rem)] overflow-x-clip">
+  return html`<div data-cast-tab class="overflow-x-clip">
     ${""}
     <div class="py-2">
       <${Segmented} attr="data-cast-section" size="sm" label=${T(t, "tabCast")} value=${section} onChange=${(v) => $section.set(v)}
@@ -120,6 +120,14 @@ export function castView({ S }) {
     </div>
 
     ${section === "chars" ? html`
+      <div class="ad-selected" role="group" aria-label=${T(t, "onStage")}>
+        ${cast.map((id) => {
+          const g = mine.find((item) => item.id === id) || CHARACTERS.find((item) => item.id === id);
+          return g ? html`<button type="button" key=${id} onClick=${() => tap(id)} aria-label=${T(t, "removeFromStage", { name: g.name })}>
+            <iconify-icon icon="lucide:check"></iconify-icon>${g.name}
+          </button>` : null;
+        })}
+      </div>
       <div class="flex items-center gap-2 py-2 flex-wrap">
         <span data-cast-count class="badge badge-ghost font-mono tabular-nums">${cast.length}/${MAX_CAST}</span>
         <button data-cast-top type="button" class=${chip(isTopCast)} onClick=${() => setCast(DEFAULT_CAST.slice())}><iconify-icon icon="lucide:star"></iconify-icon>${T(t, "starMoves")}</button>
@@ -135,6 +143,7 @@ export function castView({ S }) {
           <button data-char=${g.id} type="button" aria-pressed=${on ? "true" : "false"} aria-label=${g.name} onClick=${() => tap(g.id)}
             class=${`ad-char ms-press w-full flex flex-col items-center gap-1.5 min-w-0 rounded-2xl p-1 ${on ? "" : "opacity-60 hover:opacity-100"}`}>
             ${Portrait(g, `w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] ${g.id === newChar ? "animate-pulse" : ""}`)}
+            ${on ? html`<iconify-icon class="ad-tick" icon="lucide:check" aria-hidden="true"></iconify-icon>` : null}
             <span class="text-[0.7rem] leading-tight truncate max-w-full text-base-content/80">${g.name}</span>
           </button>
           ${own ? html`<button data-char-remove=${g.id} type="button" aria-label=${T(t, "remove")} title=${T(t, "remove")} onClick=${() => removeMyChar(g.id)}

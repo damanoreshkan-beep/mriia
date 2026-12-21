@@ -198,5 +198,6 @@
   "d.domains": "Domains",
   "d.tags": "Tags",
   "d.cpe": "CPE",
-  "d.seen": "Seen"
+  "d.seen": "Seen",
+  "noCurrent": "No current data confirmed. The example below is for reference."
 }

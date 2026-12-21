@@ -1,5 +1,19 @@
 const ready = async (h) => { for (let i = 0; i < 30; i++) { if ((await h.count("[data-take][data-live]")) > 0) break; await h.wait(200); } };
 
+const confirmDelete = async (h, target, row) => {
+  const count = await h.count(row);
+  const settled = (open) => `document.querySelector("#confirm")?.open === ${open} && document.documentElement.dataset.msOverlayPending === "0"`;
+  await h.click(target);
+  h.expect(await h.until(settled(true)), "Підтвердження не відкрилося");
+  await h.back();
+  h.expect(await h.until(settled(false)), "Підтвердження не закрилося");
+  h.expect((await h.count(row)) === count, "Скасування видалило запис");
+  await h.click(target);
+  h.expect(await h.until(settled(true)), "Підтвердження не відкрилося повторно");
+  await h.click("#confirm-go");
+  h.expect(await h.until(settled(false)), "Підтвердження не завершилося");
+};
+
 export default [
   {
     name: "голос на місці: печатка запису, статус, кнопка Скажи вимкнена без слів", run: async (h) => {
@@ -58,7 +72,7 @@ export default [
       h.expect((await h.prop("#vd-echoes", "open")) === true, "sheet відлунь не відкрився");
       const n = await h.count("[data-echo-row]");
       h.expect(n >= 1, "у sheet немає рядків");
-      await h.click("[data-echo-delete]"); await h.wait(250);
+      await confirmDelete(h, "[data-echo-delete]", "[data-echo-row]");
       h.expect((await h.count("[data-echo-row]")) === n - 1, "рядок не зник після видалення");
       await h.back(); await h.wait(300);
       h.expect((await h.prop("#vd-echoes", "open")) !== true, "Back не закрив sheet");
@@ -83,7 +97,9 @@ export default [
     name: "видалення запису: печатка зникає, голос стає пресетом, Мій зникає зі sheet", run: async (h) => {
       await ready(h);
       h.expect((await h.count("[data-delete-take]")) === 1, "немає кнопки видалення запису");
-      await h.tap("[data-delete-take]"); await h.wait(400);
+      await h.tap('[data-input-mode="record"]');
+      h.expect(await h.until(`document.querySelector("[data-vd-voice]")?.dataset.mode === "record"`), "Не зайшли до запису");
+      await confirmDelete(h, "[data-delete-take]", "[data-take]");
       h.expect((await h.count("[data-take]")) === 0, "запис не зник");
       h.expect((await h.attr("[data-vd-voice]", "data-vd-voice")) === "f", "голос не перейшов на пресет");
       h.expect((await h.count('[data-record][data-state="idle"]')) === 1, "мікрофон не повернувся в стан запису");
@@ -92,6 +108,8 @@ export default [
       await h.back(); await h.wait(250);
       await h.tap("[data-record]"); await h.wait(300);
       h.expect((await h.count("[data-take][data-live]")) === 1, "новий запис не зʼявився");
+      await h.tap('[data-input-mode="text"]');
+      h.expect(await h.until(`document.querySelector("[data-vd-voice]")?.dataset.mode === "text"`), "Не повернулись до тексту");
     },
   },
   {

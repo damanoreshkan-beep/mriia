@@ -1,0 +1,21 @@
+.mg-compose .mg-instructions { display:grid; gap:.3rem; padding:.1rem .25rem .4rem; text-wrap:pretty }
+.mg-instructions strong { color:var(--color-base-content); font-size:clamp(1.2rem,5.2vw,1.56rem); font-weight:550; letter-spacing:-.03em; line-height:1.15 }
+.mg-instructions span { color:var(--color-base-muted); font-size:.9rem; line-height:1.4 }
+.mg-compose [data-field] { padding:.6rem; border-radius:1.2rem }
+.mg-compose #prompt { font-size:1rem; line-height:1.4 }
+.mg-compose [data-mode] { min-height:2.7rem; border-radius:3rem }
+.mg-compose :is([data-act],[data-opts],[data-dream],[data-history],[data-go]) { min-height:2.6rem }
+.mg-compose [data-slot-label] { font:520 .82rem/1.26 Geist,sans-serif; text-transform:none; letter-spacing:0; background:#141210d9; padding:.45rem .72rem; pointer-events:none }
+.mg-compose [data-slot-clear] { width:2.7rem; height:2.7rem }
+.mg-compose [data-variants] { position:absolute; right:.8rem; top:.8rem; z-index:12; border-radius:3rem; display:flex; align-items:center; gap:.42rem; padding:.48rem .85rem; min-height:2.65rem; background:#141210df; color:white; font-size:.87rem; pointer-events:auto }
+.mg-compose .mg-grid { position:absolute; inset:0; z-index:11; padding:4rem .5rem .5rem; pointer-events:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(5rem,calc(50% - .3rem)); gap:.55rem; background:var(--color-base-200); overflow:auto }
+.mg-grid button { overflow:hidden; min-height:0; border-radius:1.15rem; border:2px solid transparent }
+.mg-grid button[aria-pressed=true] { border-color:var(--color-secondary) }
+.mg-grid img { width:100%; height:100%; object-fit:cover }
+html[data-ms-lite] .mg-compose :is(.mg-sh,.mg-more,[data-mode]) { animation:none; transition:none }
+@media (max-height:530px) {
+  .mg-instructions span { display:none }
+  .mg-compose .mg-instructions { padding:0 }
+  .mg-instructions strong { font-size:1rem }
+  .mg-compose .ms-side-main { overflow-y:auto; max-height:100%; justify-content:safe center }
+}

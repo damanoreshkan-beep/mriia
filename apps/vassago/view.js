@@ -95,10 +95,12 @@ function DayEvents({ events, t, loc }) {
     </section>`)}</div>`;
 }
 
-const Pickers = ({ t, region, vector }) => html`<div class="flex flex-col gap-2 min-w-0">
+const Pickers = ({ t, region, vector }) => html`<div class="vg-filters flex flex-col gap-2 min-w-0">
+  <span class="vg-label">${T(t, "region")}</span>
   <${Segmented} attr="data-region" label=${T(t, "region")} variant="outline" size="sm" scroll
     items=${REGION_IDS.map((id) => ({ id, label: T(t, "reg" + (id === "mine" ? "Mine" : id === "all" ? "All" : id)) }))}
     value=${region} onChange=${(id) => $region.set(id)} />
+  <span class="vg-label">${T(t, "vectors")}</span>
   <${Segmented} attr="data-vec" label=${T(t, "vectors")} size="sm" scroll
     items=${[{ id: "all", label: T(t, "vAll") }, ...VECTORS.map((v) => ({ id: v.id, label: T(t, VKEY[v.id]), icon: v.icon }))]}
     value=${vector} onChange=${(id) => $vector.set(id)} />
@@ -190,7 +192,7 @@ function DayRow({ d, t, loc, i, isToday, onOpen }) {
         <${Dot} v=${e.vector} /><span class="truncate">${labelOf(e, loc, t)}</span><${Country} cc=${e.country} /></span>`)}
     </span>
     <span class="flex flex-col items-end gap-1 shrink-0">
-      <span class="flex gap-0.5">${VECTORS.filter((v) => d.counts[v.id]).map((v) => html`<${Dot} key=${v.id} v=${v.id} />`)}</span>
+      <span class="flex gap-0.5">${VECTORS.filter((v) => d.counts[v.id]).map((v) => html`<span key=${v.id} aria-label=${T(t, VKEY[v.id])} role="img">${Icon(VICON[v.id], "text-sm text-muted")}</span>`)}</span>
       ${rest > 0 ? html`<span class="font-mono tabular-nums text-xs text-muted">${T(t, "more", { n: rest })}</span>` : null}
     </span>
   </button>`;

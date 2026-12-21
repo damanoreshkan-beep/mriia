@@ -1,0 +1,3 @@
+[data-lora-state=disconnected] summary {border-top:1px solid color-mix(in srgb,var(--color-base-content) 16%,transparent)}
+[data-lora-state=disconnected] [data-connect] {min-height:3.1rem;height:auto;border-radius:99rem;white-space:normal}
+[data-lora-state=disconnected] [data-device-intro] p {text-wrap:pretty}

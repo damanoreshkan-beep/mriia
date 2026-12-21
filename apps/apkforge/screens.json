@@ -1,0 +1,4 @@
+{
+  "forge": {"layout":"form"},
+  "me": {"layout":"profile","caption":{"uk":"Збирання APK","en":"Build an APK"}}
+}

@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { useState } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { Island } from "/_rt/ui.js";
 import { T, ago } from "/_rt/i18n.js";
@@ -140,10 +141,15 @@ function PostPage({ t, loc, onBack }) {
 function CityPage({ t, loc, onBack }) {
   const city = useStore($city);
   const jobs = useStore($jobs);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const matches = CITY_IDS.filter((id) => !q || [id, CITIES[id].uk, CITIES[id].en].some((s) => s.toLowerCase().includes(q)));
   const pick = (id) => { $city.set(id); onBack(); };
   return html`<${Page} t=${t} title=${T(t, "cityTitle")} onBack=${onBack}>
     <div class="flex flex-col gap-[var(--ms-gap)]">
-      ${CITY_IDS.map((id) => { const n = jobs.filter((j) => inCity(j, id)).length; return html`<button key=${id} data-city-opt=${id} onClick=${() => pick(id)}
+      <textarea class="input" rows="1" data-line enterkeyhint="search" data-city-filter aria-label=${T(t, "citySearch")} placeholder=${T(t, "citySearch")} value=${query} onInput=${(e) => setQuery(e.currentTarget.value)}></textarea>
+      ${!matches.length ? html`<p role="status">${T(t, "emptyCity")}</p>` : null}
+      ${matches.map((id) => { const n = jobs.filter((j) => inCity(j, id)).length; return html`<button key=${id} data-city-opt=${id} onClick=${() => pick(id)}
         class=${`w-full text-left card sf-raised rounded-[var(--ms-r)] active:scale-[.99] transition ${id === city ? "ring-2 ring-primary" : ""}`}>
         <div class="card-body p-[var(--ms-pad)] flex-row items-center gap-3">
           ${Icon("lucide:building-2", "text-xl text-primary")}

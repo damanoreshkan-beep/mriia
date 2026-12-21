@@ -1,0 +1,12 @@
+.visibility-note {font-size:.95rem;line-height:1.45;color:var(--mr-quiet);text-wrap:pretty}
+.visibility-row {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.45rem;margin-bottom:-.7rem}
+.visibility-row label {font-size:.95rem;font-weight:550}
+.visibility-row span {font:500 .84rem/1.35 var(--font-mono);color:var(--color-secondary)}
+html[data-mr-page=check] [data-pw] {font-size:1rem}
+html[data-mr-page=check] [data-pw]::placeholder {color:var(--mr-quiet);opacity:1}
+html[data-mr-page=check] [data-reveal] {width:2.75rem;height:2.75rem}
+html[data-mr-page=check] [data-check] {height:auto;min-height:3.1rem;white-space:normal;border-radius:99rem}
+@media (max-height:510px) {
+  html[data-mr-page=check] [data-status] {gap:.85rem;padding-block:0}
+  .visibility-row {margin-bottom:0}
+}

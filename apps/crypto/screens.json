@@ -1,0 +1,4 @@
+{
+  "market": {"layout":"ledger","title":{"uk":"Ринок","en":"Market"},"art":"ticker","updated":true},
+  "me": {"layout":"profile","caption":{"uk":"Валюта й пороги","en":"Currency and thresholds"}}
+}

@@ -1,19 +1,48 @@
 import { html } from "htm/preact";
-import { useState, useEffect, useRef } from "preact/hooks";
+import { useState, useEffect, useRef, useMemo } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
 import { compass } from "/_rt/sensors.js";
 import { declination, decimalYear, inRange } from "/_rt/geomag.js";
-import { Scramble } from "/_rt/skeleton.js";
-import { isGate, MOCK, gate } from "/_rt/gate.js";
+import { isGate, MOCK } from "/_rt/gate.js";
 
 const Icon = (icon, cls) => html`<iconify-icon icon=${icon} class=${cls || ""}></iconify-icon>`;
-const LABEL = "font-mono text-[length:var(--ms-label)] uppercase tracking-wider text-base-content/70";
 const SAMPLE = { lat: 50.4501, lng: 30.5234, accuracy: 12 };
 
 const norm = (d) => ((d % 360) + 360) % 360;
 const POINTS = ["nN", "nNNE", "nNE", "nENE", "nE", "nESE", "nSE", "nSSE", "nS", "nSSW", "nSW", "nWSW", "nW", "nWNW", "nNW", "nNNW"];
 const pointKey = (deg) => POINTS[Math.round(norm(deg) / 22.5) % 16];
+
+const marks = (step, size) => Array.from({ length: 144 / step }, (_, i) => {
+  const rad = i * step * Math.PI / 72;
+  const point = (r) => `${(170 + Math.sin(rad) * r).toFixed(2)} ${(170 - Math.cos(rad) * r).toFixed(2)}`;
+  return `M${point(158)}L${point(158 - size)}`;
+}).join("");
+
+const ticks = [marks(1, 6), marks(4, 12), marks(12, 21)];
+
+function rose(t) {
+  return html`<svg viewBox="0 0 340 340" fill="none" stroke="currentColor" aria-hidden="true">
+    <circle cx="170" cy="170" r="164" opacity=".36"/>
+    <circle cx="170" cy="170" r="130" opacity=".48"/>
+    <circle cx="170" cy="170" r="98" opacity=".65"/>
+    <circle cx="170" cy="170" r="78" stroke-dasharray=".1 3.2" stroke-width="1.6"/>
+    <path d=${ticks[0]} class="rose-fine" opacity=".56"/>
+    <path d=${ticks[1]} stroke-width="1.15"/>
+    <path d=${ticks[2]} stroke-width="1.65" stroke="var(--color-secondary)"/>
+    ${[[170, 56], [284, 170], [170, 284], [56, 170]].map(([x, y], i) => html`<text key=${i} x=${x} y=${y + 6}
+      fill=${i ? "currentColor" : "var(--color-accent)"} stroke="none" text-anchor="middle" font-size="17" font-weight="570">${T(t, POINTS[i*4])}</text>`)}
+    ${Array.from({ length: 8 }, (_, i) => {
+      const y = i % 2 ? 109 : 78;
+      return html`<g key=${i} transform=${`rotate(${i*45} 170 170)`}>
+        <path d=${`M170 ${y}L181 160L170 170L159 160Z`} stroke="var(--color-secondary)" fill="var(--color-base-100)"/>
+        <path d=${`M170 ${y}V170L159 160Z`} stroke="none" fill=${i ? "currentColor" : "var(--color-accent)"} />
+      </g>`;
+    })}
+    <circle cx="170" cy="170" r="7" stroke="none" fill="var(--color-secondary)"/>
+    <circle cx="170" cy="170" r="3" stroke="none" fill="var(--color-base-100)"/>
+  </svg>`;
+}
 
 export function compassView({ S }) {
   const t = useStore(S.t);
@@ -41,40 +70,22 @@ export function compassView({ S }) {
   };
 
   const isTrue = dec != null;
+  const card = useMemo(() => rose(t), [t]);
+  const status = needPerm || !compass.supported ? "sensorOff" : "waiting";
 
   return html`<div data-compass data-true=${isTrue ? "1" : "0"} data-sensor=${needPerm ? "ask" : compass.supported || isGate || MOCK ? "ok" : "none"} class="flex flex-col items-center gap-[var(--ms-gap)]">
-    <div class="text-center min-h-20">
-      <div class=${LABEL}>${T(t, isTrue ? "trueHdg" : "magHdg")}</div>
-      <div class="text-5xl font-bold tabular-nums leading-none" data-hdg>
-        ${shown == null ? html`<${Scramble} len=${4} />` : `${Math.round(shown)}°`}
-      </div>
-      <div class="text-sm text-base-content/70 mt-1 h-5">${shown == null ? "" : T(t, pointKey(shown))}</div>
+    <div class="rose-heading">
+      <h1>${T(t, "title")}</h1>
+      <span data-hdg>${shown == null ? "— °" : `${Math.round(norm(shown)) % 360}°`}</span>
     </div>
 
-    <div class="relative w-full max-w-72" data-rose>
-      <!-- The index triangle lives OUTSIDE the clip: it marks where you are pointing and must not be cut.
-           Everything that rotates lives inside, and the clip is not decoration — rotating a square grows
-           its bounding box by √2 (288px → 407px at 45°), which overflows the page at phone width and
-           blows the watch apart. Sized with w-full/max-w + aspect-square rather than a vw cap: vw measures
-           a viewport, and this element cares about its CONTAINER — which at watch width is not the same
-           number. (The farm has no vh/vw for exactly this reason; I reached for one anyway and the gate
-           charged me 39px for it.) -->
-      <div class="absolute left-1/2 -translate-x-1/2 -top-1 z-10 text-base-content">${Icon("lucide:triangle", "text-lg rotate-180")}</div>
-      <div class="relative aspect-square overflow-hidden rounded-full">
-      ${""}
-      <div class="absolute inset-0 rounded-full sf-inset"></div>
-      <div class="absolute inset-0 transition-transform duration-100" style=${`transform:rotate(${shown == null ? 0 : -shown}deg)`}>
-        ${[0, 90, 180, 270].map((a) => html`<div key=${a} class="absolute inset-0" style=${`transform:rotate(${a}deg)`}>
-          <div class=${`absolute left-1/2 -translate-x-1/2 top-2 text-sm font-bold ${a === 0 ? "text-error" : "text-base-content/70"}`}>${T(t, POINTS[a / 22.5])}</div>
-          <div class=${`absolute left-1/2 -translate-x-1/2 top-8 w-0.5 ${a === 0 ? "h-8 bg-error" : "h-5 bg-base-content/40"}`}></div>
-        </div>`)}
-        ${[45, 135, 225, 315].map((a) => html`<div key=${a} class="absolute inset-0" style=${`transform:rotate(${a}deg)`}>
-          <div class="absolute left-1/2 -translate-x-1/2 top-5 w-px h-3 bg-base-content/25"></div>
-        </div>`)}
-      </div>
-      ${""}
-      <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-base-100 sf-e2"></div>
-      </div>
+    <div data-rose>
+      <div style=${`transform:rotate(${shown == null ? 0 : -shown}deg)`}>${card}</div>
+    </div>
+
+    <div class="rose-state">
+      <span>${T(t, isTrue ? "trueHdg" : "magHdg")}</span>
+      <strong>${shown == null ? T(t, status) : T(t, pointKey(shown))}</strong>
     </div>
 
     <div class="flex flex-col items-center gap-1.5 text-sm min-h-12">

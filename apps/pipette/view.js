@@ -57,7 +57,7 @@ export function pipette({ S }) {
   const hslStr = picked ? (([h, s, l]) => `hsl(${h} ${s}% ${l}%)`)(rgbToHsl(picked)) : "";
   const grad = pal.length ? `linear-gradient(135deg, ${pal.map(rgbToHex).join(", ")})` : "#18181b";
 
-  return html`<div class="ms-stage z-20 bg-base-200 flex flex-col">
+  return html`<div class="ms-stage z-20 bg-base-200 flex flex-col" data-pipette data-frozen=${frozen ? "1" : "0"}>
     <!-- preview -->
     <div class="relative flex-1 min-h-0 overflow-hidden bg-black">
       ${""}
@@ -78,21 +78,21 @@ export function pipette({ S }) {
     </div>
 
     ${""}
-    <div class="shrink-0 p-3">
+    <div class="shrink-0 p-3 pick-strip">
       <${Panel} className="max-w-md w-full mx-auto">
         <div class="flex items-center gap-3">
           ${""}
-          <button aria-label=${hex} onClick=${() => picked && copy(picked)} class="w-14 h-14 rounded-2xl shrink-0 sf-raised active:scale-95 transition" style=${picked ? `background:${hex}` : ""}></button>
+          <button data-picked disabled=${!picked} aria-label=${hex} onClick=${() => picked && copy(picked)} class="w-14 h-14 rounded-2xl shrink-0 sf-raised active:scale-95 transition" style=${picked ? `background:${hex}` : ""}></button>
           <div class="flex-1 min-w-0">
             ${""}
-            <div data-readout class="text-2xl font-bold font-mono tabular-nums leading-tight">${hex}</div>
+            <div data-readout class="text-2xl font-semibold font-mono tabular-nums leading-tight">${hex}</div>
+            ${frozen ? html`<div role="status" class="pick-caption">${T(t, "held")}</div>` : null}
             <div class="text-[0.7rem] text-muted font-mono leading-snug truncate">${rgbStr}</div>
             ${hslStr ? html`<div class="text-[0.7rem] text-muted font-mono leading-snug truncate">${hslStr}</div>` : null}
           </div>
           <button data-freeze aria-label=${T(t, frozen ? "live" : "freeze")} aria-pressed=${frozen} onClick=${() => setFrozen((f) => !f)} class=${`btn btn-circle btn-sm ${frozen ? "btn-primary" : "btn-ghost"}`}>${Icon(frozen ? "lucide:play" : "lucide:snowflake", "text-lg")}</button>
         </div>
-        <div class="flex gap-2">
-          ${""}
+        <div class="pick-palette flex gap-2">
           ${(pal.length ? pal : Array(5).fill(null)).map((c, i) => c
             ? html`<button data-swatch aria-label=${rgbToHex(c)} onClick=${() => copy(c)} class="flex-1 h-9 rounded-lg sf-e2 active:scale-95 transition" style=${`background:${rgbToHex(c)}`} key=${i}></button>`
             : html`<div class="flex-1 h-9 rounded-lg sf-inset" key=${i}></div>`)}

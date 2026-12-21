@@ -102,7 +102,7 @@ export function cam({ S }) {
     <div class="ms-stage z-20 flex items-stretch justify-center p-[var(--ms-gap)]" data-facing=${facing} data-aspect=${aspect} data-timer=${timer} data-cam-fx=${FX[fx][0]} data-count=${count}>
       <!-- the console body -->
       ${""}
-      <${Panel} className="w-full max-w-sm mx-auto min-h-0">
+      <${Panel} className="cm-body w-full max-w-sm mx-auto min-h-0">
         <div class="shrink-0 flex items-center justify-between px-0.5">
           <div class="flex items-center gap-1.5">
             ${""}
@@ -143,7 +143,7 @@ export function cam({ S }) {
         </div>
 
         <!-- deck -->
-        <div class="shrink-0 flex flex-col gap-[var(--ms-gap)]">
+        <div class="cm-deck shrink-0 flex flex-col gap-[var(--ms-gap)]">
           <!-- filters -->
           <${Segmented} attr="data-fx" scroll variant="outline" size="sm" label=${T(t, "fxTitle")}
             items=${FX.map(([k], i) => ({ id: String(i), label: T(t, k) }))}
@@ -154,8 +154,7 @@ export function cam({ S }) {
             <${Slider} id="zoom" attr="data-dial" label=${T(t, "aZoom")} min=${1} max=${4} step=${0.1} value=${zoom} onInput=${setZoom} />
           </div>
           <!-- toggles: a recessed button deck -->
-          <div class="flex items-center justify-center gap-2 flex-wrap rounded-[var(--ms-r-in)] sf-inset px-2.5 py-2.5">
-            ${Toggle(facing === "user", "lucide:switch-camera", T(t, "aFlip"), flip)}
+          <div class="cm-controls flex items-center justify-center flex-wrap">
             ${facing === "user"
               ? Toggle(frontFlash, "lucide:zap", T(t, "aFrontFlash"), () => { buzz(); setFrontFlash((v) => !v); })
               : (caps?.torch ? Toggle(torch, "lucide:flashlight", T(t, "aTorch"), () => { buzz(); setTorch((v) => !v); }) : null)}
@@ -165,14 +164,14 @@ export function cam({ S }) {
             ${Toggle(false, "lucide:ratio", T(t, "aAspect"), cycleAspect, html`<span class="text-[length:var(--ms-label)] font-mono font-bold leading-none">${aspect}</span>`)}
           </div>
           <!-- shutter row -->
-          <div class="flex items-center justify-between px-2 pt-0.5">
+          <div class="cm-capture px-2 pt-0.5">
             ${""}
             ${ShotForm(shot)}
             ${""}
             <button data-shutter aria-label=${T(t, "aShutter")} onClick=${shoot} class="w-[4.6rem] h-[4.6rem] rounded-full sf-raised flex items-center justify-center ms-press sf-e3">
               <span class="w-[3.6rem] h-[3.6rem] rounded-full bg-primary border-4 border-base-100"></span>
             </button>
-            <div class="w-11 h-11 shrink-0"></div>
+            ${Toggle(facing === "user", "lucide:switch-camera", T(t, "aFlip"), flip)}
           </div>
         </div>
       <//>

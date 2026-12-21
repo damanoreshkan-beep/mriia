@@ -3,6 +3,29 @@ const machine = async (h) => { for (let i = 0; i < 40; i++) { if ((await h.attr(
 
 export default [
   {
+    name: "вітрина змінює фокус, шукає за назвою, фільтрує категорії і відкриває соти", run: async (h) => {
+      h.expect(await h.until('document.querySelectorAll(".st-neighbor").length === 6'), "немає шести сусідів");
+      const first = await h.attr("[data-showcase]", "data-showcase");
+      await h.click('[data-step="1"]');
+      h.expect(await h.until(`document.querySelector("[data-showcase]").dataset.showcase !== ${JSON.stringify(first)}`), "фокус не змінився");
+      await h.click('[data-step="-1"]');
+      h.expect(await h.attr("[data-showcase]", "data-showcase") === first, "стрілка не повернула застосунок");
+      await h.click("[data-store-search]");
+      h.expect(await h.until('document.querySelectorAll(".st-line").length >= 70'), "список не показав усіх");
+      const total = await h.count(".st-line");
+      await h.type("[data-store-query]", "Handpan");
+      h.expect(await h.until('document.querySelectorAll(".st-line").length === 1 && document.querySelector(".st-line").dataset.app === "handpan"'), "застосунку немає в пошуку");
+      await h.select("[data-collection]", "tools");
+      h.expect(await h.until(`document.querySelectorAll(".st-line").length > 1 && document.querySelectorAll(".st-line").length < ${total}`), "фільтр категорії не спрацював");
+      await h.select("[data-collection]", "");
+      h.expect(await h.until(`document.querySelectorAll(".st-line").length === ${total}`), "категорії приховали застосунки");
+      await h.click("[data-store-wheel]");
+      h.expect(await h.until('!!document.querySelector(".st-central")'), "вітрина не повернулася");
+      await h.click("[data-store-comb]");
+      h.expect(await h.until('!!document.querySelector("[data-comb]")'), "немає переходу до сот");
+    },
+  },
+  {
     name: "стор: соти + літери; перший візит не позначає нічого як нове", run: async (h) => {
       await ready(h); await h.wait(200);
       h.expect((await h.count("[data-app]")) >= 10, "замало комірок застосунків");
@@ -112,10 +135,14 @@ export default [
       await h.click('[data-tab="me"]'); await h.wait(300);
       h.expect((await h.count("#p-material")) === 1, "немає віджета «Тема»");
       h.expect((await h.count('#p-material [data-material-id="plain"]')) === 1, "у стрічці немає картинки «Просто»");
+      const bundled = (await h.count('script[type="module"][src="app.js"]')) === 1;
+      const base = bundled ? 'link[rel="stylesheet"][href="app.css"]' : 'link[rel="stylesheet"][href*="daisyui"][href$="themes.css"]';
+      h.expect((await h.count(base)) === 1, "немає базового стилю");
+      const stylesheet = await h.attr(base, "href");
       await h.click('[data-material-id="plain"]'); await h.wait(300);
       h.expect((await h.attr("html", "data-material")) === "plain", "html[data-material] не став plain");
       h.expect((await h.count('link[rel="stylesheet"][href$="/_rt/theme-plain.css"]')) === 1, "лінк теми не переключився на theme-plain.css");
-      h.expect((await h.count('link[rel="stylesheet"][href*="daisyui"][href$="themes.css"]')) === 1, "daisyui-ний themes.css мав лишитись незайманим");
+      h.expect((await h.count(base)) === 1 && (await h.attr(base, "href")) === stylesheet, "базовий стиль змінився");
       await h.click('[data-material-id="lum"]'); await h.wait(300);
       h.expect((await h.attr("html", "data-material")) === "lum", "повернення до «Сяйва» не спрацювало");
       h.expect((await h.count('link[rel="stylesheet"][href$="/_rt/theme-lum.css"]')) === 1, "лінк теми не повернувся до theme-lum.css");
@@ -123,6 +150,22 @@ export default [
       h.expect((await h.attr("html", "data-theme")) === "signal-light", "«День» не перемкнув html[data-theme]");
       await h.click('#p-theme [data-mode="night"]'); await h.wait(200);
       h.expect((await h.attr("html", "data-theme")) === "signal", "«Ніч» не повернула html[data-theme]");
+    },
+  },
+  {
+    name: "Lite у зовнішньому вигляді показує список без втрати пошуку", run: async (h) => {
+      await h.click('[data-tab="me"]');
+      await h.click('[data-appearance] [data-display="lite"] input');
+      h.expect(await h.until('document.documentElement.hasAttribute("data-ms-lite")'), "Lite не ввімкнувся");
+      await h.click('[data-tab="apps"]');
+      if (await h.count("[data-store-return]")) await h.click("[data-store-return]");
+      h.expect(await h.until('document.querySelectorAll(".st-line").length >= 70'), "Lite не показав увесь список");
+      h.expect((await h.count(".st-wheel")) === 0, "залишилася об'ємна вітрина");
+      await h.type("[data-store-query]", "handpan");
+      h.expect(await h.until('document.querySelectorAll(".st-line").length === 1 && document.querySelector(".st-line").dataset.app === "handpan"'), "у Lite не працює пошук");
+      await h.click('[data-tab="me"]');
+      await h.click('[data-display="auto"] input');
+      h.expect(await h.until('!!document.querySelector(\'[data-display="auto"] input:checked\')'), "Авто не відновлено");
     },
   },
 ];

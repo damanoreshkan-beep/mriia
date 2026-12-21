@@ -33,10 +33,12 @@ export async function load() {
     : await Promise.all([fetchJson("https://api.frankfurter.dev/v1/latest?base=USD"), hryvniaPerUsd()]);
   const rates = { ...(d.rates || {}), ...(uah ? { UAH: uah } : {}) };
   const items = Object.entries(rates)
+    .filter(([, perUsd]) => Number.isFinite(perUsd) && perUsd > 0)
     .map(([code, perUsd]) => ({
       code,
       name: NAMES[code] || code,
       rate: Math.round((1 / perUsd) * 10000) / 10000,
+      unitRate: 1 / perUsd,
     }))
     .sort((a, b) => a.code.localeCompare(b.code));
   return { items, meta: { date: d.date || "" } };

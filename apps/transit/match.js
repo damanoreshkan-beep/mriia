@@ -72,16 +72,22 @@ export function match({ S, screen, openScreen, closeScreen }) {
     { key: "b", label: T(t, "partnerLabel"), date: b, off: bo, setOff: (v) => $bo.set(String(v)), pos: B, attr: "data-person-b" },
     { key: "a", label: T(t, "youLabel"), date: a, off: ao, setOff: (v) => $ao.set(String(v)), pos: A, attr: "data-person-a" },
   ];
+  const missing = people.find((p) => !p.date);
   const setDate = (k, v) => (k === "a" ? $a : $b).set(v);
   const openKey = typeof screen === "string" && screen.startsWith("cal:") ? screen.slice(4) : null;
 
   return html`<${Fragment}>
-    <div class="flex flex-col gap-[var(--ms-gap)]">
+    <div class="tr-pair flex flex-col gap-[var(--ms-gap)]">
       <div class="grid grid-cols-2 gap-3">
         ${people.map((p) => html`<${DateField} key=${p.key} value=${p.date} label=${p.label} locale=${locale}
           placeholder=${T(t, "pickDate")} attr=${`data-date-${p.key}`} onOpen=${() => openScreen("cal:" + p.key)} />`)}
       </div>
 
+      ${missing ? html`<div class="tr-missing">
+        <p class="tr-help">${T(t, "trMissing")}</p>
+        <button class="btn btn-primary rounded-full" onClick=${() => openScreen("cal:" + missing.key)}>${missing.label} · ${T(t, "pickDate")}</button>
+      </div>` : null}
+      <p class="tr-help">${T(t, "trLoose")}</p>
       ${people.map((p) => p.date ? html`<${TimeDial} key=${p.key} p=${p} t=${t} /> ` : null)}
 
       ${r ? html`

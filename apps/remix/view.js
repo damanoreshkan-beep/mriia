@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
+import { SongLink } from "/_rt/song-link.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { VPS_PROXY } from "/_rt/feed.js";
@@ -270,13 +271,21 @@ function pickLiked(s, S, locale) {
 export function likes({ S, toast, confirm }) {
   const t = useStore(S.t), locale = useStore(S.locale), meta = useStore($meta), busy = useStore($busy);
   const { l, busy: lBusy, err, songs, on, reading, tail } = useLikes();
-  return html`<div data-likes data-connected=${on ? "true" : l ? "false" : null} data-songs=${on ? songs.length : null}
+  const shelf = useRef();
+  const picked = songs.find((s) => s.id === meta?.id);
+  useEffect(() => {
+    if (picked) shelf.current?.querySelector('[data-pick-song][aria-pressed="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [picked?.id]);
+  return html`<div ref=${shelf} data-likes data-connected=${on ? "true" : l ? "false" : null} data-songs=${on ? songs.length : null}
     class="flex flex-col gap-[calc(var(--ms-gap)*2)] p-[var(--ms-pad)]">
     ${err ? html`<div data-err role="alert" class="text-sm text-error">${T(t, err)}</div>` : null}
     ${reading ? html`<${LikesSkeleton} />`
     : !on ? html`<${LikesConnect} t=${t} app="remix" expired=${l?.expired} />`
     : html`<section aria-labelledby="rx-likes" class="flex flex-col gap-[var(--ms-gap)]">
       <${LikesHead} t=${t} l=${l} id="rx-likes" toast=${toast} confirm=${confirm} />
+      ${picked ? html`<button class="rx-resume" onClick=${() => S.tab.set("mix")}>
+        <span><small>${T(t, "editPicked")}</small><strong>${picked.title}</strong></span>${Icon("lucide:arrow-right")}
+      </button>` : null}
       <div class="flex flex-col gap-1">
         ${songs.map((s) => html`<${LikeRow} key=${s.id} s=${s} here=${meta?.id === s.id} busy=${meta?.id === s.id && !!busy}
           label=${`${T(t, "aRemix")}: ${s.title}`} onPick=${() => pickLiked(s, S, locale)} attr=${{ "data-pick-song": s.id }} />`)}
@@ -296,7 +305,6 @@ export function remix({ S, toast }) {
   const ana = useStore($ana), tags = useStore($tags), tracks = useStore($tracks), cur = useStore($cur), kept = useStore($kept), step = useStore($step);
   const playing = useStore($playing), pos = useStore($pos), dur = useStore($dur), offline = useStore($offline), repeat = useStore($repeat);
   const input = useRef();
-  useEffect(() => { if (!gate && !meta) input.current?.focus(); }, []);
   const paste = async () => {
     try { const text = (await navigator.clipboard.readText()).trim(); if (text) { $link.set(text); find(text); } else report("paste.empty", null, "info"); }
     catch (e) { report("paste.fail", { err: String(e?.name || e).slice(0, 60) }); input.current?.focus(); }
@@ -306,22 +314,17 @@ export function remix({ S, toast }) {
   const words = ana ? whyKeys(ana.why).map((k) => T(t, k)) : [];
   const st = tracks[step]?.state || "", p = ana?.presets?.[step], pct = tracks[step]?.pct || 0;
 
-  const linkPanel = html`<${Panel} title=${T(t, "link")}>
-      <form class="flex items-center gap-2" onSubmit=${(e) => { e.preventDefault(); find(link); }}>
-        <textarea rows="1" data-line ref=${input} data-link inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"
-          class="input input-bordered sf-inset min-w-0 flex-1 font-mono text-sm"
-          placeholder=${T(t, "linkPlaceholder")} value=${link}
-          onInput=${(e) => { $link.set(e.target.value); if ($err.get()) $err.set(""); }}></textarea>
-        <button type="button" data-paste aria-label=${T(t, "aPaste")} onClick=${paste}
-          class="btn btn-ghost btn-circle shrink-0 w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 text-base-content/70">${Icon("lucide:clipboard-paste", "text-[length:var(--ms-icon)]")}</button>
-        <button type="submit" data-find aria-label=${T(t, "aFind")} disabled=${!link || busy === "meta"}
-          class="btn btn-primary btn-circle shrink-0 w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 sf-e3">${Icon("lucide:search", "text-[length:var(--ms-icon)]")}</button>
-      </form>
-    <//>`;
+  const linkPanel = html`<${SongLink} t=${t} input=${input} link=${link} busy=${busy} paste=${paste} find=${find}
+      onInput=${(e) => { $link.set(e.target.value); if ($err.get()) $err.set(""); }} />`;
 
   return html`<div data-remix data-busy=${busy || null} data-song=${meta ? meta.id : null} data-playing=${playing ? "true" : null} class="flex flex-col gap-[var(--ms-gap)] p-[var(--ms-pad)]">
     ${err ? html`<div data-err role="alert" class="text-sm text-error px-1">${T(t, err)}</div>` : null}
-    ${meta ? null : linkPanel}
+    ${meta ? null : html`<div class="rx-start">
+      <h2>${T(t, "tabMix")}</h2>
+      <p>${T(t, "speedsIntro", { count: STEPS.length })}</p>
+      <div class="rx-preview" aria-hidden="true">${STEPS.map((v, i) => html`<span key=${v} style=${{ "--n": i }}></span>`)}</div>
+      ${linkPanel}
+    </div>`}
 
     ${busy === "meta" ? html`<${Panel} title=${T(t, "song")}>
       <div class="flex gap-[var(--ms-gap)] items-start">

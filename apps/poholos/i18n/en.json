@@ -81,5 +81,12 @@
   "bgNote": "Poholos runs in the background as a quiet notification — that is how Android keeps the network alive.",
   "unread": "unread message",
   "encrypted": "End-to-end encrypted",
-  "hop": "hop"
+  "hop": "hop",
+  "offline": "Offline",
+  "publicRoom": "Public chat",
+  "roomOffline": "You need the app for group chat. This browser cannot send messages.",
+  "privateRoom": "Private chats",
+  "dmOffline": "No connection. Private chats are available in the app.",
+  "diagnostics": "Diagnostics",
+  "technical": "Technical logs"
 }

@@ -79,16 +79,17 @@ function usePosterSrc(poster, page) {
   };
   return [src, fail];
 }
-function PosterFill({ poster, page }) {
+function PosterFill({ poster, page, lite }) {
   const [src, fail] = usePosterSrc(poster, page);
   return src ? html`<${Fragment}>
-    <img src=${src} alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-55" />
-    <img src=${src} alt="" loading="lazy" class="absolute inset-0 w-full h-full object-contain" onError=${fail} />
+    ${lite ? null : html`<img src=${src} alt="" loading="lazy" decoding="async" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-55" />`}
+    <img src=${src} alt="" loading=${lite ? "eager" : "lazy"} decoding="async" class="absolute inset-0 w-full h-full object-contain" onError=${fail} />
   </${Fragment}>` : null;
 }
-function VideoLayer({ item, playing, ephemeral }) {
+function VideoLayer({ item, playing, ephemeral, lite, t }) {
   const ref = useRef(), bgRef = useRef();
   const [errored, setErrored] = useState(false);
+  const [presented, setPresented] = useState(false);
   const [viaProxy, setViaProxy] = useState(!!ephemeral);
   const [poster, posterFail] = usePosterSrc(item.poster, item.page);
   const [src, setSrc] = useState(ephemeral ? null : item.video);
@@ -103,7 +104,7 @@ function VideoLayer({ item, playing, ephemeral }) {
   wants.current = playing;
 
   useEffect(() => {
-    setErrored(false); setReady(false);
+    setErrored(false); setReady(false); setPresented(false);
     const v = ref.current; if (!v || !src) return;
     v.muted = true; v.loop = true;
     v.preload = "auto";
@@ -132,24 +133,27 @@ function VideoLayer({ item, playing, ephemeral }) {
   }, [playing, ready]);
 
   useEffect(() => {
-    if (!playing || !ready || poster || errored) return;
+    if (lite || !playing || !ready || poster || errored) return;
     const bg = bgRef.current; if (!bg) return;
     bg.muted = true; bg.loop = true;
     let handle, dead = false;
     createPlayer(bg, src, { onReady: () => { if (!dead) bg.play?.().catch(() => {}); } })
       .then((h) => { if (dead) h?.destroy?.(); else handle = h; });
     return () => { dead = true; handle?.destroy?.(); };
-  }, [playing, ready, src, poster, errored]);
+  }, [playing, ready, src, poster, errored, lite]);
 
   return html`<${Fragment}>
     ${errored
-      ? html`<${PosterFill} poster=${item.poster} page=${item.page} />`
-      : poster
+      ? html`<${PosterFill} poster=${item.poster} page=${item.page} lite=${lite} />`
+      : lite ? null : poster
         ? html`<img src=${poster} alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60" onError=${posterFail} />`
         : html`<video ref=${bgRef} aria-hidden="true" muted loop playsinline class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-50"></video>`}
     <div class="absolute inset-0 bg-black/25" aria-hidden="true"></div>
     ${""}
-    <video ref=${ref} data-main data-playing=${playing ? "" : null} poster=${poster} playsinline loop muted class=${`absolute inset-0 w-full h-full object-contain ${errored ? "opacity-0" : ""}`}></video>
+    <video ref=${ref} onLoadedData=${() => setPresented(true)} onPlaying=${() => setPresented(true)} data-main data-playing=${playing ? "" : null} poster=${poster} playsinline loop muted class=${`absolute inset-0 w-full h-full object-contain ${errored ? "opacity-0" : ""}`}></video>
+    ${playing && (errored || !presented)
+      ? html`<div role="status" class="rl-wait">${T(t, errored ? "videoErr" : "preparing")}</div>`
+      : null}
   </${Fragment}>`;
 }
 
@@ -168,19 +172,24 @@ function HeartBurst({ x, y, onDone }) {
   return html`<div ref=${ref} aria-hidden="true" class="absolute z-[5] pointer-events-none" style=${`left:${x}px;top:${y}px`}>${Icon("lucide:heart", "text-7xl text-rose-500 fill-rose-500 drop-shadow-[0_2px_16px_rgba(0,0,0,.45)]")}</div>`;
 }
 
-export function Slide({ S, item, idx, active, near, ephemeral }) {
+export function Slide({ S, item, idx, active, near, ephemeral, lite, preview, t }) {
   const secRef = useRef();
   const [burst, setBurst] = useState(null);
   const onTap = useTap({
     onSingle: () => openFull(S, item),
-    onDouble: (p) => { setBurst({ x: p.x, y: p.y, k: Date.now() }); addLike(item); navigator.vibrate?.(12); },
+    onDouble: (p) => {
+      setBurst({ x: p.x, y: p.y, k: Date.now() });
+      const duration = secRef.current?.querySelector("video[data-main]")?.duration;
+      addLike(Number.isFinite(duration) && duration > 0 ? { ...item, duration } : item);
+      navigator.vibrate?.(12);
+    },
   });
   return html`<section ref=${secRef} data-reel data-idx=${idx} onClick=${onTap} class="snap-start snap-always relative h-[100dvh] w-full flex items-center justify-center bg-black overflow-hidden">
     ${""}
     ${near
-      ? html`<${VideoLayer} item=${item} playing=${active} ephemeral=${ephemeral} />`
-      : item.poster
-        ? html`<${PosterFill} poster=${item.poster} page=${item.page} />`
+      ? html`<${VideoLayer} item=${item} playing=${active} ephemeral=${ephemeral} lite=${lite} t=${t} />`
+      : item.poster && (!lite || preview)
+        ? html`<${PosterFill} poster=${item.poster} page=${item.page} lite=${lite} />`
         : null}
     ${burst ? html`<${HeartBurst} x=${burst.x} y=${burst.y} key=${burst.k} onDone=${() => setBurst(null)} />` : null}
   </section>`;

@@ -1,0 +1,7 @@
+{
+  "up": {"layout":"feed","title":{"uk":"Найближчий старт","en":"Upcoming launches"},"art":"thumbnail"},
+  "map": {"layout":"map"},
+  "cal": {"layout":"calendar"},
+  "saved": {"layout":"saved","title":{"uk":"Стежу","en":"Following"},"art":"thumbnail","emptyTo":"up"},
+  "me": {"layout":"profile","caption":{"uk":"Запуски, за якими стежу","en":"Launches I follow"},"shortcut":"saved"}
+}

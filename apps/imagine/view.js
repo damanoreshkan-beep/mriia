@@ -170,7 +170,7 @@ export function imagine({ S, toast }) {
         ? html`<div data-slides tabindex="0" role="region" aria-label=${T(t, "slides")} class="absolute inset-0 flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory outline-none" style="scrollbar-width:none" onScroll=${onSlidesScroll}>
             ${slides.map((s, i) => html`<div key=${s.url} class="w-full h-full shrink-0 snap-center bg-black" style=${slideStyle}><img data-result data-slide=${i} src=${s.url} alt=${prompt} class=${`w-full h-full ${fit}`} loading=${i > 1 ? "lazy" : "eager"} onClick=${() => S.screen.set("view")} /></div>`)}
           </div>`
-        : html`<${Dust} active=${phase === "generating"} progress=${genProgress} />`}
+        : phase === "generating" && !document.documentElement.hasAttribute("data-ms-lite") ? html`<${Dust} active progress=${genProgress} />` : null}
       <div class="absolute inset-x-0 bottom-0 h-2/5 im-scrim-b pointer-events-none"></div>
       <div class="absolute inset-x-0 top-0 h-24 im-scrim-t pointer-events-none"></div>
     </div>
@@ -190,15 +190,18 @@ export function imagine({ S, toast }) {
         ${more ? html`<span class="w-1.5 h-1.5 rounded-full bg-current im-more"></span>` : null}
       </div>` : null}
 
-      <div ref=${islandRef} class="p-[var(--ms-gap)] pt-0 pointer-events-auto">
+      <div ref=${islandRef} class="im-form p-[var(--ms-gap)] pt-0 pointer-events-auto">
+      ${phase === "idle" ? html`<div class="im-intro"><h2>${T(t, "makeHeading")}</h2></div>` : null}
       <${Island} className="w-full max-w-xl mx-auto flex flex-col gap-[var(--ms-gap)]">
         ${""}
-        <div class="flex gap-[var(--ms-gap)]">
+        <div class="im-picks">
           <div class="flex-1 min-w-0">
+            <span>${T(t, "modeLabel")}</span>
             <${Segmented} attr="data-q" size="sm" label=${T(t, "quality")} value=${quality} onChange=${setQuality}
               items=${[{ id: "fast", label: T(t, "speed"), icon: "lucide:zap" }, { id: "2k", label: T(t, "quality"), icon: "lucide:gem" }]} />
           </div>
           <div class="flex-1 min-w-0">
+            <span>${T(t, "aspect")} · ${T(t, "aspect_" + aspect)}</span>
             <${Segmented} attr="data-aspect" size="sm" label=${T(t, "aspect")} value=${aspect} onChange=${setAspect}
               items=${ASPECTS.map(([id, icon]) => ({ id, icon, label: T(t, "aspect_" + id) }))} />
           </div>

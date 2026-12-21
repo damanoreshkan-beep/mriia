@@ -4,7 +4,7 @@
   "close": "Закрити",
   "tabListen": "Слухати",
   "tabRadar": "Радар",
-  "tabMe": "Профіль",
+  "tabMe": "Я",
 
   "profTagline": "Почуй невидимий світ навколо — наживо з твого HackRF",
   "profTheme": "Темна тема",
@@ -16,7 +16,7 @@
   "installIosHint": "Натисни «Поділитися», потім «На початковий екран».",
   "installGenericHint": "Відкрий меню браузера й обери «Встановити».",
 
-  "connectTitle": "Під'єднай HackRF",
+  "connectTitle": "HackRF не під’єднано",
   "connectBody": "Увімкни HackRF у телефон кабелем USB-C і дай доступ. Усе працює на твоєму пристрої.",
   "connectBtn": "Під'єднати",
   "noUsb": "Цей браузер не має доступу до USB. Відкрий Ефір у Chrome на Android.",
@@ -61,5 +61,6 @@
   "bandDect": "Радіотелефон",
   "bandIsm24": "Wi-Fi або Bluetooth",
   "bandWifi5": "Wi-Fi (5 ГГц)",
-  "bandUnknown": "Невідомий сигнал"
+  "bandUnknown": "Невідомий сигнал",
+  "deviceHelp": "Про підключення"
 }

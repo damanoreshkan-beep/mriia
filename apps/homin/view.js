@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { DeviceIntro } from "/_rt/device-art.js";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
@@ -128,10 +129,12 @@ export function band({ t, S, toast }) {
 
   return html`
     <div class="h-full min-h-0 flex flex-col" data-scr=${scr || "none"}>
-      <div class="flex-1 min-h-0 relative">
+      <div class="flex-1 min-h-0 relative" data-band-idle=${!connected && !sorted.length ? "1" : "0"}>
         <canvas ref=${canvasRef} aria-hidden="true"
                 class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-        <${Dial} events=${sorted} t=${t} now=${now} onPick=${pick} webgl=${webgl} />
+        ${!connected && !sorted.length ? html`<${DeviceIntro} kind="orbit" icon="lucide:radio" title=${T(t, "tabBand")} status=${T(t, "disconnected")}>
+          <p>${T(t, "deviceNote")}</p>
+        <//>` : html`<${Dial} events=${sorted} t=${t} now=${now} onPick=${pick} webgl=${webgl} />`}
       </div>
       <${Island}>
         <div class="flex flex-col gap-[var(--ms-gap)]">

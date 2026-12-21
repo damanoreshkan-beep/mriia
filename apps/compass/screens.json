@@ -1,0 +1,4 @@
+{
+  "rose": {"layout":"dial"},
+  "me": {"layout":"profile","caption":{"uk":"Датчик напрямку","en":"Heading sensor"}}
+}

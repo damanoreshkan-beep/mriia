@@ -1,0 +1,31 @@
+.pin-page label {font-size:.95rem;font-weight:540}
+.pin-page [data-q] {font-size:1rem;min-height:3.25rem;border-radius:var(--ms-r)}
+.pin-page #grab {min-height:3rem;border-radius:99rem}
+.pin-page summary {padding-block:.9rem;cursor:pointer;font-weight:550}
+.pin-page [data-idle] {border-top:1px solid color-mix(in srgb,var(--color-base-content) 16%,transparent)}
+.pin-page [data-idle] p,.pin-shelf p {line-height:1.45;color:var(--color-base-muted);text-wrap:pretty}
+.pin-page [data-shape] {max-width:100%;margin:.5rem .3rem 0 0;white-space:normal;height:auto;min-height:2.75rem;overflow-wrap:anywhere;letter-spacing:0}
+.pin-stack {display:flex;justify-content:center;align-items:center;margin:2.2rem auto;width:min(79%,36dvh)}
+.pin-stack i {width:35%;aspect-ratio:3/5;background:radial-gradient(circle at 68% 28%,var(--color-secondary) 0 8%,transparent 8.5%),linear-gradient(156deg,transparent 58%,var(--color-accent) 58.5% 72%,var(--color-secondary) 72.5%),var(--color-base-200);border-radius:1rem;box-shadow:0 0 0 .22rem var(--color-base-100),var(--sf-lift2)}
+.pin-stack i:first-child {transform:translate(24%,7%) rotate(-12deg);background:repeating-radial-gradient(ellipse at 82% 86%,var(--color-secondary) 0 1px,var(--color-base-200) 2px 6px)}
+.pin-stack i:nth-child(2) {position:relative;z-index:1;transform:translateY(-7%)}
+.pin-stack i:last-child {transform:translate(-24%,7%) rotate(12deg);background:repeating-radial-gradient(ellipse at 24% 20%,var(--color-accent) 0 2px,var(--color-base-200) 3px 8px)}
+.pin-source {overflow-wrap:anywhere;font-weight:540;font-size:.95rem}
+.pin-shelf {display:grid;justify-items:start;gap:1rem}
+.pin-shelf h1 {font-size:1.4rem;letter-spacing:-.03em;font-weight:570;margin-bottom:8dvh}
+.pin-shelf button {width:100%;min-height:3rem}
+[data-pin] {container-type:inline-size}
+.pin-controls {flex-wrap:wrap}
+.pin-controls :is(button,a) {min-height:2.625rem}
+@container (width < 18rem) {
+  .pin-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
+  .pin-controls :is(button,a) {width:100%;padding-inline:.25rem}
+  .pin-controls [data-copy] span {display:none}
+}
+html[data-ms-lite] .pin-stack {display:none}
+@media (max-height:530px) {
+  .pin-stack {display:none}
+}
+@media (max-width:338px) {
+  :is([data-board],[data-saved],[data-recent]) {column-count:1}
+}

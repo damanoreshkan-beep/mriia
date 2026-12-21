@@ -1,4 +1,6 @@
 import { html } from "htm/preact";
+import { DeviceArt } from "/_rt/device-art.js";
+import { gate } from "/_rt/gate.js";
 import { Fragment } from "preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { atom } from "nanostores";
@@ -43,6 +45,15 @@ function accent() {
   return acc.rgb;
 }
 
+const missingTransport = () => !gate && !shell.has("mesh.start");
+
+function Audience({ t, count }) {
+  return html`<div class="ph-audience">
+    <strong>${T(t, "publicRoom")}</strong>
+    <span>${missingTransport() ? T(t, "offline") : near(t, count)}</span>
+  </div>`;
+}
+
 function Presence({ t, tone = "glass" }) {
   const s = useStore($state);
   const alone = s.peerCount === 0;
@@ -50,7 +61,7 @@ function Presence({ t, tone = "glass" }) {
     <div class="flex items-center gap-2">
       <div class="ph-near">
         <span class="ph-dot" data-alone=${alone ? "1" : "0"}></span>
-        <span>${near(t, s.peerCount)}</span>
+        <span>${missingTransport() ? T(t, "offline") : near(t, s.peerCount)}</span>
       </div>
       <button class="ph-rescan" data-rescan aria-label=${T(t, "rescan")}
         title=${T(t, "rescan")} onClick=${() => { rescan(); bump(); }}>
@@ -158,10 +169,12 @@ export function room({ S }) {
 
   return html`<${Fragment}>
     <div class="ph-wrap h-full" data-near data-peers=${s.peerCount}>
-      ${""}
-      <${GlStage} shader=${new URL("near.frag", import.meta.url)} zClass="z-0"
-        seed=${0.37} ink=${accent} vary=${field} points=${sites} />
-      <${Presence} t=${t} tone="frost" />
+      ${missingTransport() ? html`<div class="ph-unavailable" role="status">
+        <h1>${T(t, "tabRoom")}</h1>
+        <p>${T(t, "logsVerdictNeedsApp")}</p>
+      </div>` : html`<${GlStage} shader=${new URL("near.frag", import.meta.url)} zClass="z-0"
+        seed=${0.37} ink=${accent} vary=${field} points=${sites} />`}
+      <${Presence} t=${t} tone=${missingTransport() ? "glass" : "frost"} />
       <${Field} t=${t} peers=${peers} onPeer=${(id) => { markSeen(id); $peer.set(id); S.tab.set("dm"); }} />
       ${FaultBanner(t, fault)}
     </div>
@@ -180,7 +193,11 @@ export function pub({ S }) {
 
   if (msgs.length === 0) return html`<${Fragment}>
     <div class="ph-wrap h-full">
-      ${Hero("lucide:megaphone", T(t, s.peerCount === 0 ? "roomEmptyAlone" : "roomEmptyPeers", { n: s.peerCount }))}
+      <${Audience} t=${t} count=${s.peerCount} />
+      ${missingTransport() ? html`<div class="ph-hero">
+        <${DeviceArt} kind="arcs" icon="lucide:megaphone" />
+        <p class="ph-hero-text">${T(t, "roomOffline")}</p>
+      </div>` : Hero("lucide:megaphone", T(t, s.peerCount === 0 ? "roomEmptyAlone" : "roomEmptyPeers", { n: s.peerCount }))}
       ${FaultBanner(t, fault)}
       <${Composer} t=${t} placeholder=${T(t, "composerRoom")} onSend=${(v) => { sendPublic(v); bump(); }} />
     </div>
@@ -188,6 +205,7 @@ export function pub({ S }) {
 
   return html`<${Fragment}>
     <div class="ph-wrap h-full">
+      <${Audience} t=${t} count=${s.peerCount} />
       <div class="ph-feed" ref=${feed}>
         ${msgs.map((m, i) => m.sys
           ? html`<div key=${m.id} class="ph-sys">${m.text}</div>`
@@ -217,7 +235,10 @@ export function dm({ S }) {
   if (open) return Thread({ t, loc, peerID: open });
 
   if (peers.length === 0) return html`<${Fragment}>
-    <div class="ph-wrap h-full">${Hero("lucide:lock", T(t, "dmEmpty"))}</div>
+    <div class="ph-wrap h-full">
+      <h1 class="text-xl font-semibold tracking-tight">${T(t, "privateRoom")}</h1>
+      ${Hero("lucide:lock", T(t, missingTransport() ? "dmOffline" : "dmEmpty"))}
+    </div>
   <//>`;
 
   return html`<${Fragment}>
@@ -273,6 +294,7 @@ export function logs({ S }) {
   const held = d && d.held && typeof d.held === "object";
 
   return html`<div data-logs class="ph-wrap h-full overflow-y-auto">
+    <h1 class="text-xl font-semibold tracking-tight">${T(t, "diagnostics")}</h1>
     ${v && html`<${Island} className="ph-verdict" data-tone=${tone}>
       <div class="flex items-start gap-2">
         ${Icon(tone === "ok" ? "lucide:check-circle-2" : "lucide:alert-triangle", "shrink-0 mt-0.5")}
@@ -310,6 +332,8 @@ export function logs({ S }) {
       </dl>
     </section>
 
+    <details class="ph-technical">
+      <summary>${T(t, "technical")}</summary>
     <section class="ph-logsec">
       <h2 class="ph-logh">${T(t, "logsEvents")}</h2>
       ${lines.length === 0
@@ -323,6 +347,7 @@ export function logs({ S }) {
         ? html`<p class="ph-logempty">${T(t, "logsEmpty")}</p>`
         : html`<pre class="ph-pre" tabindex="0" role="group" aria-label=${T(t, "logsBridge")}>${d.bridgeLog.join("\n")}</pre>`}
     </section>
+    </details>
   </div>`;
 }
 

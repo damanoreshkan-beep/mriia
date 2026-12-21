@@ -25,7 +25,7 @@
   "nNNW": "NNW",
   "enable": "Enable compass",
   "noCompass": "No compass in this browser",
-  "noPos": "No location — this heading is magnetic, not true",
+  "noPos": "Magnetic heading without declination correction",
   "noPerm": "Allow location to get true north",
   "expired": "WMM2025 is valid to 2030 — declination not computed",
   "model": "WMM2025 · NOAA/NGA · on-device",
@@ -39,5 +39,7 @@
   "installIosHint": "In Safari: Share → Add to Home Screen.",
   "installGenericHint": "In the browser menu choose Install.",
   "close": "Close",
-  "refresh": "Refresh"
+  "refresh": "Refresh",
+  "sensorOff": "Sensor off",
+  "waiting": "Waiting for a reading"
 }

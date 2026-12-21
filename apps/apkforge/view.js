@@ -2,7 +2,6 @@ import { html } from "htm/preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
 import { T } from "/_rt/i18n.js";
-import { Panel } from "/_rt/ui.js";
 import { siteName } from "/_rt/sitelabel.js";
 import { buildApk, fetchSiteIconPng, letterTilePng, adaptiveFromTile, downloadBlob, apkFilename } from "/_rt/apk.js";
 import { gate } from "/_rt/gate.js";
@@ -49,7 +48,9 @@ export function forge({ S, toast }) {
     return () => fiber.interruptUnsafe();
   }, [gate ? name : url]);
 
-  const valid = /^https?:\/\/.+/i.test(url) && !!name.trim();
+  let host = "";
+  try { if (/^https?:\/\//i.test(url)) host = new URL(url).host; } catch { host = ""; }
+  const valid = !!host && !!name.trim();
 
   const generate = async () => {
     if (!valid || busy) return;
@@ -62,31 +63,33 @@ export function forge({ S, toast }) {
   };
 
   return html`<div data-forge-screen data-busy=${busy ? "1" : "0"} data-done=${done ? "1" : "0"} data-valid=${valid ? "1" : "0"} class="flex flex-col gap-[var(--ms-gap)] max-w-md w-full mx-auto">
-    ${""}
-    <${Panel} data-forge className="shrink-0">
-      <div class="flex items-center gap-[var(--ms-gap)]">
+    <h1 class="text-xl font-semibold tracking-tight">${T(t, "forgeTitle")}</h1>
+    <div data-forge role="status">
+      ${host ? html`<div class="flex items-center gap-[var(--ms-gap)] w-full">
         <div class="size-14 rounded-[var(--ms-r-in)] overflow-hidden sf-inset shrink-0 grid place-items-center">
           ${icon
             ? html`<img data-icon src=${`data:image/png;base64,${icon}`} class="size-full object-cover" alt="" />`
             : Icon("lucide:package", "text-2xl text-muted")}
         </div>
         <div class="min-w-0 flex-1">
-          <div class="font-semibold truncate">${name || T(t, "forgeNamePlaceholder")}</div>
-          <div class="font-mono text-[length:var(--ms-label)] text-muted truncate">${url || T(t, "forgeUrlPlaceholder")}</div>
+          <div class="font-semibold truncate">${name || host}</div>
+          <bdi dir="ltr">${host}</bdi>
         </div>
-      </div>
-    <//>
+      </div>` : html`<p>${T(t, url ? "forgeBadUrl" : "forgePreview")}</p>`}
+    </div>
 
-    ${""}
-    <textarea rows="1" data-line inputmode="url" autocapitalize="off" spellcheck="false" value=${url} onInput=${(e) => setUrl(e.target.value)}
+    <label class="forge-field">${T(t, "forgeUrlLabel")}
+    <textarea rows="1" data-line inputmode="url" dir="ltr" autocapitalize="off" spellcheck="false" value=${url} onInput=${(e) => setUrl(e.target.value)}
       placeholder=${T(t, "forgeUrlPlaceholder")} aria-label=${T(t, "forgeUrlLabel")}
       class="input w-full sf-inset border-0 rounded-[var(--ms-r)] font-mono text-sm shrink-0"></textarea>
+    </label>
 
+    <label class="forge-field">${T(t, "forgeNameLabel")}
     <textarea rows="1" data-line value=${name} onInput=${(e) => { editedName.current = true; setName(e.target.value); }}
       placeholder=${T(t, "forgeNamePlaceholder")} aria-label=${T(t, "forgeNameLabel")}
       class="input w-full sf-inset border-0 rounded-[var(--ms-r)] text-sm shrink-0"></textarea>
+    </label>
 
-    ${""}
     ${done
       ? html`<div data-built class="shrink-0 flex items-start gap-2 rounded-[var(--ms-r)] sf-inset px-[var(--ms-pad)] py-2.5 text-sm leading-snug text-muted">
           ${Icon("lucide:shield-alert", "text-[length:var(--ms-icon)] shrink-0 text-warning")}<span>${T(t, "forgeNote")}</span>

@@ -1,0 +1,4 @@
+{
+  "envoy": {"layout":"shop"},
+  "me": {"layout":"profile","caption":{"uk":"Країна та послуга","en":"Country and service"}}
+}

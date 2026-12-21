@@ -1,0 +1,5 @@
+{
+  "ride": {"layout":"dial"},
+  "log": {"layout":"calendar"},
+  "me": {"layout":"profile","caption":{"uk":"Прилад і журнал","en":"Dashboard and log"},"shortcut":"log"}
+}

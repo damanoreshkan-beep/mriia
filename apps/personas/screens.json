@@ -1,0 +1,5 @@
+{
+  "people": {"layout":"form"},
+  "compare": {"layout":"board"},
+  "me": {"layout":"profile","caption":{"uk":"Люди й інтерв’ю","en":"People and interviews"}}
+}

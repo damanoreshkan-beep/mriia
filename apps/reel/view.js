@@ -18,6 +18,14 @@ export function reel({ S, toast }) {
   </${Fragment}>`;
 }
 
+function clipTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const n = Math.max(1, Math.round(seconds));
+  const pad = (value) => String(value).padStart(2, "0");
+  const min = Math.floor(n / 60);
+  return `${min < 60 ? min : Math.floor(min / 60) + ":" + pad(min % 60)}:${pad(n % 60)}`;
+}
+
 export function liked({ S, toast }) {
   const t = useStore(S.t), likes = useStore($likes), owner = useStore($owner);
   useShareIntake(S, toast);
@@ -29,17 +37,27 @@ export function liked({ S, toast }) {
     $items.set([...sorted.slice(i), ...sorted.slice(0, i)]);
     $active.set(0); $restoreTo.set(0);
   };
-  if (!sorted.length) return html`<div class="flex flex-col items-center justify-center gap-3 text-muted text-center" style="min-height:60vh">${Icon("lucide:heart", "text-6xl opacity-30")}<div class="text-sm max-w-[16rem]">${T(t, "likedEmpty")}</div></div>`;
-  return html`<div data-liked class="grid grid-cols-3 gap-1.5">
-    ${""}
+  if (!sorted.length) return html`<div class="rl-empty">
+    ${Icon("lucide:heart", "text-5xl text-rose-500")}
+    <h1 class="rl-title">${T(t, "likedTitle")}</h1>
+    <p>${T(t, "likedEmpty")}</p>
+    <button class="btn btn-primary rounded-full" onClick=${() => S.tab.set("reel")}>${T(t, "toFeed")}</button>
+  </div>`;
+  return html`<div data-liked>
+    <h1 class="rl-title">${T(t, "likedTitle")}</h1>
     ${sorted.map((l, i) => html`<div class="relative aspect-[9/16] rounded-xl overflow-hidden sf-inset" key=${l.id}>
       <button data-liked-tile class="absolute inset-0 w-full h-full active:scale-[.98] transition" aria-label=${l.title || l.host} onClick=${() => playAt(i)}>
+        <div class="absolute inset-0 flex items-center justify-center">${Icon("lucide:play", "text-2xl opacity-60")}</div>
         ${l.poster
-          ? html`<img src=${l.poster} alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover" onError=${(e) => e.currentTarget.remove()} />`
-          : html`<div class="absolute inset-0 flex items-center justify-center">${Icon("lucide:play", "text-2xl opacity-40")}</div>`}
-        <div class="absolute inset-x-0 bottom-0 p-1.5 pt-6 bg-gradient-to-t from-black/75 to-transparent"><div class="text-[10px] text-white/90 truncate text-left">${l.title || l.host}</div></div>
+          ? html`<img src=${l.poster} alt="" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" onError=${(e) => { e.currentTarget.hidden = true; }} />`
+          : null}
+        <div class="rl-info">
+          ${clipTime(l.duration) ? html`<span class="rl-time">${clipTime(l.duration)}</span>` : null}
+          ${l.title ? html`<span class="line-clamp-2" dir="auto">${l.title}</span>` : null}
+          <span class="rl-origin truncate">${l.host}</span>
+        </div>
       </button>
-      <button class="absolute top-1 right-1 btn btn-xs btn-circle bg-black/45 border-0 text-rose-400 hover:bg-black/70" aria-label=${T(t, "unlike")} data-haptic="bump" onClick=${() => unlike(l.id)}>${Icon("lucide:heart", "text-sm fill-current")}</button>
+      <button class="rl-heart absolute top-1 right-1 btn btn-circle bg-black/60 border-0 text-rose-500 hover:bg-black/70" aria-label=${T(t, "unlike")} data-haptic="bump" onClick=${() => unlike(l.id)}>${Icon("lucide:heart", "text-xl fill-rose-500")}</button>
     </div>`)}
   </div>`;
 }

@@ -1,0 +1,5 @@
+{
+  "discover": {"layout":"feed"},
+  "lifted": {"layout":"saved"},
+  "me": {"layout":"profile","caption":{"uk":"Акаунт і зірки","en":"Account and stars"},"shortcut":"lifted"}
+}

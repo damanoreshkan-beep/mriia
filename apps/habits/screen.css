@@ -1,0 +1,8 @@
+html[data-mr-page=today] [data-habits="0"] { padding:clamp(1.2rem,12vh,6rem) .5rem; gap:1.15rem }
+[data-habits="0"] .font-semibold { font-size:clamp(1.25rem,6.6vw,1.9rem); line-height:1.14; letter-spacing:-.032em; text-wrap:balance }
+#empty-add, #add-habit { border-radius:3rem; min-height:2.9rem }
+[data-habits] [data-habit] { border-radius:0; background:transparent; box-shadow:none; padding:.75rem 0; border-bottom:1px solid color-mix(in srgb,var(--color-base-content) 15%,transparent) }
+[data-habit] [data-open] .font-semibold { font-size:1.1rem; line-height:1.35; letter-spacing:-.015em }
+[data-habit] [data-today] { width:2.85rem; height:2.85rem; outline:1px solid color-mix(in srgb,currentColor 45%,transparent); outline-offset:-1px }
+#h-detail [role=group] .hb-cell { width:2.05rem; height:2.05rem; border-radius:100% }
+html[data-ms-lite] :is(.hb-check,.hb-cell,.hb-fill,.hb-orb,.hb-rim) { transition:none; animation:none }

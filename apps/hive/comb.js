@@ -4,7 +4,7 @@ import { T } from "/_rt/i18n.js";
 import { Island, Stage } from "/_rt/ui.js";
 import { gate } from "/_rt/gate.js";
 import { hexSpiral, hexToXY, combSize } from "/_rt/radar.js";
-import { useField, $scanning, $target, Legend, Reason } from "./store.js";
+import { useField, $scanning, $target, Legend, Reason, AccessNote, unavailable } from "./store.js";
 import { ScanButton } from "./scan.js";
 
 const HEX = 10;
@@ -39,8 +39,9 @@ export function hiveView({ S, t }) {
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
   const s = 200 / Math.max(maxX - minX, maxY - minY);
 
+  const paused = unavailable(field);
   return html`<div class="h-full min-h-0 flex flex-col gap-[var(--ms-gap)] ms-side">
-    <${Stage}>
+    ${paused ? html`<${AccessNote} t=${t} label="tabHive" />` : html`<${Stage}>
       <div class="absolute inset-0 flex items-center justify-center p-1">
         ${""}
         ${""}
@@ -89,16 +90,16 @@ export function hiveView({ S, t }) {
           <span>${field.length} ${T(t, "cells")}${scanning ? "" : " · " + T(t, "idle")}</span>
         </span>
       </div>
-    <//>
+    <//>`}
 
     <div class="ms-side-main flex flex-col justify-end items-center pb-[var(--ms-gap)]">
       <${Island} className="w-full max-w-md">
         ${""}
         <div class="flex flex-wrap items-center gap-[var(--ms-gap)] min-w-0">
           <${ScanButton} t=${t} />
-          <${Legend} t=${t} field=${field} />
+          ${paused ? null : html`<${Legend} t=${t} field=${field} />`}
         </div>
-        <${Reason} t=${t} />
+        ${paused ? null : html`<${Reason} t=${t} />`}
       <//>
     </div>
   </div>`;

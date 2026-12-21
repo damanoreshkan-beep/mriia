@@ -3,6 +3,7 @@ import { useState, useEffect } from "preact/hooks";
 import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { collection, idbSupported } from "/_rt/db.js";
 import { Scramble, useReveal } from "/_rt/skeleton.js";
@@ -12,7 +13,7 @@ import { gate } from "/_rt/gate.js";
 import { Island, Segmented, Transport, Stage } from "/_rt/ui.js";
 import { advance } from "/_rt/player.js";
 import { MIRRORS, parseAuthors, parseListing, titleOf, trackId, trackURL, authorURL, normGain } from "/_rt/v2m.js";
-import { ByteStage, bindAudio, bindProgress, setTuneBytes } from "./viz.js";
+import { invalidate, ByteStage, bindAudio, bindProgress, setTuneBytes } from "./viz.js";
 import { Effect } from "/_rt/fx.js";
 import { CONFIG } from "./config.js";
 
@@ -339,7 +340,12 @@ export function v2m({ S, toast, undo }) {
   const loc = useStore(S.locale);
   const repeat = useStore($repeat);
   const shuffle = useStore($shuffle);
-  const hasQueue = ($queue.get().length || (tunes || []).length) > 0;
+  const lite = liteDisplay(useStore($displayMode));
+  const [scene, setScene] = useState(true);
+  const queue = useStore($queue), index = useStore($qIndex);
+  const hasQueue = !!(queue.length || tunes?.length);
+  const inStore = track?.origin === "store";
+  useEffect(() => { if (!lite && scene) invalidate(); }, [lite, scene, playing, pos]);
   const inLibrary = owned.has(track?.id);
   useEffect(() => {
     notify = toast; primeDemo(); loadCatalog(); loadOwned();
@@ -358,10 +364,22 @@ export function v2m({ S, toast, undo }) {
 
   return html`
     <div class="relative h-full min-h-0 flex flex-col ms-side" data-track=${track?.id || ""} data-saved=${saveState}>
-      <${Stage}><${ByteStage} /><//>
+      ${!lite && scene ? html`<${Stage}><${ByteStage} /><//>` : null}
+      <header class="v2m-top">
+        <h2>${T(t, "title")}</h2>
+        ${!lite ? html`<button class="btn btn-ghost" aria-pressed=${scene} onClick=${() => setScene(!scene)}>
+          ${Icon(scene ? "lucide:eye" : "lucide:eye-off")} ${T(t, "visual")}
+        </button>` : null}
+      </header>
 
       <div class="ms-side-main relative z-10 flex flex-col justify-end pb-[var(--ms-gap)]">
         <${Island} className="mx-[var(--ms-gap)] px-[var(--ms-pad)] py-[var(--ms-pad)] flex flex-col gap-2">
+          <div class="v2m-origin">
+            <span>${T(t, inStore ? "tabStore" : track?.origin === "library" ? "tabLibrary" : "demoTrack")}
+              ${inStore ? ` · ${index + 1} / ${queue.length}` : ""}
+            </span>
+            <span>${T(t, inLibrary ? "owned" : "listenOnly")}</span>
+          </div>
           <${Transport} form
             locale=${loc}
             playing=${playing}
@@ -376,13 +394,12 @@ export function v2m({ S, toast, undo }) {
             onScrubStart=${() => { scrubbing = true; }}
             onScrub=${(v) => { scrubbing = true; $posMs.set(v); }}
             title=${titleOf(track?.name || "")}
-            ${""}
-            subtitle=${size > 0 ? html`<span data-size>${kb(size)}</span>` : null}
+            subtitle=${html`<span>${track?.author} ${size > 0 ? html`<span data-size>${kb(size)}</span>` : null}</span>`}
             trail=${html`
               <button id="save" data-saved-track=${inLibrary ? "true" : "false"}
                 class=${"btn btn-ghost btn-circle btn-sm " + (inLibrary ? "text-primary" : "text-base-content/70")}
                 aria-pressed=${inLibrary ? "true" : "false"} data-haptic=${inLibrary ? "bump" : null}
-                aria-label=${T(t, inLibrary ? "owned" : "aSave")} onClick=${onSave}>
+                aria-label=${T(t, inLibrary ? "del" : "aSave")} disabled=${saveState === "fetching"} onClick=${onSave}>
                 ${Icon(inLibrary ? "lucide:bookmark-check" : "lucide:bookmark-plus", "text-lg")}
               </button>`} />
           ${err && html`<p role="alert" class="text-error text-sm text-center">${T(t, err)}</p>`}
@@ -439,14 +456,15 @@ export function v2mStore({ S, toast }) {
   const total = (tunes || []).reduce((n, x) => n + x.size, 0);
 
   return html`
-    <div class="flex flex-col gap-[var(--ms-gap)] pt-2 pb-2">
+    <div class="v2m-store flex flex-col gap-[var(--ms-gap)] pt-2 pb-2">
+      <h2>${T(t, "musicStore")}</h2>
       <label class="input input-sm flex items-center gap-2 h-auto min-h-8">
         ${Icon("lucide:search", "text-muted")}
         <textarea id="tune-search" rows="1" data-line enterkeyhint="search" class="grow leading-5 py-1 bg-transparent outline-none border-0" value=${q} aria-label=${T(t, "aSearch")}
           placeholder=${T(t, "searchPh")} onInput=${(e) => { setQ(e.target.value); setShown(PAGE); }}></textarea>
       </label>
 
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <${Segmented} variant="outline" size="sm" scroll attr="data-sort" label=${T(t, "aSort")}
           items=${SORTS.map((s) => ({ id: s.id, label: T(t, "sort_" + s.id) }))}
           value=${sort} onChange=${(v) => { setSort(v); setShown(PAGE); }} />
@@ -476,16 +494,17 @@ export function v2mStore({ S, toast }) {
             const id = trackId(x.author, x.file);
             const active = cur?.id === id;
             return html`
-              <button data-tune=${id} onClick=${() => play(x)} aria-current=${active ? "true" : null}
+              <button key=${id} data-tune=${id} aria-label=${`${T(t, "aPlay")} · ${titleOf(x.file)} · ${x.author} · ${kb(x.size)}`} onClick=${() => play(x)} aria-current=${active ? "true" : null}
                 class=${"flex items-center gap-3 px-3 py-2.5 rounded-[var(--ms-r)] text-left transition-colors " +
                   (active ? "bg-primary/10 sf-e2" : "")}>
-                <span class="font-mono text-sm tabular-nums w-14 shrink-0 ${active ? "text-primary" : ""}">${kb(x.size)}</span>
+                ${Icon(active ? "lucide:audio-lines" : "lucide:play", "text-base shrink-0")}
                 <span class="flex-1 min-w-0">
                   <span class="block truncate text-sm font-medium">${titleOf(x.file)}</span>
                   <span class="block truncate text-sm text-muted">${x.author}</span>
                 </span>
                 ${owned.has(id) && html`<span class="text-primary shrink-0" aria-label=${T(t, "owned")}>
-                  ${Icon("lucide:check", "text-base")}</span>`}
+                  ${Icon("lucide:bookmark-check", "text-base")}</span>`}
+                <span class="v2m-kb">${kb(x.size)}</span>
               </button>`;
           })}
         </div>
@@ -502,14 +521,14 @@ export function v2mLibrary({ S, undo }) {
   useEffect(() => { load(); }, []);
 
   const playRow = async (it) => {
-    await selectAndPlay({ id: it.id, name: it.name, bytes: it.data?.buffer || it.data, origin: "library" });
+    await selectAndPlay({ id: it.id, name: it.name, author: it.author, bytes: it.data?.buffer || it.data, origin: "library" });
     S.tab.set("play");
   };
   const del = async (it) => {
     const { id, _ts, ...rec } = it;
     try { await SAVES.remove(id); } catch { }
-    load();
-    undo?.(async () => { try { await SAVES.put(id, rec); } catch { } load(); }, it.name || T(t, "trackWord"));
+    load(); loadOwned();
+    undo?.(async () => { try { await SAVES.put(id, rec); } catch { } load(); loadOwned(); }, it.name || T(t, "trackWord"));
   };
 
   if (!useReveal(list !== null)) {
@@ -527,10 +546,10 @@ export function v2mLibrary({ S, undo }) {
   }
 
   if (!list.length) {
-    return html`<div class="min-h-[50vh] grid place-items-center text-center text-muted">
+    return html`<div class="v2m-empty min-h-[50vh] grid place-items-center text-center text-muted">
       <div class="flex flex-col items-center gap-3">
         ${Icon("lucide:list-music", "text-4xl")}
-        <p>${T(t, "libraryEmpty")}</p>
+        <h2>${T(t, "libraryEmpty")}</h2>
         <button class="btn btn-sm btn-outline gap-2" onClick=${() => S.tab.set("store")}>
           ${Icon("lucide:store")}${T(t, "tabStore")}
         </button>
@@ -538,9 +557,15 @@ export function v2mLibrary({ S, undo }) {
     </div>`;
   }
 
-  return html`<div class="flex flex-col gap-2 pt-2">${list.map((it) => {
+  const bytes = list.reduce((sum, item) => sum + (item.size || item.data?.byteLength || 0), 0);
+  return html`<div class="v2m-library flex flex-col gap-2 pt-2">
+    <h2>${T(t, "myMusic")}</h2>
+    <div class="v2m-origin">
+      <span>${T(t, "offlineReady")}</span><strong>${list.length} · ${kb(bytes)}</strong>
+    </div>
+    ${list.map((it) => {
     const active = cur?.id === it.id;
-    return html`<div data-track-row=${it.id}
+    return html`<div key=${it.id} data-track-row=${it.id}
       class=${"card" + (active ? " bg-primary/10" : "")}>
       <div class="card-body flex-row items-center gap-3 p-3">
         <button class="btn btn-circle btn-sm btn-ghost shrink-0"

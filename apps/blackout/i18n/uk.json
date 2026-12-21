@@ -34,11 +34,11 @@
   "menuRunner": "Бігун",
   "menuArms": "Зброя",
   "menuCoins": "Монети",
-  "wielded": "у руці",
+  "wielded": "У грі",
   "fire": "Постріл",
   "boost": "енергія",
-  "worn": "одягнуто",
-  "ownedSkin": "є",
+  "worn": "У грі",
+  "ownedSkin": "Обрати",
   "remove": "Прибрати",
   "genOpen": "Створити",
   "genTitle": "Свій бігун",
@@ -75,5 +75,6 @@
   "installDesc": "Додай на головний екран, щоб запускати як гру.",
   "installIosHint": "У Safari: Поділитися → На Початковий екран.",
   "installGenericHint": "У меню браузера обери «Встановити застосунок».",
-  "close": "Закрити"
+  "close": "Закрити",
+  "buyGear": "Купити"
 }

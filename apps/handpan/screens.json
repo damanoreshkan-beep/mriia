@@ -1,0 +1,6 @@
+{
+  "play": {"layout":"instrument"},
+  "weave": {"layout":"steps"},
+  "saved": {"layout":"empty"},
+  "me": {"layout":"profile","caption":{"uk":"Інструмент і петлі","en":"Instrument and loops"},"shortcut":"saved"}
+}

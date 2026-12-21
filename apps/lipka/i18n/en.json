@@ -32,5 +32,7 @@
   "installDesc": "Opens like an app, with an icon on your home screen",
   "installIosHint": "In Safari: tap Share, then Add to Home Screen.",
   "installGenericHint": "In your browser menu choose Install or Add to Home screen.",
-  "close": "Close"
+  "close": "Close",
+  "photoHint": "Keep the whole object in the frame and choose a plain background.",
+  "beforeSculpt": "When you continue, the server processes your photo. Download the model as a GLB file."
 }

@@ -4,7 +4,7 @@
   "tabList": "List",
   "tabHunt": "Hunt",
   "tabGuard": "Guard",
-  "tabMe": "Settings",
+  "tabMe": "Me",
 
   "profTagline": "Every radio around you, as one cell each",
   "profTheme": "Dark theme",
@@ -29,7 +29,7 @@
   "start": "Scan",
   "stop": "Stop",
   "idle": "Not scanning",
-  "nothingYet": "Nothing yet",
+  "nothingYet": "No readings yet",
   "unnamed": "Unnamed",
   "hidden": "Hidden network",
   "rotating": "rotating address",
@@ -97,5 +97,7 @@
   "source": "Source",
   "no_unknown": "Nobody has surveyed this transmitter yet.",
   "no_unavailable": "The lookup is unavailable. Try later.",
-  "no_tooLittle": "This find did not say enough about itself to be looked up."
+  "no_tooLittle": "This find did not say enough about itself to be looked up.",
+  "inactive": "Inactive",
+  "detailsTitle": "About this mode"
 }

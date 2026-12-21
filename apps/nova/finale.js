@@ -25,7 +25,7 @@ function constellation(n) {
   });
 }
 
-export function Finale({ devs = [], t, open = false, onClose }) {
+export function Finale({ devs = [], t, open = false, lite = false, onClose }) {
   const canvasRef = useRef(null);
   const n = devs.length;
 
@@ -33,6 +33,8 @@ export function Finale({ devs = [], t, open = false, onClose }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const still = gate || lite || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     canvas.dataset.render = "2d";
     let raf = 0, dead = false, W = 0, H = 0, dpr = 1;
     const theme = readTheme();
@@ -47,7 +49,7 @@ export function Finale({ devs = [], t, open = false, onClose }) {
       }));
     };
     const resize = () => {
-      dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+      dpr = lite ? 1 : Math.min(2, globalThis.devicePixelRatio || 1);
       W = canvas.parentElement.clientWidth; H = canvas.parentElement.clientHeight;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -88,18 +90,18 @@ export function Finale({ devs = [], t, open = false, onClose }) {
       }
     };
 
-    const measure = () => { if (dead) return; resize(); if (gate) draw(0.6); };
+    const measure = () => { if (dead) return; resize(); if (still) draw(0.6); };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(canvas.parentElement);
 
-    if (!gate) {
+    if (!still) {
       const t0 = performance.now();
       const loop = (now) => { if (dead) return; draw((now - t0) / 1000); raf = requestAnimationFrame(loop); };
       raf = requestAnimationFrame(loop);
     }
     return () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); };
-  }, []);
+  }, [lite]);
 
   const shown = devs.slice(0, MAX_AV);
   const pts = constellation(shown.length);

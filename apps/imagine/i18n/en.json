@@ -68,5 +68,16 @@
   "notifEditDone": "Your edit is ready",
   "history": "History",
   "historyEmpty": "Your prompts will show up here",
-  "toEdit": "Use in Edit"
+  "toEdit": "Use in Edit",
+  "makeHeading": "Create an image",
+  "modeLabel": "Mode",
+  "editHeading": "Edit a photo",
+  "editHint": "Add an image, then describe your changes.",
+  "readHeading": "Describe a photo",
+  "readHint": "Add an image to get a description or ask a question.",
+  "before": "Original",
+  "after": "Result",
+  "readFull": "Expand text",
+  "readLess": "Show photo",
+  "readingNow": "Preparing an answer…"
 }

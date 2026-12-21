@@ -66,14 +66,15 @@ export function kalimba({ S }) {
   const [voice, setVoice] = useState("classic");
   const [lit, setLit] = useState(() => new Set());
   const [playing, setPlaying] = useState(null);
-  const [dim, setDim] = useState({ w: 0, h: 0 });
-  const eng = useRef(null), flashes = useRef([]), song = useRef([]), region = useRef(), ptr = useRef(new Map()), usingPtr = useRef(false), switching = useRef(false);
+  const [turned, setTurned] = useState(false);
+  const [picked, setPicked] = useState(8);
+  const eng = useRef(null), flashes = useRef([]), song = useRef([]), ptr = useRef(new Map()), usingPtr = useRef(false), switching = useRef(false);
 
   const tines = useMemo(() => buildTines(STEPS[scale]), [scale]);
   const byAsc = useMemo(() => { const a = []; tines.forEach((tn) => { a[tn.asc] = tn; }); return a; }, [tines]);
 
   const ensure = () => { if (!audioSupported) return null; if (!eng.current) eng.current = createEngine({ master: 0.7, noise: false }); eng.current.resume(); return eng.current; };
-  const flash = (pos) => { setLit((s) => { const n = new Set(s); n.add(pos); return n; }); flashes.current.push(setTimeout(() => setLit((s) => { const n = new Set(s); n.delete(pos); return n; }), 260)); };
+  const flash = (pos) => { setPicked(pos); setLit((s) => { const n = new Set(s); n.add(pos); return n; }); flashes.current.push(setTimeout(() => setLit((s) => { const n = new Set(s); n.delete(pos); return n; }), 260)); };
   const timbre = voiceById(voice).t;
   const hit = (e, tn) => { if (e && tn) e.strike(tn.freq, timbre); };
   const pluck = (pos) => { const tn = tines[pos]; hit(ensure(), tn); flash(pos); };
@@ -104,39 +105,45 @@ export function kalimba({ S }) {
   };
 
   useEffect(() => { if (switching.current) { switching.current = false; return; } stop(); }, [scale]);
-  useEffect(() => { const el = region.current; if (!el) return; const apply = () => setDim({ w: el.clientWidth, h: el.clientHeight }); apply(); const ro = new ResizeObserver(apply); ro.observe(el); return () => ro.disconnect(); }, []);
   useEffect(() => () => { flashes.current.forEach(clearTimeout); song.current.forEach(clearTimeout); if (eng.current) eng.current.close(); }, []);
 
-  return html`<div class="ms-stage z-20 bg-base-200 flex flex-col">
-    <div class="shrink-0 relative z-10 flex flex-col gap-1 px-2 py-2 sf-raised">
-      <div class="flex items-center gap-1.5 min-w-0">
-        <${VoiceForm} v=${voice} title=${T(t, "voice")} />
-        <div class="flex-1 min-w-0"><${Segmented} attr="data-voice" scroll size="sm" label=${T(t, "voice")}
+  return html`<div class="ms-stage z-20 kb-shell">
+    <div class="kb-heading">
+      <h1>${T(t, "title")}</h1>
+      <output data-sounding>${label(tines[picked].midi)}</output>
+      <button class="btn btn-ghost btn-circle" data-turn aria-pressed=${turned} aria-label=${T(t, "turn")} onClick=${() => setTurned(!turned)}>
+        <iconify-icon icon="lucide:rotate-cw" class="text-xl"></iconify-icon>
+      </button>
+    </div>
+    <div class="kb-options">
+      <div>
+        <div class="kb-value"><${VoiceForm} v=${voice} title=${T(t, "voice")} /><span>${T(t, voiceById(voice).name)}</span></div>
+        <${Segmented} attr="data-voice" scroll size="sm" label=${T(t, "voice")}
           items=${VOICES.map((v) => ({ id: v.id, label: T(t, v.name) }))} value=${voice}
-          onChange=${(id) => { setVoice(id); const e = ensure(); if (e && tines[8]) e.strike(tines[8].freq, voiceById(id).t); flash(8); }} /></div>
+          onChange=${(id) => { setVoice(id); const e = ensure(); if (e && tines[8]) e.strike(tines[8].freq, voiceById(id).t); flash(8); }} />
       </div>
-      <div class="flex items-center gap-1.5 min-w-0">
-        <div class="shrink-0 max-w-[55%]"><${Segmented} attr="data-scale" scroll size="sm" label=${T(t, "scale")}
-          items=${SCALES.map((s) => ({ id: s.id, label: T(t, s.name) }))} value=${scale} onChange=${setScale} /></div>
+      <div>
+        <div class="kb-value"><iconify-icon icon="lucide:music-2"></iconify-icon><span>${T(t, SCALES.find((sc) => sc.id === scale).name)}</span></div>
+        <${Segmented} attr="data-scale" scroll size="sm" label=${T(t, "scale")}
+          items=${SCALES.map((s) => ({ id: s.id, label: T(t, s.name) }))} value=${scale} onChange=${setScale} />
       </div>
-      ${""}
+    </div>
+    <div class="kb-songs">
+      <span>${playing === "flow" ? T(t, "sFlow") : playing ? T(t, SONGS.find((song) => song.id === playing).name) : T(t, "melodies")}</span>
       <${Segmented} attr="data-song" scroll size="sm" label=${T(t, "sFlow")} value=${playing || ""}
         items=${[{ id: "flow", label: T(t, "sFlow"), icon: "lucide:sparkles", dot: playing === "flow" || undefined },
                  ...SONGS.map((s) => ({ id: s.id, label: T(t, s.name) }))]}
         onChange=${(id) => (playing === id ? stop() : id === "flow" ? flow() : play(SONGS.find((s) => s.id === id)))} />
     </div>
 
-    <div ref=${region} class="flex-1 min-h-0 relative overflow-hidden">
-      <!-- keys rotated 90°: keep the APP portrait but turn the phone to landscape and play on wide tines -->
-      <div class="absolute top-1/2 left-1/2 flex flex-col p-2" style=${`width:${dim.h}px;height:${dim.w}px;transform:translate(-50%,-50%) rotate(90deg)`}>
-        <div class="h-2 rounded-full bg-gradient-to-b from-zinc-300 to-zinc-500 shrink-0 mb-1.5 mx-1"></div>
-        <div class="flex-1 min-h-0 flex items-start justify-center gap-[3px] select-none" style="touch-action:none"
+    <div class="kb-rack" data-turned=${turned ? "1" : "0"}>
+      <div class="kb-frame">
+        <div class="kb-keys"
           onPointerDown=${onDown} onPointerMove=${onMove} onPointerUp=${onLift} onPointerCancel=${onLift} onClick=${onClickBoard}>
           ${tines.map((tn) => html`<button data-tine=${tn.pos} data-note=${tn.letter} aria-label=${label(tn.midi)}
-            class=${`relative flex-1 min-w-0 rounded-b-md bg-gradient-to-b from-zinc-100 to-zinc-400 sf-e2 kb-tine ${lit.has(tn.pos) ? "ring-2 ring-primary translate-y-1.5 z-10 brightness-110" : ""}`}
+            class="kb-tine" data-hit=${lit.has(tn.pos) ? "1" : null} data-tonic=${tn.tonic ? "1" : null}
             style=${`height:${tn.h}%`} key=${tn.pos}>
-            ${tn.tonic ? html`<span class="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 rounded-b-md bg-amber-400"></span>` : null}
-            <span class="pointer-events-none absolute inset-x-0 bottom-1.5 text-center text-[10px] font-bold text-zinc-800">${tn.letter}</span>
+            <span>${tn.letter}<small>${Math.floor(tn.midi / 12) - 1}</small></span>
           </button>`)}
         </div>
       </div>

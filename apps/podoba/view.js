@@ -124,6 +124,7 @@ export function podoba({ S, toast }) {
       <div class="shrink-0">
       <${Island} className="w-full max-w-xl mx-auto flex flex-col gap-[var(--ms-gap)]">
         ${""}
+        <div class="mat-title">${T(t, "material")}<span>${T(t, STYLES.find((s) => s.id === st.mat)?.key || "material")}</span></div>
         <div data-strip role="group" aria-label=${T(t, "material")} class="ly-strip overflow-x-auto flex items-start gap-1 -mx-1 px-1">
           <svg aria-hidden="true" class="ly-defs" width="0" height="0"><defs>${CLIPS.map((f) => html`<clipPath key=${f} id=${`ly-c-${f}`} clipPathUnits="objectBoundingBox"><path d=${pathOf(f)} /></clipPath>`)}</defs></svg>
           ${STYLES.map((s) => { const active = st.mat === s.id, f = FORM[s.id]; return html`<button key=${s.id} data-mat=${s.id} aria-pressed=${active} aria-label=${T(t, s.key)}

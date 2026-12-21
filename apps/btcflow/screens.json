@@ -1,0 +1,4 @@
+{
+  "flow": {"layout":"ledger","title":{"uk":"Потік BTC","en":"BTC transfers"},"art":"columns","streamKey":"id","updated":true},
+  "me": {"layout":"profile","caption":{"uk":"Джерело потоку","en":"Data source"}}
+}

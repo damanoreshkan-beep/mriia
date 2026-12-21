@@ -1,0 +1,6 @@
+[data-band-idle="1"] {overflow:auto}
+[data-band-idle="1"] > canvas {visibility:hidden}
+[data-band-idle] [data-device-intro] {height:100%;justify-content:safe center;padding-block:.85rem}
+[data-band-idle] [data-device-intro] > * {flex:none}
+[data-band-idle] [data-device-intro] p {font-size:.96rem;line-height:1.45;text-wrap:pretty;color:var(--color-base-muted)}
+html[data-mr-page=band] [data-connect] {min-height:2.9rem;border-radius:99rem;width:100%}

@@ -1,8 +1,10 @@
 import { html } from "htm/preact";
-import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { useState, useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
 import { useStore } from "@nanostores/preact";
+import { SongLink } from "/_rt/song-link.js";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { gate } from "/_rt/gate.js";
 import { VPS_PROXY } from "/_rt/feed.js";
@@ -214,11 +216,17 @@ function MoreSheet({ S, t, locale, toast }) {
   const screen = useStore(S.screen), s = useStore($menu), kept = useStore($kept), dl = useStore($dl);
   const close = () => S.screen.set(null);
   const k = s ? kept[s.id] : "";
+  const mixed = useStore($mixed);
   const run = (fn) => { close(); fn(); };
   const wide = "btn w-full h-[var(--ms-ctl)] min-h-0 justify-start gap-3 normal-case font-medium";
   return html`<${Sheet} id="mz-more" open=${screen === "more" && !!s} onClose=${close} locale=${locale}
     title=${s?.title || ""} subtitle=${s?.artist || ""} icon="lucide:music-2">
     ${s ? html`<div data-more-sheet=${s.id} class="flex flex-col gap-2">
+      <button class=${wide} onClick=${() => run(() => share(s, toast, t))}>${Icon("lucide:share-2")} ${T(t, "aShare")}</button>
+      <button class=${wide} disabled=${mixed[s.id] === "busy"} onClick=${() => run(() => mix(s, toast, t))}>
+        ${Icon("lucide:disc-3")} ${T(t, mixed[s.id] === "done" ? "mixedA" : "aMix")}
+      </button>
+      <button class=${wide} onClick=${() => run(() => tune(s, S))}>${Icon("lucide:radio")} ${T(t, "aRadio")}</button>
       <button data-keep=${s.id} disabled=${!!k} onClick=${() => run(() => keep(s, toast, t))} class=${`${wide} ${k === "done" ? "text-primary" : ""}`}>
         ${Icon(k === "done" ? "lucide:library-big" : "lucide:library", "text-[length:var(--ms-icon)]")}<span>${T(t, k === "done" ? "keptA" : "aKeep")}</span>
       </button>
@@ -235,7 +243,6 @@ export function muzak({ S, toast }) {
   const cur = useStore($cur), playing = useStore($playing), loading = useStore($loading), pos = useStore($pos), dur = useStore($dur), repeat = useStore($repeat);
   const st = useTools(S, t, toast);
   const input = useRef();
-  useEffect(() => { if (!gate && !meta) input.current?.focus(); }, []);
   useEffect(() => { if (!gate) restore().catch(() => {}); }, []);   
 
   const paste = async () => {
@@ -246,19 +253,10 @@ export function muzak({ S, toast }) {
 
   return html`<div class="flex flex-col">
   <div data-muzak data-busy=${busy || null} data-song=${meta ? meta.id : null} data-playing=${on && playing ? "true" : null} class="flex flex-col gap-[var(--ms-gap)] p-[var(--ms-pad)]">
-    <${Panel} title=${T(t, "link")}>
-      <form class="flex items-center gap-2" onSubmit=${(e) => { e.preventDefault(); find(link); }}>
-        <textarea rows="1" data-line ref=${input} data-link inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"
-          class="input input-bordered sf-inset min-w-0 flex-1 font-mono text-sm"
-          placeholder=${T(t, "linkPlaceholder")} value=${link}
-          onInput=${(e) => { $link.set(e.target.value); if ($err.get()) $err.set(""); }}></textarea>
-        <button type="button" data-paste aria-label=${T(t, "aPaste")} onClick=${paste}
-          class="btn btn-ghost btn-circle shrink-0 w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 text-base-content/70">${Icon("lucide:clipboard-paste", "text-[length:var(--ms-icon)]")}</button>
-        <button type="submit" data-find aria-label=${T(t, "aFind")} disabled=${!link || busy === "meta"}
-          class="btn btn-primary btn-circle shrink-0 w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 sf-e3">${Icon("lucide:search", "text-[length:var(--ms-icon)]")}</button>
-      </form>
-      ${err ? html`<div data-err role="alert" class="text-sm text-error">${T(t, err)}</div>` : null}
-    <//>
+    <h2 class="mz-lead">${T(t, "openSong")}</h2>
+    <${SongLink} t=${t} input=${input} link=${link} busy=${busy} paste=${paste} find=${find}
+      onInput=${(e) => { $link.set(e.target.value); if ($err.get()) $err.set(""); }} />
+    ${err ? html`<div data-err role="alert" class="text-sm text-error">${T(t, err)}</div>` : null}
 
     ${busy === "meta" ? html`<${Panel} title=${T(t, "song")}>
       <div class="flex gap-[var(--ms-gap)] items-start">
@@ -321,6 +319,22 @@ function Orb({ song }) {
 }
 
 
+function Sleeve({ t, song, repeat, compact = false }) {
+  const lite = liteDisplay(useStore($displayMode));
+  const [expanded, setExpanded] = useState(() => !compact && !lite && globalThis.innerHeight > 670);
+  const queue = useStore($q);
+  const index = song ? queue.findIndex((s) => s.id === song.id) : -1;
+  return html`<div class="mz-sleeve">
+    <button class="mz-bar" aria-expanded=${expanded} onClick=${() => setExpanded(!expanded)}>
+      <span>${T(t, index < 0 ? "now" : "queueLabel")} ${index >= 0 ? `${index + 1} / ${queue.length}` : ""}</span>
+      <span>${T(t, repeat === "one" ? "repeatSong" : "inOrder")}</span>
+      ${Icon(expanded ? "lucide:chevron-up" : "lucide:chevron-down")}
+    </button>
+    ${expanded ? lite ? song?.cover ? html`<img src=${song.cover} alt="" class="mz-still" />` : null
+      : html`<${Orb} song=${song} />` : null}
+  </div>`;
+}
+
 function useTools(S, t, toast) {
   const kept = useStore($kept), mixed = useStore($mixed), dl = useStore($dl), rad = useStore($radio);
   return { S, t, toast, kept, mixed, dl, rad };
@@ -345,11 +359,13 @@ export function radio({ S, toast }) {
         ${Icon("lucide:radio", "text-3xl text-primary")}
         <div class="font-semibold text-sm text-base-content">${T(t, "radioEmptyTitle")}</div>
         <div class="text-sm max-w-[32ch]">${T(t, "radioEmptyHint")}</div>
+        <button class="btn btn-primary mt-3" onClick=${() => S.tab.set("search")}>${T(t, "chooseSong")}</button>
       </div>`
-    : html`<${Player} now=${now} list=${list} st=${st} locale=${locale} />
+    : html`<div class="mz-seed"><small>${T(t, "radioSource")}</small><strong>${r.seed.title}</strong></div>
+      <${Player} now=${now} list=${list} st=${st} locale=${locale} />
       <section aria-labelledby="mz-radio" class="flex flex-col gap-[var(--ms-gap)]">
         <h2 id="mz-radio" class="flex items-center gap-2 min-w-0 font-mono text-[length:var(--ms-label)] uppercase tracking-wider text-base-content/70">
-          ${Icon("lucide:radio", "shrink-0 text-[length:var(--ms-icon)] text-[var(--app-accent)]")}<span class="truncate">${T(t, "radio")} · ${r.seed.title}</span>
+          ${Icon("lucide:radio", "shrink-0 text-[length:var(--ms-icon)] text-[var(--app-accent)]")}<span class="truncate">${T(t, "radio")}</span>
         </h2>
         ${r.err ? html`<div data-err role="alert" class="text-sm text-error">${T(t, r.err)}</div>`
         : !r.songs ? html`<div class="flex flex-col gap-1"><${LikesSkeleton} /></div>`
@@ -384,7 +400,7 @@ export function likes({ S, toast, confirm }) {
     : !on ? html`<${LikesConnect} t=${t} app="muzak" expired=${l?.expired} />`
 
     : html`${songs.length ? html`<section data-player aria-label=${T(t, "now")} class="flex flex-col items-center gap-[var(--ms-gap)] pt-2">
-        <${Orb} song=${now} />
+        <${Sleeve} t=${t} song=${shown} repeat=${repeat} />
         <${Transport} form locale=${locale} playing=${playing} onToggle=${() => toggle(now ? null : songs[0], now ? null : songs)} className="w-full pt-1"
           onPrev=${() => step(-1)} onNext=${() => step(1)} pos=${pos} dur=${dur} onSeek=${seek} onScrub=${seek} disabled=${!songs.length} repeat=${shownRepeat(repeat)} onRepeat=${flipRepeat}
           title=${shown ? shown.title : ""} subtitle=${now && loading ? T(t, "preparing") : shown ? [shown.artist, clock(shown.dur)].filter(Boolean).join(" · ") : ""}
@@ -436,12 +452,12 @@ async function readRecs(liked, locale, more = false) {
 }
 
 
-function Player({ now, st, locale, list = null }) {
+function Player({ now, st, locale, list = null, compact = false }) {
   const { t } = st;
   const cur = useStore($cur), live = cur === now.id;
   const playing = useStore($playing), loading = useStore($loading), pos = useStore($pos), dur = useStore($dur), repeat = useStore($repeat);
   return html`<section data-player aria-label=${T(t, "now")} class="flex flex-col items-center gap-[var(--ms-gap)]">
-    <${Orb} song=${now} />
+    <${Sleeve} t=${t} song=${now} repeat=${repeat} compact=${compact} />
     <${Transport} form locale=${locale} playing=${live && playing} onToggle=${() => (live ? toggle() : toggle(now, list || [now]))} className="w-full pt-1"
       onPrev=${() => step(-1)} onNext=${() => step(1)} pos=${live ? pos : 0} dur=${live ? dur : (now.dur || 0) * 1000} onSeek=${seek} onScrub=${seek} repeat=${shownRepeat(repeat)} onRepeat=${flipRepeat}
       title=${now.title} subtitle=${live && loading ? T(t, "preparing") : [now.artist, clock(now.dur)].filter(Boolean).join(" · ")}
@@ -469,7 +485,7 @@ function ForYou({ st, locale, player = false }) {
   const now = player ? list.find((s) => s.id === cur) || null : null;
 
   return html`<section data-foryou data-songs=${on ? list.length : null} aria-labelledby="mz-foryou" class="flex flex-col gap-[var(--ms-gap)]">
-    ${now ? html`<${Player} now=${now} st=${st} locale=${locale} />` : null}
+    ${now ? html`<${Player} now=${now} st=${st} locale=${locale} compact />` : null}
     <h2 id="mz-foryou" class="font-mono text-[length:var(--ms-label)] uppercase tracking-wider text-base-content/70">${T(t, "forYou")}</h2>
     ${!on ? html`<div data-connect class="flex flex-col gap-3">
         <p class="text-sm leading-relaxed text-base-content/80">${T(t, "forYouConnect")}</p>
@@ -499,7 +515,7 @@ const $sq = atom(gate ? FIXTURE_QUERY : "");
 const $found = atom(gate ? FIXTURE_SEARCH.songs.map(songOfFound) : null);   
 const $sbusy = atom(""), $serr = atom("");   
 let snext = "", sfor = { q: "", hl: "uk" };
-let sseq = 0;
+let sseq = 0, searchRequest;
 async function lookup(q, locale, more = false) {
   q = more ? sfor.q : String(q || "").trim();
   if (!q || (more && (!snext || $sbusy.get()))) return;
@@ -507,17 +523,24 @@ async function lookup(q, locale, more = false) {
   $serr.set(""); $sbusy.set(more ? "more" : "list");
   if (gate) { $found.set(FIXTURE_SEARCH.songs.map(songOfFound)); $sbusy.set(""); return; }
   if (!more) { snext = ""; sfor = { q, hl }; }
+  searchRequest?.abort();
+  const request = searchRequest = new AbortController();
+  const timeout = setTimeout(() => request.abort(), 30000);
   try {
-    const r = await fetch(`${VPS_PROXY}/music/search?q=${encodeURIComponent(q)}&hl=${hl}${more ? `&c=${encodeURIComponent(snext)}` : ""}`, { signal: AbortSignal.timeout(30000) });
+    const r = await fetch(`${VPS_PROXY}/music/search?q=${encodeURIComponent(q)}&hl=${hl}${more ? `&c=${encodeURIComponent(snext)}` : ""}`, { signal: request.signal });
     if (my !== sseq) return;
     if (!r.ok) { if (r.status !== 401) $serr.set(r.status === 429 ? "errBusy" : "errSearch"); return; }   
     const j = await r.json(), seen = new Set(was.map((s) => s.id));
+    if (my !== sseq) return;
     snext = j.next || "";
     const songs = [...was, ...(j.songs || []).map(songOfFound).filter((s) => !seen.has(s.id))];
     $found.set(songs);
     if (more && $q.get() === was) $q.set(songs);   
   } catch { if (my === sseq) $serr.set("errSearch"); }
-  finally { if (my === sseq) $sbusy.set(""); }
+  finally {
+    clearTimeout(timeout);
+    if (my === sseq) { searchRequest = null; $sbusy.set(""); }
+  }
 }
 
 export function search({ S, toast }) {
@@ -526,7 +549,6 @@ export function search({ S, toast }) {
   const cur = useStore($cur), playing = useStore($playing), recs = useStore($recs);
   const st = useTools(S, t, toast);
   const input = useRef();
-  useEffect(() => { if (!gate && found === null) input.current?.focus(); }, []);
   useEffect(() => { if (!gate) restore().catch(() => {}); }, []);   
   const songs = found || [];
   
@@ -542,20 +564,21 @@ export function search({ S, toast }) {
 
   return html`<div data-search data-busy=${busy ? "true" : null} data-found=${found ? songs.length : null} data-playing=${now && playing ? "true" : null}
     class="flex flex-col gap-[calc(var(--ms-gap)*2)] p-[var(--ms-pad)]">
+    <h2 class="mz-lead">${T(t, "musicSearch")}</h2>
     <form role="search" class="flex items-center gap-2" onSubmit=${(e) => { e.preventDefault(); input.current?.blur(); lookup(q, locale); }}>
       <textarea rows="1" data-line data-q ref=${input} inputmode="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
         class="input input-bordered sf-inset min-w-0 flex-1" aria-label=${T(t, "searchPlaceholder")}
         placeholder=${T(t, "searchPlaceholder")} value=${q}
         onInput=${(e) => { $sq.set(e.target.value); if ($serr.get()) $serr.set(""); }}></textarea>
-      <button type="submit" data-search-go aria-label=${T(t, "aSearch")} disabled=${!q.trim() || busy === "list"}
+      <button type="submit" data-search-go aria-label=${T(t, "aSearch")} disabled=${!q.trim() || (busy === "list" && sfor.q === q.trim())}
         class="btn btn-primary btn-circle shrink-0 w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 sf-e3">${Icon("lucide:search", "text-[length:var(--ms-icon)]")}</button>
     </form>
     ${err || playErr ? html`<div data-err role="alert" class="text-sm text-error">${T(t, err || playErr)}</div>` : null}
 
-    ${now ? html`<${Player} now=${now} st=${st} locale=${locale} />` : null}
+    ${now ? html`<${Player} now=${now} st=${st} locale=${locale} compact />` : null}
 
     ${busy === "list" ? html`<${LikesSkeleton} />`
-    : found === null ? html`<div data-hint class="py-4 flex flex-col items-center gap-2 text-center text-base-content/70">
+    : found === null ? html`<div hidden=${!!q.trim()} data-hint class="py-4 flex flex-col items-center gap-2 text-center text-base-content/70">
         ${Icon("lucide:audio-lines", "text-3xl text-primary")}
         <div class="font-semibold text-sm text-base-content">${T(t, "searchHintTitle")}</div>
         <div class="text-sm max-w-[32ch]">${T(t, "searchHint")}</div>

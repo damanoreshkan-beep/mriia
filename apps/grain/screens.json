@@ -1,0 +1,6 @@
+{
+  "play": {"layout":"camera"},
+  "shape": {"layout":"steps"},
+  "takes": {"layout":"saved"},
+  "me": {"layout":"profile","caption":{"uk":"Мікрофон і записи","en":"Microphone and recordings"},"shortcut":"takes"}
+}

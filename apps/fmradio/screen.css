@@ -1,0 +1,7 @@
+[data-connected=false] [data-device-intro] details {border-top:1px solid color-mix(in srgb,var(--color-base-content) 16%,transparent)}
+[data-connected=false] [data-connect],.fm-shelf button {min-height:3.1rem;height:auto;border-radius:99rem;width:100%}
+.fm-shelf {display:grid;justify-items:start;gap:.9rem}
+.fm-shelf h1,.fm-shelf h2 {font-size:1.28rem;font-weight:570;letter-spacing:-.03em}
+.fm-shelf h1 {margin-bottom:8dvh}
+.fm-shelf p {color:var(--color-base-muted);line-height:1.45}
+[data-saved-count] [data-del] {min-height:2.75rem;min-width:2.75rem}

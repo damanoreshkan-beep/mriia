@@ -5,7 +5,11 @@ export default [
   {
     name: "соти групуються за тим, наскільки дата справжня", run: async (h) => {
       await feed(h);
-      h.expect((await h.count("[data-comb]")) === 1, "немає сот");
+      h.expect(await h.until('document.querySelectorAll("[data-results] [data-item]").length > 3'), "немає списку");
+      await h.click('[data-catalog-mode="list"]');
+      h.expect(await h.until('document.querySelectorAll("[data-comb]").length === 1'), "немає сот");
+      await h.click('[data-catalog-mode="comb"]');
+      h.expect(await h.until('document.querySelectorAll("[data-results] [data-item]").length > 3'), "не повернувся список");
       h.expect((await h.count("[data-fav]")) === 6, "у сотах не всі запуски");
       h.expect(await h.until("/кв\\.|Q[1-4]/.test(document.body.textContent)"), "квартальний запуск показано як точну дату");
       h.expect((await h.count(".card img")) >= 1, "немає зображень");
@@ -69,6 +73,10 @@ export default [
       h.expect((await h.attr("[data-agenda]", "data-day")).length === 10, "день не обрався");
       h.expect((await h.count("[data-agenda-list]")) === 1, "обраний день нічого не показав");
       h.expect((await h.count("[data-launch]")) > 0, "у дні з позначкою немає запусків");
+      await h.tap("[data-all-month]");
+      h.expect(await h.until('document.querySelector("[data-agenda]").dataset.day === ""'), "увесь місяць не повернувся");
+      await h.tap("[data-cal-day]");
+      h.expect(await h.until('document.querySelector("[data-agenda]").dataset.day.length === 10'), "день не обрався повторно");
       if ((await h.prop('[data-cal-step="next"]', "disabled")) !== true) {
         await h.tap('[data-cal-step="next"]'); await h.wait(300);
         h.expect((await h.text("[data-cal-title]")) !== title, "місяць не перегорнувся");

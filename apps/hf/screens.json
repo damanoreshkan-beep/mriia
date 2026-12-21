@@ -1,0 +1,5 @@
+{
+  "catalog": {"layout":"feed","title":{"uk":"Моделі","en":"Models"},"art":"mark","controls":["type"],"fullName":true},
+  "saved": {"layout":"saved","title":{"uk":"Мої моделі","en":"My models"},"art":"mark","emptyTo":"catalog"},
+  "me": {"layout":"profile","caption":{"uk":"Збережені моделі","en":"Saved models"},"shortcut":"saved"}
+}

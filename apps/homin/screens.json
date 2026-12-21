@@ -1,0 +1,6 @@
+{
+  "band": {"layout":"device"},
+  "live": {"layout":"empty","title":{"uk":"Сигнали наживо","en":"Live signals"},"art":"columns","emptyTo":"band"},
+  "saved": {"layout":"saved","title":{"uk":"Збережені сигнали","en":"Saved signals"},"art":"columns","emptyTo":"live"},
+  "me": {"layout":"profile","caption":{"uk":"Локальна колекція","en":"Local collection"},"shortcut":"saved"}
+}

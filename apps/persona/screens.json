@@ -1,0 +1,4 @@
+{
+  "shelf": {"layout":"people","title":{"uk":"Люди","en":"People"},"art":"portrait","note":{"uk":"У діалогах відповідає ШІ.","en":"An AI replies in these conversations."}},
+  "me": {"layout":"profile","caption":{"uk":"Історія діалогів","en":"Chat history"}}
+}

@@ -1,6 +1,9 @@
 {
   "title": "Fonoteka",
   "tabSongs": "Songs",
+  "myMusic": "My music",
+  "queue": "Queue",
+  "options": "Playlist actions",
   "tabMe": "Me",
   "now": "Now playing",
   "nothing": "Nothing playing",

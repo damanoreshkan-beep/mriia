@@ -1,4 +1,5 @@
 import { html } from "htm/preact";
+import { DeviceIntro } from "/_rt/device-art.js";
 import { Fragment } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { atom } from "nanostores";
@@ -122,11 +123,14 @@ export function gsmscanView({ S, screen, openScreen, closeScreen }) {
 
   if (!connected) {
     const supported = usbSupported() && usbOk;
-    return html`<div class="flex flex-col items-center justify-center text-center gap-5 pt-10 px-2 max-w-sm mx-auto" data-connect-state=${supported ? "ready" : "unsupported"}>
+    return html`<div class="flex flex-col gap-4 w-full max-w-sm mx-auto" data-connect-state=${supported ? "ready" : "unsupported"}>
       ${""}
-      <div class="w-20 h-20 rounded-[var(--ms-r)] grid place-items-center sf-raised sf-e3 text-[var(--app-accent)]">${Icon("lucide:antenna", "text-4xl")}</div>
-      <h2 class="text-2xl font-semibold">${T(t, "connectTitle")}</h2>
-      <p class="text-base-content/70 leading-relaxed">${T(t, "connectBody")}</p>
+      <${DeviceIntro} kind="grid" icon="lucide:antenna" title=${T(t, "deviceHeading")} status=${T(t, "connectTitle")}>
+        <details class="text-base-content/80">
+          <summary class="cursor-pointer py-3 font-medium text-base-content">${T(t, "deviceHelp")}</summary>
+          <p class="text-sm leading-relaxed">${T(t, "connectBody")}</p>
+        </details>
+      <//>
       ${supported
         ? html`<button id="connect" data-connect class="btn btn-primary btn-lg rounded-full gap-2 mt-1" onClick=${connect}>${Icon("lucide:usb")}${T(t, "connectBtn")}</button>`
         : html`<${Panel} className="w-full items-center text-warning text-sm"><div class="flex items-center gap-2">${Icon("lucide:triangle-alert", "shrink-0")}<span>${T(t, "noUsb")}</span></div><//>`}

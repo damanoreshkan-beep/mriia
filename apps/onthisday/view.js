@@ -1,6 +1,7 @@
 import { html } from "htm/preact";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useStore } from "@nanostores/preact";
+import { $displayMode, liteDisplay } from "/_rt/perf.js";
 import { T } from "/_rt/i18n.js";
 import { Segmented } from "/_rt/ui.js";
 import { Scramble, useReveal } from "/_rt/skeleton.js";
@@ -38,6 +39,7 @@ function sample() {
 export function onthisday({ S }) {
   const t = useStore(S.t), locale = useStore(S.locale);
   const [cat, setCat] = useState("selected");
+  const lite = liteDisplay(useStore($displayMode));
   const [data, setData] = useState(isGate || MOCK ? sample() : null);
   const [err, setErr] = useState(false);
   const listRef = useRef();
@@ -58,27 +60,35 @@ export function onthisday({ S }) {
 
   const ready = useReveal(!!data);
   useEffect(() => {
-    if (!listRef.current) return;
-    const rows = listRef.current.querySelectorAll(".otd");
+    if (!listRef.current || lite || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    const rows = Array.from(listRef.current.querySelectorAll(".otd")).slice(0, 7);
     if (!rows.length) return;
     const a = animate(rows, { y: [10, 0] }, { delay: stagger(0.025), duration: 0.3, ease: "easeOut" });
     return () => { try { a.stop(); } catch { } };
-  }, [cat, ready]);
+  }, [cat, ready, lite]);
 
   const dateStr = new Date().toLocaleDateString(locale === "en" ? "en-GB" : locale || "uk", { day: "numeric", month: "long" });
   const items = data ? (data[cat] || []).slice().sort((a, b) => (b.year || 0) - (a.year || 0)) : [];
-  const body = (it) => html`<div class="card-body p-3 flex-row items-start gap-3">
-    <div class="shrink-0 w-12 text-right pt-0.5"><span class="text-base font-bold tabular-nums text-primary">${it.year ?? "—"}</span></div>
-    <div class="flex-1 min-w-0"><p class="text-sm leading-snug break-words">${it.text}</p></div>
-    ${it.thumb ? html`<img src=${it.thumb} loading="lazy" alt="" class="w-14 h-14 rounded-[var(--ms-r-in)] object-cover shrink-0" />` : null}
+  const body = (it) => html`<div class="otd-record">
+    <span class="otd-year">${it.year ?? "—"}</span>
+    <p>${it.text}</p>
+    ${!lite && it.thumb ? html`<img src=${it.thumb} width="56" height="56" loading="lazy" decoding="async" alt=""
+      onError=${e => { e.currentTarget.hidden = true; }} key=${it.thumb} />` : null}
   </div>`;
   const CARD = "card rounded-[var(--ms-r)] overflow-hidden";
   const skel = (i) => html`<div class=${CARD} key=${"s" + i}><div class="card-body p-3 flex-row items-start gap-3 text-muted"><div class="shrink-0 w-12 text-right pt-0.5"><span class="text-base font-bold tabular-nums"><${Scramble} len=${4} /></span></div><div class="flex-1 min-w-0 flex flex-col gap-1.5"><div class="truncate text-sm"><${Scramble} len=${34} /></div><div class="truncate text-sm w-2/3"><${Scramble} len=${18} /></div></div></div></div>`;
 
   return html`<div class="flex flex-col gap-3" data-otd-cat=${cat} data-otd-state=${err ? "error" : !ready ? "loading" : items.length ? "list" : "empty"}>
-    <div class="text-2xl font-bold text-center">${dateStr}</div>
-    <${Segmented} attr="data-cat" scroll variant="outline"
-      items=${CATS.map((k) => ({ id: k, label: T(t, LABEL[k]) }))} value=${cat} onChange=${setCat} />
+    <div class="otd-heading">
+      <h1>${dateStr}</h1>
+      <select aria-label=${T(t, "category")} class="select rounded-full" value=${cat} onChange=${e => setCat(e.currentTarget.value)}>
+        ${CATS.map(k => html`<option key=${k} value=${k}>${T(t, LABEL[k])}</option>`)}
+      </select>
+    </div>
+    <div class="otd-menu">
+      <${Segmented} attr="data-cat" scroll variant="outline"
+        items=${CATS.map((k) => ({ id: k, label: T(t, LABEL[k]) }))} value=${cat} onChange=${setCat} />
+    </div>
     <div ref=${listRef} class="flex flex-col gap-2">
       ${err ? html`<div class="flex flex-col items-center text-muted py-16 gap-2 text-center px-6">${Icon("lucide:cloud-off", "text-3xl")}<span>${T(t, "statusError")}</span></div>`
         : !ready ? Array.from({ length: 5 }, (_, i) => skel(i))

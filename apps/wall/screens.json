@@ -1,0 +1,4 @@
+{
+  "board": {"layout":"device"},
+  "me": {"layout":"profile","caption":{"uk":"Режим показу","en":"Display mode"}}
+}

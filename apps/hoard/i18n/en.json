@@ -1,7 +1,7 @@
 {
   "title": "Hoard",
   "tabFlow": "Flow",
-  "tabVault": "Banked",
+  "tabVault": "Vault",
   "tabMe": "Me",
 
   "start": "Start",
@@ -30,8 +30,8 @@
 
   "vaultTotal": "Banked",
   "vaultCount": "Sessions",
-  "vaultEmpty": "The vault is empty",
-  "vaultEmptyHint": "Bank it on the Hoard tab puts a session here",
+  "vaultEmpty": "No sessions yet",
+  "vaultEmptyHint": "Start the timer in Flow. Your finished sessions will appear here.",
   "remove": "Delete session",
   "removed": "Session deleted",
 
@@ -45,5 +45,6 @@
   "installIosHint": "In Safari: tap Share, then Add to Home Screen.",
   "installGenericHint": "In the browser menu choose Install or Add to Home Screen.",
   "close": "Close",
-  "back": "Back"
+  "back": "Back",
+  "toFlow": "Go to Flow"
 }

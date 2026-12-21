@@ -1,0 +1,28 @@
+[data-code] .code-board { gap: .35rem; padding-block: .375rem .75rem }
+[data-code] .code-head { align-items: center; flex-shrink: 0 }
+[data-code] .code-head strong { font-size: clamp(1.05rem,5.9vw,1.65rem); line-height: 1.15; font-weight: 580; letter-spacing: -.035em; font-variant-numeric: tabular-nums }
+[data-code] .code-head button { width: 2.75rem; height: 2.75rem }
+[data-code] [data-row] { flex-shrink: 0; justify-content: space-between; padding: .3rem .6rem; border-bottom: 1px solid color-mix(in srgb,var(--color-base-content) 13%,transparent) }
+[data-code] .code-step { font: 520 .91rem 'Geist Mono',monospace; color: var(--color-base-muted); min-width: 1.5rem }
+[data-code] [data-row] .code-colors { flex: 1; justify-content: space-evenly }
+[data-code] .code-guess { border-radius: 1.3rem; padding: .65rem .5rem; gap: clamp(.225rem,2vw,.65rem); background: color-mix(in srgb,var(--color-secondary) 8%,var(--color-base-100)); box-shadow: inset 0 0 0 1.5px var(--color-secondary) }
+[data-code] .code-guess > :is(button,span) { width: min(15vw,3.8rem); height: auto; aspect-ratio: 1; font-size: 1.4rem }
+[data-code] .code-palette { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: clamp(.2rem,1.65vw,.6rem) }
+[data-code] [data-peg] { aspect-ratio: 1; width: 100%; height: auto; font-size: clamp(.95rem,5vw,1.4rem) }
+[data-code] [data-check] { min-height: 2.75rem }
+[data-code] [data-over-screen], [data-code] [data-rules] { overflow-y:auto; justify-content: safe center; padding-block: .75rem }
+@media (max-height: 500px) {
+  [data-code] [data-deck] { display:grid; grid-template-columns:minmax(0,1fr) minmax(5rem,.48fr); padding: .4rem; gap:.3rem }
+  [data-code] .code-guess { padding:.28rem; grid-column:1/-1 }
+  [data-code] .code-guess > :is(button,span) { max-width:2.5rem }
+  [data-code] [data-check] { padding-inline:.25rem; font-size:.8rem }
+  [data-code] .code-head strong { font-size:1rem }
+  [data-code] .code-board { padding-block:0 .25rem }
+}
+.code-head + .code-intro { display:grid; gap:.7rem; margin-block:auto; align-content:center; padding:.9rem; font-size:.95rem; line-height:1.35; text-wrap:pretty; }
+.code-intro > span { display:flex; align-items:center; gap:.55rem; font-size:.85rem; }
+.code-intro > span::before { content:""; width:.65rem; height:.65rem; border-radius:50%; border:2px solid currentColor; flex:none; }
+.code-intro > span:first-of-type::before { background:currentColor; }
+@media (max-height:590px) {
+  .code-head + .code-intro { gap:.4rem; margin-block:0; padding-block:.4rem; }
+}

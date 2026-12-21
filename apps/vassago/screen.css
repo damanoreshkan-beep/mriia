@@ -1,0 +1,9 @@
+[data-region-sel] .vg-hero { padding:.35rem 0 1rem; border-radius:0; border-bottom:1px solid color-mix(in srgb,var(--color-base-content) 15%,transparent); background:none; box-shadow:none }
+.vg-filters > .vg-label { color:var(--color-base-muted); font-weight:530; font-size:.83rem; margin-block-start:.25rem }
+.vg-filters :is([data-region],[data-vec]) { min-height:2.55rem; padding-inline:.9rem; border-radius:3rem }
+[data-next] button > span:first-child { font-weight:560; font-size:clamp(1.35rem,6.1vw,1.98rem); line-height:1.16; letter-spacing:-.036em; margin:.26rem 0 .58rem; text-wrap:balance }
+[data-next] [data-countdown] { color:var(--color-secondary); font-size:.91rem }
+[data-day-row] .font-medium > .truncate { text-overflow:initial; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.32 }
+[data-day-row] .vg-date { border-radius:1rem; min-width:2.85rem }
+[data-month-list] > :first-child { position:sticky; top:0; z-index:1; background:var(--color-base-100); padding-block:.45rem }
+html[data-ms-lite] [data-day-row] { animation:none; transition:none }
