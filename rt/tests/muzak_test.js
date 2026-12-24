@@ -1,5 +1,24 @@
 import { assertEquals } from "jsr:@std/assert@1.0.19";
-import { videoId, clock, byline, errorKey, songOfFound, mixRadios, FIXTURE_SEARCH } from "../muzak.js";
+import { videoId, clock, byline, errorKey, songOfFound, mixRadios, libraryMatch, FIXTURE_SEARCH } from "../muzak.js";
+
+Deno.test("Muzak installs the signed fetch before shared links start their lookup", async () => {
+  const page = await Deno.readTextFile(new URL("../../apps/muzak/index.html", import.meta.url));
+  const init = page.indexOf('from "/_rt/present.js"');
+  const share = page.indexOf('from "./view.js"');
+  assertEquals(init >= 0 && share > init, true);
+});
+
+Deno.test("libraryMatch offers only one recording with known title, artist and length", () => {
+  const s = { title: "Поділ", artist: "Ефір", dur: 202 };
+  const a = { ...s, id: "library1", dur: 203 };
+  assertEquals(libraryMatch(s, [a]), "library1");
+  assertEquals(libraryMatch(s, [a, { ...a, id: "library2" }]), null);
+  for (const change of [{ title: "Поділ (Live)" }, { artist: "Інший" }, { dur: 0 }, { dur: 210 }]) {
+    assertEquals(libraryMatch(s, [{ ...a, ...change }]), null);
+  }
+  assertEquals(libraryMatch({ ...s, dur: 0 }, [a]), null);
+  assertEquals(libraryMatch({ ...s, artist: "" }, [{ ...a, artist: "" }]), null);
+});
 
 Deno.test("mixRadios: the radios in turns, no song twice, none of the skipped ones", () => {
   const s = (id) => ({ id });

@@ -105,9 +105,9 @@
     import spec from "./spec.json" with { type: "json" };
     import en from "./i18n/en.json" with { type: "json" };
     import uk from "./i18n/uk.json" with { type: "json" };
-    import * as views from "./view.js";
     import { start } from "/_rt/present.js";
     import screens from "./screens.json" with { type: "json" };
+    import * as views from "./view.js";
     start({ ...spec, i18n: { en, uk } }, { views }, screens);
   </script>
 </body>

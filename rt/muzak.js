@@ -16,6 +16,14 @@ export const byline = (m) => [m.artist, m.album, m.year].filter(Boolean).join(" 
 
 export const errorKey = (status) => (status === 401 ? "" : status === 413 ? "errLong" : status === 429 ? "errBusy" : status === 400 ? "errLink" : "errMeta");
 
+export function libraryMatch(song, rows) {
+  if (!song?.title?.trim() || !song.artist?.trim() || !(song.dur > 0)) return null;
+  const same = (a, b) => String(a || "").normalize().trim() === b.normalize().trim();
+  const copies = rows.filter((r) => r.id && r.dur > 0 && Math.abs(r.dur - song.dur) <= 1 &&
+    same(r.title, song.title) && same(r.artist, song.artist));
+  return copies.length === 1 ? copies[0].id : null;
+}
+
 export const FIXTURE_LINK = "https://music.youtube.com/watch?v=dQw4w9WgXcQ";
 export const FIXTURE_LIKES = {
   connected: true, channel: "Оксана", next: "more",

@@ -15,7 +15,7 @@ import { holdAudio } from "/_rt/mediasession.js";
 import { sealedUrl } from "/_rt/sealedfetch.js";
 import { authWall } from "/_rt/authwall.js";
 import { shapeOf, scalePath, shaper } from "/_rt/shape.js";
-import { videoId, clock, byline, errorKey, songOfFound, mixRadios, FIXTURE_LINK, FIXTURE_META, FIXTURE_LIKES, FIXTURE_QUERY, FIXTURE_SEARCH, FIXTURE_RADIO } from "/_rt/muzak.js";
+import { videoId, clock, byline, errorKey, songOfFound, mixRadios, libraryMatch, FIXTURE_LINK, FIXTURE_META, FIXTURE_LIKES, FIXTURE_QUERY, FIXTURE_SEARCH, FIXTURE_RADIO } from "/_rt/muzak.js";
 import { taskOne, taskCall } from "/_rt/task.js";
 import { session, restore } from "/_rt/auth.js";
 import { useLikes, connect, $lBusy, LikesConnect, LikesHead, LikeRow, LikesSkeleton } from "/_rt/ytlikes.js";
@@ -47,16 +47,17 @@ try {
 } catch { }
 
 async function find(link) {
-  const id = videoId(link);
-  if (!id) { $err.set("errLink"); $meta.set(null); return; }
   const my = ++seq;
+  const id = videoId(link);
+  if (!id) { $err.set("errLink"); $meta.set(null); $busy.set(""); return; }
   $err.set(""); $busy.set("meta");
   if (gate) { $meta.set(FIXTURE_META); $busy.set(""); return; }
   try {
     const r = await fetch(`${VPS_PROXY}/music/meta?url=${encodeURIComponent(link)}`, { signal: AbortSignal.timeout(40000) });
     if (my !== seq) return;
-    if (!r.ok) { $meta.set(null); const k = errorKey(r.status); if (k) $err.set(k); return; }
-    $meta.set(await r.json());
+    if (!r.ok) { $meta.set(null); $err.set(r.status === 401 ? "errSignIn" : errorKey(r.status)); return; }
+    const data = await r.json();
+    if (my === seq) $meta.set(data);
   } catch { if (my === seq) { $meta.set(null); $err.set("errMeta"); } }
   finally { if (my === seq) $busy.set(""); }
 }
@@ -73,6 +74,43 @@ const flipRepeat = () => $repeat.set($repeat.get() === "one" ? "all" : "one");
 const shownRepeat = (r) => (r === "one" ? "one" : "off");
 const curSong =() => $q.get().find((s) => s.id === $cur.get()) || null;
 
+function Failure({ t, code }) {
+  const song = curSong(), account = useStore(session);
+  const [copy, setCopy] = useState(null);
+  const failed = code === "errPlay" && song?.id;
+  useEffect(() => {
+    setCopy(null);
+    if (!failed || !account || gate) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]);
+    fetch(`${VPS_PROXY}/library/list`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}", signal })
+      .then((r) => r.ok ? r.json() : null)
+      .then(async (data) => {
+        const id = libraryMatch(song, data?.songs || []);
+        if (!id || signal.aborted || session.get()?.sid !== account.sid) return;
+        const src = await sealedUrl("/library/get", { id });
+        if (!signal.aborted) setCopy({ song, account, src });
+      }).catch(() => {});
+    return () => controller.abort();
+  }, [failed, account, song]);
+  function listen() {
+    if (!copy || copy.song !== curSong() || copy.account !== session.get()) return;
+    const a = ensure();
+    $err.set(""); $pos.set(0); $loading.set(true);
+    a.dataset.library = "true";
+    a.src = copy.src;
+    a.play().catch(() => {
+      if (a.src !== copy.src) return;
+      $loading.set(false); $err.set("errCopy");
+    });
+  }
+  return html`<div data-err role="alert" class="flex flex-col items-start gap-2 text-sm text-error">
+    ${T(t, code)}
+    ${failed && copy?.song === song && copy?.account === account ? html`<button data-listen-copy class="btn btn-primary" onClick=${listen}>${T(t, "playCopy")}</button>` : null}
+    ${(failed || code === "errCopy") && /^[\w-]{11}$/.test(song?.id) ? html`<a class="link text-primary" target="_blank" rel="noreferrer" href=${"https://music.youtube.com/watch?v=" + song.id}>${T(t, "openYT")}</a>` : null}
+  </div>`;
+}
+
 function ensure() {
   if (audio) return audio;
   audio = new Audio();
@@ -82,9 +120,15 @@ function ensure() {
   audio.addEventListener("play", () => { $playing.set(true); hold?.setPlaying(); });
   audio.addEventListener("pause", () => { $playing.set(false); hold?.setPaused(); });
   audio.addEventListener("waiting", () => $loading.set(true));
-  audio.addEventListener("playing", () => { $loading.set(false); warmNext(); });
+  audio.addEventListener("playing", () => { $loading.set(false); if (!audio.dataset.library) warmNext(); });
   audio.addEventListener("ended", () => step(1, false));
-  audio.addEventListener("error", () => { if (!audio.getAttribute("src")) return; $loading.set(false); $playing.set(false); $err.set("errPlay"); });
+  audio.addEventListener("error", () => {
+    if (!audio.getAttribute("src")) return;
+    $loading.set(false); $playing.set(false);
+    $err.set(audio.dataset.library ? "errCopy" : "errPlay");
+    audio.removeAttribute("src");
+    delete audio.dataset.library;
+  });
   return audio;
 }
 
@@ -98,6 +142,7 @@ async function play(s, queue) {
   if (gate) { $playing.set(true); $dur.set((s.dur || 0) * 1000); return; }
   const a = ensure();
   if (was !== s.id || !a.getAttribute("src")) {
+    delete a.dataset.library;
     $loading.set(true); $pos.set(0); $dur.set((s.dur || 0) * 1000);
     a.src = await sealedUrl("/library/play", { v: s.id });
   }
@@ -256,7 +301,7 @@ export function muzak({ S, toast }) {
     <h2 class="mz-lead">${T(t, "openSong")}</h2>
     <${SongLink} t=${t} input=${input} link=${link} busy=${busy} paste=${paste} find=${find}
       onInput=${(e) => { $link.set(e.target.value); if ($err.get()) $err.set(""); }} />
-    ${err ? html`<div data-err role="alert" class="text-sm text-error">${T(t, err)}</div>` : null}
+    ${err ? html`<${Failure} t=${t} code=${err} />` : null}
 
     ${busy === "meta" ? html`<${Panel} title=${T(t, "song")}>
       <div class="flex gap-[var(--ms-gap)] items-start">
@@ -272,7 +317,7 @@ export function muzak({ S, toast }) {
         <div class="min-w-0 flex-1 flex flex-col gap-1">
           <div data-song-title class="font-semibold text-[length:var(--ms-title)] leading-tight break-words">${meta.title}</div>
           <div class="text-sm text-base-content/70 leading-snug break-words">${byline(meta)}</div>
-          <div class="font-mono text-xs tabular-nums text-base-content/70">${clock(meta.duration)}</div>
+          ${meta.duration ? html`<div class="font-mono text-xs tabular-nums text-base-content/70">${clock(meta.duration)}</div>` : null}
         </div>
       </div>
       ${on ? html`<div class="flex flex-col gap-1">
@@ -354,7 +399,7 @@ export function radio({ S, toast }) {
   const now = list.find((s) => s.id === cur) || r?.seed || null;
   return html`<div data-radio-tab data-seed=${r ? r.seed.id : null} data-songs=${r?.songs ? list.length : null} data-playing=${now && cur === now.id && playing ? "true" : null}
     class="flex flex-col gap-[calc(var(--ms-gap)*2)] p-[var(--ms-pad)]">
-    ${playErr ? html`<div data-err role="alert" class="text-sm text-error">${T(t, playErr)}</div>` : null}
+    ${playErr ? html`<${Failure} t=${t} code=${playErr} />` : null}
     ${!r ? html`<div data-hint class="py-10 flex flex-col items-center gap-2 text-center text-base-content/70">
         ${Icon("lucide:radio", "text-3xl text-primary")}
         <div class="font-semibold text-sm text-base-content">${T(t, "radioEmptyTitle")}</div>
@@ -393,7 +438,7 @@ export function likes({ S, toast, confirm }) {
   const shown = now || songs[0] || null;   
   return html`<div data-likes data-connected=${on ? "true" : l ? "false" : null} data-songs=${on ? songs.length : null} data-playing=${playing ? "true" : null} data-loading=${loading ? "true" : null}
     class="flex flex-col gap-[calc(var(--ms-gap)*2)] p-[var(--ms-pad)]">
-    ${err || playErr ? html`<div data-err role="alert" class="text-sm text-error">${T(t, err || playErr)}</div>` : null}
+    ${err || playErr ? html`<${Failure} t=${t} code=${err || playErr} />` : null}
 
     ${reading ? html`<${LikesSkeleton} />`
 
@@ -573,7 +618,7 @@ export function search({ S, toast }) {
       <button type="submit" data-search-go aria-label=${T(t, "aSearch")} disabled=${!q.trim() || (busy === "list" && sfor.q === q.trim())}
         class="btn btn-primary btn-circle shrink-0 w-[var(--ms-ctl)] h-[var(--ms-ctl)] min-h-0 sf-e3">${Icon("lucide:search", "text-[length:var(--ms-icon)]")}</button>
     </form>
-    ${err || playErr ? html`<div data-err role="alert" class="text-sm text-error">${T(t, err || playErr)}</div>` : null}
+    ${err || playErr ? html`<${Failure} t=${t} code=${err || playErr} />` : null}
 
     ${now ? html`<${Player} now=${now} st=${st} locale=${locale} compact />` : null}
 
