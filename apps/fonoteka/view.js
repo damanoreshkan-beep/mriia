@@ -12,6 +12,7 @@ import { advance } from "/_rt/player.js";
 import { shapeOf, pathOf, rimAt } from "/_rt/shape.js";
 import { listen, SPECTRUM_BANDS } from "/_rt/breath.js";
 import { Comb, MARK, PARAM, COMB_MAX } from "/_rt/comb.js";
+import { shell } from "/_rt/shell.js";
 import { holdAudio } from "/_rt/mediasession.js";
 import { sealedUrl } from "/_rt/sealedfetch.js";
 import { uploadResumable, taskCall } from "/_rt/task.js";
@@ -149,7 +150,7 @@ const paintLists = () => { if (!gate && !liteDisplay($displayMode.get())) for (c
 if (!gate) $lists.listen(paintLists);
 function onBeat(level) {
   const now = performance.now();
-  if (level < CONFIG.petalBeat || now - beatAt < CONFIG.petalGapMs || !$lists.get().length) return;
+  if (stackOf?.get()?.length || level < CONFIG.petalBeat || now - beatAt < CONFIG.petalGapMs || !$lists.get().length) return;
   beatAt = now; beat++;
   paintLists();
 }
@@ -222,7 +223,7 @@ function ensure() {
   audio.preload = "metadata";
   audio.addEventListener("timeupdate", () => $pos.set(Math.round(audio.currentTime * 1000)));
   audio.addEventListener("durationchange", () => $dur.set(Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : 0));
-  audio.addEventListener("play", () => { $playing.set(true); hold?.setPlaying(); });
+  audio.addEventListener("play", () => { $playing.set(true); hold?.setPlaying(); updateArtwork(); });
   audio.addEventListener("pause", () => { $playing.set(false); hold?.setPaused(); stopBreath(); });
   audio.addEventListener("ended", () => step(1, false));
   tap = listen(audio);
@@ -241,6 +242,50 @@ const $radios = atom({});
 const $acts = atom({});
 let stackOf = null, layerNow = [], queue = [];
 const songOf = (id) => ($songs.get() || []).find((s) => s.id === id) || known.get(id) || null;
+
+let artKey = "", logo;
+async function playerArt(id, url) {
+  logo ??= createImageBitmap(await (await fetch(new URL("icon.webp", import.meta.url))).blob());
+  const picture = url ? await createImageBitmap(await (await fetch(url)).blob()).catch(() => null) : null;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 384;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(logo, 0, 0, 384, 384);
+  if (picture) {
+    const side = Math.min(picture.width, picture.height);
+    const cell = new Path2D(pathOf(shapeOf(id)));
+    ctx.save();
+    ctx.translate(16, 16);
+    ctx.scale(352, 352);
+    ctx.strokeStyle = "#ffda92";
+    ctx.lineWidth = 0.012;
+    ctx.stroke(cell);
+    ctx.clip(cell);
+    ctx.drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 0, 0, 1, 1);
+    ctx.restore();
+    picture.close();
+    ctx.beginPath();
+    ctx.arc(308, 308, 52, 0, Math.PI * 2);
+    ctx.strokeStyle = "#ffda92";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.clip();
+    ctx.drawImage(logo, 241, 241, 134, 134);
+  }
+  return canvas.toDataURL("image/jpeg", 0.86).split(",")[1];
+}
+function updateArtwork() {
+  if (!hold || !shell.present || !shell.has("media.show")) return;
+  const id = $cur.get(), s = songOf(id), url = $covers.get()[id] || "";
+  const key = id + "|" + url;
+  if (!s || key === artKey || (!$playing.get() && !artKey)) return;
+  artKey = key;
+  playerArt(id, url).then((artwork) => {
+    if (key !== artKey || id !== $cur.get()) return;
+    return shell.call("media.show", { title: titleOf(s), artist: s.artist || "", album: "microspec", playing: $playing.get(), prev: true, next: true, artwork });
+  }).catch(() => { if (key === artKey) artKey = ""; });
+}
+if (!gate) $covers.listen(updateArtwork);
 
 async function play(id, list) {
   const s = songOf(id);
@@ -265,6 +310,7 @@ async function play(id, list) {
   if (!hold) hold = holdAudio({ title: titleOf(s), artist: s.artist || "", onPlay: () => a.play(), onPause: () => a.pause(), onPrev: () => step(-1), onNext: () => step(1) });
   else hold.meta(titleOf(s), s.artist || "", $covers.get()[s.id] || null);
   a.play().catch(() => $playing.set(false));
+  updateArtwork();
   readyShare(s);
 }
 
@@ -420,16 +466,19 @@ const pulse = (v) => { try { combApi?.exports.set(PARAM.pulse, v); } catch { } }
 const bands = (arr) => { try { for (let b = 0; b < SPECTRUM_BANDS; b++) combApi?.exports.set(PARAM.band + b, arr ? arr[b] : 0); } catch { } };
 function stopBreath() { cancelAnimationFrame(raf); raf = 0; pulse(0); bands(null); }
 function breathe() {
-  if (gate || !combApi || raf || !audio || audio.paused) return;
-  const tick = () => {
-    if (!combApi || audio.paused) { stopBreath(); return; }
+  if (gate || document.hidden || !combApi || raf || !audio || audio.paused) return;
+  let next = 0;
+  const tick = (now) => {
+    if (!combApi || audio.paused || document.hidden) { stopBreath(); return; }
     raf = requestAnimationFrame(tick);
+    if (now + 1 < next) return;
+    next = Math.max(next + 1000 / 30, now + 1000 / 30 - 2);
     const f = tap?.frame() || null;
     pulse(f ? f.pulse : 0); bands(f ? f.bands : null);
     measure($cur.get() || "", f ? f.bands : null);
     if (f) onBeat(f.pulse);
   };
-  tick();
+  raf = requestAnimationFrame(tick);
 }
 function toggle() {
   if ($playing.get()) { if (gate) $playing.set(false); else audio?.pause(); return; }
@@ -442,7 +491,7 @@ function step(dir, manual = true) {
   if (next >= 0) play(list[next].id, list);
 }
 function seek(ms) { if (audio && !gate) audio.currentTime = ms / 1000; $pos.set(ms); }
-function stop() { stopBreath(); if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); } if (kept) { URL.revokeObjectURL(kept); kept = ""; } $cur.set(""); $playing.set(false); $pos.set(0); $dur.set(0); }
+function stop() { artKey = ""; stopBreath(); if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); } if (kept) { URL.revokeObjectURL(kept); kept = ""; } $cur.set(""); $playing.set(false); $pos.set(0); $dur.set(0); }
 
 const RESUME_KEY = "fonoteka:resume";
 let resumeSaved = "";
@@ -524,12 +573,17 @@ function openShare(s, url) {
 
 function pickFiles(files) { for (const f of files || []) { if (isAudio(f)) upload(f); else toastFn?.(T(tNow, "skipped")); } }
 
+function PlaybackTransport(props) {
+  const pos = useStore($pos), dur = useStore($dur);
+  return html`<${Transport} ...${props} pos=${pos} dur=${dur} />`;
+}
+
 export function fonoteka({ S, toast, confirm }) {
   const t = useStore(S.t), locale = useStore(S.locale);
   const songs = useStore($songs), usage = useStore($usage), uploads = useStore($uploads), err = useStore($err), held = useStore($held), covers = useStore($covers);
   const lite = liteDisplay(useStore($displayMode));
   const onPhone = songs ? songs.filter((s) => held.has(s.id)).length : 0;
-  const cur = useStore($cur), playing = useStore($playing), pos = useStore($pos), dur = useStore($dur), repeat = useStore($repeat);
+  const cur = useStore($cur), playing = useStore($playing), repeat = useStore($repeat);
   const stack = useStore(S.stack), radios = useStore($radios), likes = useStore($likes), yt = useStore($yt), acts = useStore($acts), lErr = useStore($lErr), lBusy = useStore($lBusy);
   const lists = useStore($lists), collage = useStore($collage);
   const sid = useStore(session)?.sid || "";
@@ -537,7 +591,7 @@ export function fonoteka({ S, toast, confirm }) {
   useEffect(() => { load(); if (!gate) restore().catch(() => {}); }, []);
   useEffect(() => { if (!gate && sid) readLists(); if (!gate && sid && $yt.get() === "on" && !$likes.get()?.connected) readLikes().then(enrich); }, [sid]);
   useEffect(() => {
-    const on = () => { if (document.visibilityState === "visible" && $yt.get() === "on" && !$likes.get()?.connected && session.get()) readLikes().then(enrich); };
+    const on = () => { if (document.hidden) stopBreath(); else breathe(); if (document.visibilityState === "visible" && $yt.get() === "on" && !$likes.get()?.connected && session.get()) readLikes().then(enrich); };
     document.addEventListener("visibilitychange", on);
     return () => document.removeEventListener("visibilitychange", on);
   }, []);
@@ -641,8 +695,8 @@ export function fonoteka({ S, toast, confirm }) {
 
   return html`<div data-fonoteka data-playing=${playing ? "true" : null} data-songs=${songs ? songs.length : null} class="flex flex-col gap-[calc(var(--ms-gap)*2)] p-[var(--ms-pad)]">
     <${Island} pinned data-player className="w-full max-w-[36rem] flex flex-col items-stretch !py-2">
-      <${Transport} form dense locale=${locale} playing=${playing} onToggle=${toggle} disabled=${!layer.length && !now} className="w-full"
-        onPrev=${() => step(-1)} onNext=${() => step(1)} pos=${pos} dur=${dur} onSeek=${seek} onScrub=${seek} repeat=${shownRepeat(repeat)} onRepeat=${flipRepeat}
+      <${PlaybackTransport} form dense locale=${locale} playing=${playing} onToggle=${toggle} disabled=${!layer.length && !now} className="w-full"
+        onPrev=${() => step(-1)} onNext=${() => step(1)} onSeek=${seek} onScrub=${seek} repeat=${shownRepeat(repeat)} onRepeat=${flipRepeat}
         title=${now ? html`<span class="fk-current">${cover ? html`<img src=${cover} decoding="async" alt="" />` : null}<span>${titleOf(now)}</span></span>` : T(t, "nothing")}
         subtitle=${now ? [position, songLine(now, clock)].filter(Boolean).join(" · ") : ""}
         actions=${[
