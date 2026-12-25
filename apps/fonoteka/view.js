@@ -245,12 +245,13 @@ const songOf = (id) => ($songs.get() || []).find((s) => s.id === id) || known.ge
 
 let artKey = "", logo;
 async function playerArt(id, url) {
-  logo ??= createImageBitmap(await (await fetch(new URL("icon.webp", import.meta.url))).blob());
+  logo ??= fetch(new URL("icon.webp", import.meta.url)).then((r) => r.blob()).then((blob) => createImageBitmap(blob)).catch((e) => { logo = null; throw e; });
+  const badge = await logo;
   const picture = url ? await createImageBitmap(await (await fetch(url)).blob()).catch(() => null) : null;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 384;
   const ctx = canvas.getContext("2d");
-  ctx.drawImage(logo, 0, 0, 384, 384);
+  ctx.drawImage(badge, 0, 0, 384, 384);
   if (picture) {
     const side = Math.min(picture.width, picture.height);
     const cell = new Path2D(pathOf(shapeOf(id)));
@@ -270,7 +271,7 @@ async function playerArt(id, url) {
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.clip();
-    ctx.drawImage(logo, 241, 241, 134, 134);
+    ctx.drawImage(badge, 241, 241, 134, 134);
   }
   return canvas.toDataURL("image/jpeg", 0.86).split(",")[1];
 }
